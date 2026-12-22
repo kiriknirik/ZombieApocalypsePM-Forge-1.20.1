@@ -1,5 +1,6 @@
 package com.kiriknirik.zombieapocalypsepm.item;
 
+import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -11,7 +12,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -20,53 +20,73 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
-/** Server-authoritative hitscan Makarov PM pistol. */
 public final class PMItem extends Item {
+    public static final int MAGAZINE_SIZE = 5;
+    private static final String AMMO_TAG = "MagazineAmmo";
     private static final double RANGE = 20.0D;
     private static final int COOLDOWN_TICKS = 8;
     private static final float BODY_DAMAGE = 10.0F;
     private static final float UPPER_ZONE_DAMAGE = 20.0F;
 
-    public PMItem(Properties properties) {
-        super(properties);
+    public PMItem(Properties properties) { super(properties); }
+
+    public static int getAmmo(ItemStack stack) {
+        return Math.max(0, Math.min(MAGAZINE_SIZE, stack.getOrCreateTag().getInt(AMMO_TAG)));
+    }
+
+    private static void setAmmo(ItemStack stack, int amount) {
+        stack.getOrCreateTag().putInt(AMMO_TAG, Math.max(0, Math.min(MAGAZINE_SIZE, amount)));
+    }
+
+    /** Called only on the server in response to the client's R key packet. */
+    public static void reload(Player player) {
+        ItemStack weapon = player.getMainHandItem();
+        if (!(weapon.getItem() instanceof PMItem)) return;
+        int current = getAmmo(weapon);
+        int needed = MAGAZINE_SIZE - current;
+        if (needed <= 0) return;
+
+        int available = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.is(ModItems.PM_AMMO.get())) available += stack.getCount();
+        }
+        int loaded = Math.min(needed, available);
+        if (loaded <= 0) return;
+
+        int remaining = loaded;
+        for (int slot = 0; slot < player.getInventory().getContainerSize() && remaining > 0; slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.is(ModItems.PM_AMMO.get())) {
+                int take = Math.min(remaining, stack.getCount());
+                stack.shrink(take);
+                remaining -= take;
+            }
+        }
+        setAmmo(weapon, current + loaded);
+        player.getInventory().setChanged();
+        player.level().playSound(null, player.blockPosition(), SoundEvents.IRON_DOOR_CLOSE,
+                SoundSource.PLAYERS, 0.45F, 1.7F);
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (player.getCooldowns().isOnCooldown(this)) {
-            return InteractionResultHolder.fail(held);
-        }
+        if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(held);
+        if (getAmmo(held) <= 0) return InteractionResultHolder.fail(held);
 
-        // Consume ammunition only on the logical server, once per accepted shot.
-        if (!level.isClientSide && !player.getAbilities().instabuild && !consumeSpectralArrow(player)) {
-            return InteractionResultHolder.fail(held);
+        if (!level.isClientSide) {
+            if (!player.getAbilities().instabuild) setAmmo(held, getAmmo(held) - 1);
+            if (level instanceof ServerLevel serverLevel) fire(serverLevel, player);
         }
-
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        if (level instanceof ServerLevel serverLevel) {
-            fire(serverLevel, player);
-        }
         return InteractionResultHolder.sidedSuccess(held, level.isClientSide());
-    }
-
-    private static boolean consumeSpectralArrow(Player player) {
-        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            ItemStack stack = player.getInventory().getItem(slot);
-            if (stack.is(Items.SPECTRAL_ARROW)) {
-                stack.shrink(1);
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void fire(ServerLevel level, Player shooter) {
         Vec3 start = shooter.getEyePosition();
         Vec3 direction = shooter.getLookAngle().normalize();
         Vec3 maxEnd = start.add(direction.scale(RANGE));
-
-        // Blocks stop the shot; entities are checked only up to that point.
         var blockHit = level.clip(new ClipContext(start, maxEnd,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         Vec3 end = blockHit.getType() == HitResult.Type.MISS ? maxEnd : blockHit.getLocation();
@@ -74,11 +94,10 @@ public final class PMItem extends Item {
         Entity nearestEntity = null;
         Vec3 nearestPoint = null;
         double nearestDistance = start.distanceToSqr(end);
-        AABB searchBox = shooter.getBoundingBox().expandTowards(direction.scale(RANGE)).inflate(1.0D);
-
+        AABB searchBox = shooter.getBoundingBox().expandTowards(direction.scale(RANGE)).inflate(1.25D);
         for (Entity candidate : level.getEntities(shooter, searchBox,
                 entity -> entity instanceof LivingEntity && entity.isPickable())) {
-            Optional<Vec3> intersection = candidate.getBoundingBox().inflate(0.12D).clip(start, end);
+            Optional<Vec3> intersection = candidate.getBoundingBox().inflate(0.08D).clip(start, end);
             if (intersection.isPresent()) {
                 double distance = start.distanceToSqr(intersection.get());
                 if (distance < nearestDistance) {
@@ -92,24 +111,22 @@ public final class PMItem extends Item {
         if (nearestEntity instanceof LivingEntity target && nearestPoint != null) {
             double height = (nearestPoint.y - target.getBoundingBox().minY)
                     / Math.max(0.001D, target.getBbHeight());
-            // Vanilla has no separate head hitbox: the top quarter is an approximate head zone.
             float damage = height >= 0.75D ? UPPER_ZONE_DAMAGE : BODY_DAMAGE;
             target.hurt(level.damageSources().playerAttack(shooter), damage);
             end = nearestPoint;
             level.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z,
-                    8, 0.12D, 0.12D, 0.12D, 0.04D);
+                    5, 0.08D, 0.08D, 0.08D, 0.025D);
         }
 
-        // Networked server particles make the tracer visible to nearby clients.
+        // A restrained, sparse smoke trace; hit detection is independent of particles.
         double distance = start.distanceTo(end);
-        int steps = Math.max(1, (int) Math.ceil(distance * 2.5D));
-        for (int i = 0; i <= steps; i++) {
+        int steps = Math.max(1, (int) Math.ceil(distance * 0.85D));
+        for (int i = 1; i < steps; i++) {
             Vec3 point = start.lerp(end, (double) i / steps);
-            level.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z,
-                    1, 0.0D, 0.0D, 0.0D, 0.0D);
+            level.sendParticles(ParticleTypes.SMOKE, point.x, point.y, point.z,
+                    1, 0.008D, 0.008D, 0.008D, 0.0D);
         }
-
         level.playSound(null, shooter.blockPosition(), SoundEvents.ENDER_DRAGON_SHOOT,
-                SoundSource.PLAYERS, 0.65F, 1.65F);
+                SoundSource.PLAYERS, 0.42F, 1.8F);
     }
 }
