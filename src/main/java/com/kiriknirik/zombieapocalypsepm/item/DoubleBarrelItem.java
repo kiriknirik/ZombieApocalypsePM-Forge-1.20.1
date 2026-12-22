@@ -29,11 +29,14 @@ public final class DoubleBarrelItem extends Item {
     private static final int COOLDOWN_TICKS = 18;
     private static final int PELLET_COUNT = 12;
     private static final float PELLET_DAMAGE = 2.5F;
-    private static final float MEDIUM_RANGE_DAMAGE = 10.0F;
     private static final double RANGE = 18.0D;
     private static final double SPREAD = 0.055D;
     private static final double POINT_BLANK_RANGE = 4.0D;
-    private static final double MEDIUM_RANGE = 6.0D;
+    private static final double CLOSE_FALLOFF_RANGE = 5.0D;
+    private static final double MID_FALLOFF_RANGE = 8.0D;
+    private static final float CLOSE_FALLOFF_DAMAGE = 8.0F;
+    private static final float MID_FALLOFF_DAMAGE = 4.0F;
+    private static final float LONG_FALLOFF_DAMAGE = 2.0F;
 
     public DoubleBarrelItem(Properties properties) { super(properties); }
 
@@ -96,30 +99,22 @@ public final class DoubleBarrelItem extends Item {
         Vec3 start = shooter.getEyePosition();
         Vec3 direction = shooter.getLookAngle().normalize();
         Vec3 centerEnd = clipToBlocks(level, shooter, start, start.add(direction.scale(RANGE)));
-        LivingEntity centerTarget = findNearestLiving(level, shooter, start, centerEnd);
+        RayHit centerHit = findNearestLiving(level, shooter, start, centerEnd);
         LivingEntity speciallyHandledCenterTarget = null;
 
-        // The center ray gives predictable close-range damage even when it hits an arm or head.
-        if (centerTarget instanceof Zombie zombie) {
-            double distance = shooter.distanceTo(zombie);
-            if (distance <= POINT_BLANK_RANGE) {
-                zombie.hurt(level.damageSources().playerAttack(shooter), 100.0F);
-                speciallyHandledCenterTarget = zombie;
-            } else if (distance <= MEDIUM_RANGE) {
-                // Deal about half a zombie's base health, but always leave at least one HP.
-                float safeDamage = Math.min(MEDIUM_RANGE_DAMAGE, Math.max(0.0F, zombie.getHealth() - 1.0F));
-                if (safeDamage > 0.0F) {
-                    zombie.hurt(level.damageSources().playerAttack(shooter), safeDamage);
-                }
-                speciallyHandledCenterTarget = zombie;
-            }
+        // Range is measured horizontally from the player to the target's center.
+        // Every zombie beyond four blocks is protected from a one-shot by a strict damage cap.
+        if (centerHit != null && centerHit.entity instanceof Zombie zombie) {
+            double distance = horizontalDistance(shooter, zombie);
+            applyZombieDistanceDamage(level, shooter, zombie, distance);
+            speciallyHandledCenterTarget = zombie;
         }
 
         Vec3 right = direction.cross(new Vec3(0.0D, 1.0D, 0.0D));
         if (right.lengthSqr() < 1.0E-6D) right = new Vec3(1.0D, 0.0D, 0.0D);
         right = right.normalize();
         Vec3 up = right.cross(direction).normalize();
-        Map<LivingEntity, Integer> pelletHits = new HashMap<>();
+        Map<LivingEntity, PelletHits> pelletHits = new HashMap<>();
 
         for (int i = 0; i < PELLET_COUNT; i++) {
             double horizontal = (level.random.nextDouble() - 0.5D) * SPREAD;
@@ -127,32 +122,32 @@ public final class DoubleBarrelItem extends Item {
             Vec3 pelletDirection = direction.add(right.scale(horizontal))
                     .add(up.scale(vertical)).normalize();
             Vec3 pelletEnd = clipToBlocks(level, shooter, start, start.add(pelletDirection.scale(RANGE)));
-            LivingEntity target = findNearestLiving(level, shooter, start, pelletEnd);
-            if (target != null && target != speciallyHandledCenterTarget) {
-                pelletHits.merge(target, 1, Integer::sum);
+            RayHit hit = findNearestLiving(level, shooter, start, pelletEnd);
+            Vec3 tracerEnd = hit == null ? pelletEnd : hit.point;
+            spawnLightTracer(level, start, tracerEnd);
+
+            if (hit != null && hit.entity != speciallyHandledCenterTarget) {
+                pelletHits.computeIfAbsent(hit.entity, ignored -> new PelletHits())
+                        .add(hit.distance, hit.entity);
             }
         }
 
-        for (Map.Entry<LivingEntity, Integer> entry : pelletHits.entrySet()) {
+        for (Map.Entry<LivingEntity, PelletHits> entry : pelletHits.entrySet()) {
             LivingEntity target = entry.getKey();
-            double distance = shooter.distanceTo(target);
-            float damage;
+            PelletHits hits = entry.getValue();
 
-            if (target instanceof Zombie && distance <= POINT_BLANK_RANGE) {
-                damage = 100.0F;
-            } else if (target instanceof Zombie && distance <= MEDIUM_RANGE) {
-                // Cap all pellet hits together so a 5-6 block shot cannot become lethal.
-                damage = Math.min(MEDIUM_RANGE_DAMAGE, Math.max(0.0F, target.getHealth() - 1.0F));
+            if (target instanceof Zombie zombie) {
+                applyZombieDistanceDamage(level, shooter, zombie, horizontalDistance(shooter, zombie));
             } else {
-                damage = entry.getValue() * PELLET_DAMAGE;
+                float damage = hits.count * PELLET_DAMAGE;
+                if (damage > 0.0F) {
+                    target.hurt(level.damageSources().playerAttack(shooter), damage);
+                }
             }
 
-            if (damage > 0.0F) {
-                target.hurt(level.damageSources().playerAttack(shooter), damage);
-                level.sendParticles(ParticleTypes.CRIT,
-                        target.getX(), target.getY() + target.getBbHeight() * 0.55D, target.getZ(),
-                        Math.min(entry.getValue(), 8), 0.12D, 0.16D, 0.12D, 0.03D);
-            }
+            level.sendParticles(ParticleTypes.CRIT,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.55D, target.getZ(),
+                    Math.min(hits.count, 8), 0.12D, 0.16D, 0.12D, 0.03D);
         }
 
         Vec3 muzzle = start.add(direction.scale(0.65D));
@@ -164,27 +159,94 @@ public final class DoubleBarrelItem extends Item {
                 SoundSource.PLAYERS, 0.9F, 0.72F + level.random.nextFloat() * 0.08F);
     }
 
+    private static void applyZombieDistanceDamage(ServerLevel level, Player shooter, Zombie zombie, double distance) {
+        if (!zombie.isAlive()) return;
+
+        if (distance <= POINT_BLANK_RANGE) {
+            zombie.hurt(level.damageSources().playerAttack(shooter), 100.0F);
+            return;
+        }
+
+        float cap;
+        if (distance <= CLOSE_FALLOFF_RANGE) {
+            cap = CLOSE_FALLOFF_DAMAGE;
+        } else if (distance <= MID_FALLOFF_RANGE) {
+            cap = MID_FALLOFF_DAMAGE;
+        } else {
+            cap = LONG_FALLOFF_DAMAGE;
+        }
+
+        // Never let a single shotgun blast kill a zombie beyond the four-block one-shot zone.
+        float nonLethalDamage = Math.min(cap, Math.max(0.0F, zombie.getHealth() - 1.0F));
+        if (nonLethalDamage > 0.0F) {
+            zombie.hurt(level.damageSources().playerAttack(shooter), nonLethalDamage);
+        }
+    }
+
+    private static double horizontalDistance(Player shooter, LivingEntity target) {
+        double dx = shooter.getX() - target.getX();
+        double dz = shooter.getZ() - target.getZ();
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private static void spawnLightTracer(ServerLevel level, Vec3 start, Vec3 end) {
+        Vec3 path = end.subtract(start);
+        if (path.lengthSqr() < 0.25D) return;
+
+        // Two very small smoke flecks along each pellet path; they fade quickly and stay subtle.
+        for (double fraction : new double[]{0.32D, 0.68D}) {
+            Vec3 point = start.add(path.scale(fraction));
+            level.sendParticles(ParticleTypes.SMOKE,
+                    point.x, point.y, point.z,
+                    1, 0.003D, 0.003D, 0.003D, 0.001D);
+        }
+    }
+
     private static Vec3 clipToBlocks(ServerLevel level, Player shooter, Vec3 start, Vec3 end) {
         var hit = level.clip(new ClipContext(start, end,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
     }
 
-    private static LivingEntity findNearestLiving(ServerLevel level, Player shooter, Vec3 start, Vec3 end) {
+    private static RayHit findNearestLiving(ServerLevel level, Player shooter, Vec3 start, Vec3 end) {
         AABB searchBox = shooter.getBoundingBox().expandTowards(end.subtract(start)).inflate(1.0D);
-        LivingEntity nearest = null;
+        RayHit nearest = null;
         double nearestDistance = start.distanceToSqr(end);
+
         for (Entity candidate : level.getEntities(shooter, searchBox,
                 entity -> entity instanceof LivingEntity && entity.isPickable())) {
             Optional<Vec3> intersection = candidate.getBoundingBox().inflate(0.10D).clip(start, end);
             if (intersection.isPresent()) {
-                double distance = start.distanceToSqr(intersection.get());
-                if (distance < nearestDistance) {
-                    nearestDistance = distance;
-                    nearest = (LivingEntity) candidate;
+                double distanceSquared = start.distanceToSqr(intersection.get());
+                if (distanceSquared < nearestDistance) {
+                    nearestDistance = distanceSquared;
+                    nearest = new RayHit((LivingEntity) candidate,
+                            Math.sqrt(distanceSquared), intersection.get());
                 }
             }
         }
         return nearest;
+    }
+
+    private static final class RayHit {
+        private final LivingEntity entity;
+        private final double distance;
+        private final Vec3 point;
+
+        private RayHit(LivingEntity entity, double distance, Vec3 point) {
+            this.entity = entity;
+            this.distance = distance;
+            this.point = point;
+        }
+    }
+
+    private static final class PelletHits {
+        private int count;
+        private double nearestDistance = Double.MAX_VALUE;
+
+        private void add(double distance, LivingEntity ignored) {
+            count++;
+            nearestDistance = Math.min(nearestDistance, distance);
+        }
     }
 }
