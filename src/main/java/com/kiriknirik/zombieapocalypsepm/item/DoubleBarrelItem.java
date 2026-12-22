@@ -160,6 +160,7 @@ public final class DoubleBarrelItem extends Item {
                 3, 0.04D, 0.04D, 0.04D, 0.01D);
         level.playSound(null, shooter.blockPosition(), SoundEvents.FIRECHARGE_USE,
                 SoundSource.PLAYERS, 0.9F, 0.72F + level.random.nextFloat() * 0.08F);
+        com.kiriknirik.zombieapocalypsepm.ZombieWorldEvents.reportGunshot(level, shooter, 64.0D);
     }
 
     private static void applyZombieDistanceDamage(ServerLevel level, Player shooter, Zombie zombie, double distance) {
