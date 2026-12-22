@@ -31,9 +31,9 @@ public final class DoubleBarrelItem extends Item {
     private static final float PELLET_DAMAGE = 2.5F;
     private static final double RANGE = 18.0D;
     private static final double SPREAD = 0.055D;
-    private static final double POINT_BLANK_RANGE = 4.0D;
-    private static final double CLOSE_FALLOFF_RANGE = 5.0D;
-    private static final double MID_FALLOFF_RANGE = 8.0D;
+    private static final double POINT_BLANK_RANGE = 6.0D;
+    private static final double CLOSE_FALLOFF_RANGE = 7.0D;
+    private static final double MID_FALLOFF_RANGE = 10.0D;
     private static final float CLOSE_FALLOFF_DAMAGE = 8.0F;
     private static final float MID_FALLOFF_DAMAGE = 4.0F;
     private static final float LONG_FALLOFF_DAMAGE = 2.0F;
@@ -103,7 +103,7 @@ public final class DoubleBarrelItem extends Item {
         LivingEntity speciallyHandledCenterTarget = null;
 
         // Range is measured horizontally from the player to the target's center.
-        // Every zombie beyond four blocks is protected from a one-shot by a strict damage cap.
+        // Every zombie beyond six blocks is protected from a one-shot by a strict damage cap.
         if (centerHit != null && centerHit.entity instanceof Zombie zombie) {
             double distance = horizontalDistance(shooter, zombie);
             applyZombieDistanceDamage(level, shooter, zombie, distance);
@@ -176,7 +176,7 @@ public final class DoubleBarrelItem extends Item {
             cap = LONG_FALLOFF_DAMAGE;
         }
 
-        // Never let a single shotgun blast kill a zombie beyond the four-block one-shot zone.
+        // Never let a single shotgun blast kill a zombie beyond the six-block one-shot zone.
         float nonLethalDamage = Math.min(cap, Math.max(0.0F, zombie.getHealth() - 1.0F));
         if (nonLethalDamage > 0.0F) {
             zombie.hurt(level.damageSources().playerAttack(shooter), nonLethalDamage);
