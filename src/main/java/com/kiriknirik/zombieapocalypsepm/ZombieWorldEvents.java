@@ -101,26 +101,50 @@ public final class ZombieWorldEvents {
             return;
         }
 
+        // Spawn eggs set a marker before the entity joins the world, so each egg
+        // creates its exact variant instead of relying on the random variant roll.
+        var data = zombie.getPersistentData();
+        if (data.getBoolean("ZombieApocalypseSpawnEggRunner")) {
+            applyRunnerZombieVariant(zombie);
+            return;
+        }
+        if (data.getBoolean("ZombieApocalypseSpawnEggArmored")) {
+            applyArmoredZombieVariant(zombie);
+            return;
+        }
+        if (data.getBoolean("ZombieApocalypseSpawnEggHeavy")) {
+            applyHeavyZombieVariant(zombie);
+            return;
+        }
+
         int roll = zombie.getRandom().nextInt(100);
         if (roll < 15) {
-            zombie.getPersistentData().putBoolean(RUNNER_ZOMBIE_TAG, true);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 10.0D);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.34D);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 2.5D);
-            zombie.setHealth(10.0F);
-            zombie.setCustomName(net.minecraft.network.chat.Component.literal("§eЗомби-бегун"));
-            zombie.setCustomNameVisible(false);
+            applyRunnerZombieVariant(zombie);
         } else if (roll < 27) {
-            zombie.getPersistentData().putBoolean(ARMORED_ZOMBIE_TAG, true);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 30.0D);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 10.0D);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 3.5D);
-            zombie.setHealth(30.0F);
-            equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
-                    Items.CHAINMAIL_LEGGINGS, Items.IRON_BOOTS);
-            zombie.setCustomName(net.minecraft.network.chat.Component.literal("§7Бронированный зомби"));
-            zombie.setCustomNameVisible(false);
+            applyArmoredZombieVariant(zombie);
         }
+    }
+
+    private static void applyRunnerZombieVariant(Zombie zombie) {
+        zombie.getPersistentData().putBoolean(RUNNER_ZOMBIE_TAG, true);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 10.0D);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.34D);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 2.5D);
+        zombie.setHealth(10.0F);
+        zombie.setCustomName(net.minecraft.network.chat.Component.literal("§eЗомби-бегун"));
+        zombie.setCustomNameVisible(false);
+    }
+
+    private static void applyArmoredZombieVariant(Zombie zombie) {
+        zombie.getPersistentData().putBoolean(ARMORED_ZOMBIE_TAG, true);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 30.0D);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 10.0D);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 3.5D);
+        zombie.setHealth(30.0F);
+        equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
+                Items.CHAINMAIL_LEGGINGS, Items.IRON_BOOTS);
+        zombie.setCustomName(net.minecraft.network.chat.Component.literal("§7Бронированный зомби"));
+        zombie.setCustomNameVisible(false);
     }
 
     private static void applyHeavyZombieVariant(Zombie zombie) {
