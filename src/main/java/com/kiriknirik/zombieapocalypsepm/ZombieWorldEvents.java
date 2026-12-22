@@ -33,6 +33,8 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.InteractionResult;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -490,6 +492,8 @@ public final class ZombieWorldEvents {
         if (villager == null) return;
         villager.getPersistentData().putBoolean(SETTLEMENT_NPC_TAG, true);
         villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
+        // A small amount of XP prevents the villager from losing its assigned profession.
+        villager.setVillagerXp(1);
         villager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.MP5.get()));
         villager.setPersistenceRequired();
         ensureSettlementVillagerTrade(villager);
@@ -497,13 +501,10 @@ public final class ZombieWorldEvents {
         level.addFreshEntity(villager);
     }
 
-    /**
-     * Keep settlement defenders as Fletchers and make sure their custom trade exists
-     * before a player opens the vanilla merchant screen.
-     */
     private static void ensureSettlementVillagerTrade(Villager villager) {
         if (villager.getVillagerData().getProfession() != VillagerProfession.FLETCHER) {
             villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
+            villager.setVillagerXp(Math.max(1, villager.getVillagerXp()));
         }
         if (villager.getOffers().isEmpty()
                 || !villager.getPersistentData().getBoolean(SETTLEMENT_TRADE_TAG)) {
@@ -517,17 +518,33 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /**
+     * Open the merchant screen ourselves for settlement defenders. This guarantees
+     * their offer is present before vanilla handles the interaction and avoids
+     * the empty-offer screen closing immediately.
+     */
+    @SubscribeEvent
+    public static void openSettlementDefenderTrade(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getTarget() instanceof Villager villager)
+                || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
+                || villager.level().isClientSide) return;
+
+        ensureSettlementVillagerTrade(villager);
+        Player player = event.getEntity();
+        if (player.isSpectator() || villager.isTrading()) return;
+
+        villager.setTradingPlayer(player);
+        villager.openTradingScreen(player, villager.getDisplayName(), 1);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void settlementVillagersShootZombies(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Villager villager)
                 || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
-                || villager.level().isClientSide || !(villager.level() instanceof ServerLevel level)) return;
-
-        // Reassert the fixed defender profession and restore the trade if an old save lacks it.
-        if (villager.tickCount % 20 == 0) {
-            ensureSettlementVillagerTrade(villager);
-        }
-        if (villager.tickCount % 6 != 0) return;
+                || villager.level().isClientSide || !(villager.level() instanceof ServerLevel level)
+                || villager.tickCount % 6 != 0) return;
 
         Zombie target = level.getEntitiesOfClass(Zombie.class, villager.getBoundingBox().inflate(24.0D),
                 zombie -> zombie.isAlive() && !zombie.isNoAi())
@@ -542,7 +559,6 @@ public final class ZombieWorldEvents {
         bullet.setKnockback(0);
         bullet.setInvisible(true);
 
-        // A short line of tiny glowing particles replaces the visible arrow with a tracer flash.
         var velocity = bullet.getDeltaMovement();
         double length = velocity.length();
         if (length > 0.0D) {
