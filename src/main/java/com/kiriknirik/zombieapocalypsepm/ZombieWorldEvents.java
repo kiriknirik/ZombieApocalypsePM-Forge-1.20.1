@@ -33,7 +33,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingOutpost> OUTPOST_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_OUTPOSTS = ConcurrentHashMap.newKeySet();
-    private record PendingOutpost(ServerLevel level, ChunkPos pos) {}
+    private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private ZombieWorldEvents() {}
 
     /**
@@ -203,11 +203,18 @@ public final class ZombieWorldEvents {
         ChunkPos pos = chunk.getPos();
         long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
-        if (random.nextInt(120) != 0) return;
+        String baseKey = level.dimension().location() + ":" + pos.toLong();
 
-        String key = level.dimension().location() + ":" + pos.toLong();
-        if (QUEUED_OUTPOSTS.add(key)) {
-            OUTPOST_QUEUE.add(new PendingOutpost(level, pos));
+        // The original survivor settlement remains more common than the rare mini-town.
+        if (random.nextInt(40) == 0) {
+            String key = baseKey + ":outpost";
+            if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, false));
+        }
+
+        net.minecraft.util.RandomSource cityRandom = net.minecraft.util.RandomSource.create(seed ^ 0x5DEECE66DL);
+        if (cityRandom.nextInt(200) == 0) {
+            String key = baseKey + ":city";
+            if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, true));
         }
     }
 
@@ -219,32 +226,95 @@ public final class ZombieWorldEvents {
         if (pending == null) return;
         ServerLevel level = pending.level();
         ChunkPos pos = pending.pos();
-        String key = level.dimension().location() + ":" + pos.toLong();
+        String key = level.dimension().location() + ":" + pos.toLong() + (pending.miniTown() ? ":city" : ":outpost");
         try {
             if (!level.hasChunkAt(new BlockPos(pos.getMinBlockX(), 64, pos.getMinBlockZ()))) return;
             long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
-            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
-            if (random.nextInt(120) != 0) return;
-            int weaponRoll = random.nextInt(100);
-            ItemStack rareWeapon = weaponRoll < 6
-                    ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM.get())
-                    : weaponRoll < 26
-                    ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.DOUBLE_BARREL.get())
-                    : ItemStack.EMPTY;
-            int weaponHouse = random.nextInt(4);
-            int baseX = pos.getMinBlockX();
-            int baseZ = pos.getMinBlockZ();
-            // Four houses form a compact mini-town inside the anchor chunk.
-            for (int i = 0; i < 4; i++) {
-                int x = baseX + 1 + (i % 2) * 8;
-                int z = baseZ + 1 + (i / 2) * 8;
-                boolean built = buildSurvivorHouse(level, new BlockPos(x, 0, z), random,
-                        i == weaponHouse ? rareWeapon : ItemStack.EMPTY);
-                if (built && i == weaponHouse) rareWeapon = ItemStack.EMPTY;
+            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                    pending.miniTown() ? seed ^ 0x5DEECE66DL : seed);
+            if (pending.miniTown()) {
+                if (random.nextInt(200) != 0) return;
+                buildMiniTown(level, pos, random);
+            } else {
+                if (random.nextInt(40) != 0) return;
+                int count = 1 + random.nextInt(2);
+                for (int i = 0; i < count; i++) {
+                    int x = pos.getMinBlockX() + 2 + random.nextInt(8);
+                    int z = pos.getMinBlockZ() + 2 + random.nextInt(8);
+                    buildSurvivorHouse(level, new BlockPos(x, 0, z), random, ItemStack.EMPTY);
+                }
             }
         } finally {
             QUEUED_OUTPOSTS.remove(key);
         }
+    }
+
+    /** Eight compact stone-brick houses arranged as a tiny town inside one chunk. */
+    private static void buildMiniTown(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
+        int baseX = chunk.getMinBlockX();
+        int baseZ = chunk.getMinBlockZ();
+        int weaponRoll = random.nextInt(100);
+        ItemStack weapon = weaponRoll < 6
+                ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM.get())
+                : weaponRoll < 26
+                ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.DOUBLE_BARREL.get())
+                : ItemStack.EMPTY;
+        int weaponHouse = random.nextInt(8);
+
+        // Four small houses per row, two rows; each footprint is 3x3 with a narrow lane.
+        for (int i = 0; i < 8; i++) {
+            int x = baseX + (i % 4) * 4;
+            int z = baseZ + 2 + (i / 4) * 7;
+            boolean built = buildStoneTownHouse(level, x, z, random,
+                    i == weaponHouse ? weapon : ItemStack.EMPTY);
+            if (built && i == weaponHouse) weapon = ItemStack.EMPTY;
+        }
+    }
+
+    private static boolean buildStoneTownHouse(ServerLevel level, int x, int z,
+                                                net.minecraft.util.RandomSource random, ItemStack weapon) {
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 1, z + 1) - 1;
+        for (int dx = 0; dx < 3; dx++) {
+            for (int dz = 0; dz < 3; dz++) {
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                if (Math.abs(y - ground) > 1 || !level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) {
+                    return false;
+                }
+            }
+        }
+
+        var stone = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+        var accent = random.nextBoolean()
+                ? net.minecraft.world.level.block.Blocks.CRACKED_STONE_BRICKS.defaultBlockState()
+                : net.minecraft.world.level.block.Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
+        var roof = net.minecraft.world.level.block.Blocks.STONE_BRICK_SLAB.defaultBlockState();
+        for (int dx = 0; dx < 3; dx++) {
+            for (int dz = 0; dz < 3; dz++) {
+                level.setBlock(new BlockPos(x + dx, ground, z + dz),
+                        net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                for (int dy = 1; dy <= 3; dy++) {
+                    boolean edge = dx == 0 || dx == 2 || dz == 0 || dz == 2;
+                    if (!edge) continue;
+                    // One-block doorway and small window openings.
+                    if (dz == 0 && dx == 1 && dy <= 2) continue;
+                    if (dx == 2 && dz == 1 && dy == 2) continue;
+                    boolean corner = (dx == 0 || dx == 2) && (dz == 0 || dz == 2);
+                    level.setBlock(new BlockPos(x + dx, ground + dy, z + dz),
+                            corner && dy == 1 ? accent : stone, 3);
+                }
+                level.setBlock(new BlockPos(x + dx, ground + 4, z + dz), roof, 3);
+            }
+        }
+
+        BlockPos chestPos = new BlockPos(x + 1, ground + 1, z + 1);
+        if (level.getBlockState(chestPos).is(net.minecraft.world.level.block.Blocks.CHEST)) return false;
+        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+        if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            fillSurvivorChest(chest, random, weapon);
+            return true;
+        }
+        return false;
     }
 
     private static boolean buildSurvivorHouse(ServerLevel level, BlockPos corner, net.minecraft.util.RandomSource random, ItemStack weapon) {
