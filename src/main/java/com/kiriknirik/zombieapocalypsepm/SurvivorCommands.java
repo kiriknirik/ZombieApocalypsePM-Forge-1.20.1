@@ -121,8 +121,8 @@ public final class SurvivorCommands {
             return 0;
         }
 
-        int targetX = bestChunk.getMinBlockX() + 8;
-        int targetZ = bestChunk.getMinBlockZ() + 8;
+        int targetX = bestChunk.getMinBlockX() + 32;
+        int targetZ = bestChunk.getMinBlockZ() + 17;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, targetX, targetZ) + 1;
         player.teleportTo(level, targetX + 0.5D, y, targetZ + 0.5D,
                 player.getYRot(), player.getXRot());
