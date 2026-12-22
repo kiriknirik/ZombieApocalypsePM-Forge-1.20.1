@@ -1,7 +1,6 @@
 package com.kiriknirik.zombieapocalypsepm.item;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -21,7 +20,5 @@ public final class WeaponDamage {
     public static void showHeadshot(ServerLevel level, Player shooter, Vec3 hitPoint) {
         level.sendParticles(ParticleTypes.CRIT, hitPoint.x, hitPoint.y, hitPoint.z,
                 10, 0.12D, 0.16D, 0.12D, 0.08D);
-        shooter.displayClientMessage(
-                Component.literal("§6КРИТИЧЕСКОЕ ПОПАДАНИЕ ×2"), true);
     }
 }
