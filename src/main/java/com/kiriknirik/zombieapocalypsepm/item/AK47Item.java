@@ -130,7 +130,8 @@ public final class AK47Item extends Item {
         level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z,
                 5, 0.06D, 0.06D, 0.06D, 0.012D);
         level.playSound(null, shooter.blockPosition(), SoundEvents.FIRECHARGE_USE,
-                SoundSource.PLAYERS, 0.75F, 1.15F + level.random.nextFloat() * 0.08F);
-        com.kiriknirik.zombieapocalypsepm.ZombieWorldEvents.reportGunshot(level, shooter, 72.0D);
+                SoundSource.PLAYERS, SilencerItem.adjustVolume(shooter.getMainHandItem(), 0.75F), 1.15F + level.random.nextFloat() * 0.08F);
+        com.kiriknirik.zombieapocalypsepm.ZombieWorldEvents.reportGunshot(level, shooter,
+                SilencerItem.adjustRadius(shooter.getMainHandItem(), 72.0D));
     }
 }
