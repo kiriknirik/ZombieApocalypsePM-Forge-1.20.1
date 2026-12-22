@@ -1,8 +1,18 @@
 {
- "item.zombieapocalypsepm.pm":"Makarov PM","item.zombieapocalypsepm.pm_ammo":"PM Cartridge",
- "key.zombieapocalypsepm.reload":"Reload / pump shotgun","key.zombieapocalypsepm.switch_mode":"Switch Glock 17 fire mode","key.categories.zombieapocalypsepm":"Zombie Apocalypse PM",
- "item.zombieapocalypsepm.double_barrel":"Double-barrel shotgun","item.zombieapocalypsepm.shotgun_shell":"Shotgun shell",
- "item.zombieapocalypsepm.ak47":"AK-47","item.zombieapocalypsepm.ak47_ammo":"AK-47 Cartridge",
- "item.zombieapocalypsepm.mp5":"MP5","item.zombieapocalypsepm.mp5_ammo":"MP5 Cartridge",
- "item.zombieapocalypsepm.mosberg_500":"Mossberg 500 Pump-action Shotgun","item.zombieapocalypsepm.glock_17":"Glock 17","item.zombieapocalypsepm.glock_ammo":"Glock 17 Cartridge"
+  "item.zombieapocalypsepm.pm": "Makarov PM",
+  "item.zombieapocalypsepm.pm_ammo": "PM Cartridge",
+  "key.zombieapocalypsepm.reload": "Reload / pump shotgun",
+  "key.zombieapocalypsepm.switch_mode": "Switch Glock 17 fire mode",
+  "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM",
+  "item.zombieapocalypsepm.double_barrel": "Double-barrel shotgun",
+  "item.zombieapocalypsepm.shotgun_shell": "Shotgun shell",
+  "item.zombieapocalypsepm.ak47": "AK-47",
+  "item.zombieapocalypsepm.ak47_ammo": "AK-47 Cartridge",
+  "item.zombieapocalypsepm.mp5": "MP5",
+  "item.zombieapocalypsepm.mp5_ammo": "MP5 Cartridge",
+  "item.zombieapocalypsepm.mosberg_500": "Mossberg 500 Pump-action Shotgun",
+  "item.zombieapocalypsepm.glock_17": "Glock 17",
+  "item.zombieapocalypsepm.glock_ammo": "Glock 17 Cartridge",
+  "item.zombieapocalypsepm.aks_74u": "AKS-74U",
+  "item.zombieapocalypsepm.aks_74u_ammo": "5.45×39mm Ammunition"
 }
