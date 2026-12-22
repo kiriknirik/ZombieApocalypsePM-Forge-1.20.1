@@ -100,7 +100,7 @@ public final class DoubleBarrelItem extends Item {
 
     private static void fire(ServerLevel level, Player shooter) {
         Vec3 start = shooter.getEyePosition();
-        Vec3 direction = shooter.getLookAngle().normalize();
+        Vec3 direction = WeaponAccuracy.apply(level, shooter, shooter.getLookAngle().normalize(), 75);
         Vec3 centerEnd = clipToBlocks(level, shooter, start, start.add(direction.scale(RANGE)));
         RayHit centerHit = findNearestLiving(level, shooter, start, centerEnd);
         LivingEntity speciallyHandledCenterTarget = null;
