@@ -191,7 +191,7 @@ public final class ZombieWorldEvents {
                 if (spawned > 0) {
                     player.getPersistentData().putLong("ZombieApocalypseNextHordeTick",
                             now + 24000L + level.random.nextInt(12001));
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                             settlementTarget != null
                                     ? "§4ВНИМАНИЕ! Орда зомби движется к поселению!"
                                     : "§4ВНИМАНИЕ! Большая орда зомби приближается!"));
