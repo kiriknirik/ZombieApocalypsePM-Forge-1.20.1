@@ -7,6 +7,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
+import java.util.Comparator;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,14 +41,48 @@ public final class ZombieWorldEvents {
 
         if (event.getEntity() instanceof Mob mob && mob.getType() != EntityType.ZOMBIE) {
             event.setCanceled(true);
+            return;
+        }
+
+        // Newly spawned zombies immediately notice the nearest non-spectator player.
+        if (event.getEntity() instanceof Zombie zombie
+                && event.getLevel() instanceof ServerLevel serverLevel) {
+            makeZombieNoticePlayer(zombie, serverLevel);
+        }
+    }
+
+    /**
+     * Give zombies a soft "scent" for nearby players. Their normal vanilla melee
+     * AI then chooses the walking path and attack behavior; no teleporting or speed boost.
+     */
+    private static void makeZombieNoticePlayer(Zombie zombie, ServerLevel level) {
+        if (zombie.getTarget() != null && zombie.getTarget().isAlive()) {
+            return;
+        }
+
+        Player nearest = level.players().stream()
+                .filter(player -> !player.isSpectator())
+                .filter(player -> player.distanceToSqr(zombie) <= 64.0D * 64.0D)
+                .min(Comparator.comparingDouble(player -> player.distanceToSqr(zombie)))
+                .orElse(null);
+
+        if (nearest != null) {
+            zombie.setTarget(nearest);
         }
     }
 
     /** Keep zombies from remaining on fire in daylight. */
     @SubscribeEvent
     public static void extinguishZombies(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity() instanceof Zombie zombie && zombie.isOnFire()) {
-            zombie.clearFire();
+        if (event.getEntity() instanceof Zombie zombie) {
+            if (zombie.isOnFire()) {
+                zombie.clearFire();
+            }
+
+            // Reacquire a nearby player periodically if the current target is lost.
+            if (zombie.tickCount % 40 == 0 && zombie.level() instanceof ServerLevel serverLevel) {
+                makeZombieNoticePlayer(zombie, serverLevel);
+            }
         }
     }
 
