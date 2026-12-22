@@ -84,4 +84,51 @@ public final class SurvivorCommands {
                 + targetX + " " + y + " " + targetZ));
         return Command.SINGLE_SUCCESS;
     }
+
+    private static int locateMilitaryBase(ServerPlayer player) {
+        if (player.level().dimension() != Level.OVERWORLD) {
+            player.sendSystemMessage(Component.literal("Военные базы находятся только в обычном мире."));
+            return 0;
+        }
+
+        var level = player.serverLevel();
+        ChunkPos origin = player.chunkPosition();
+        ChunkPos bestChunk = null;
+
+        // Search outward and verify each seed-selected location against the actual structure.
+        search:
+        for (int radius = 0; radius <= 128; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    ChunkPos candidate = new ChunkPos(origin.x + dx, origin.z + dz);
+                    long seed = (level.getSeed() ^ candidate.toLong() * 341873128712L)
+                            ^ 0x6A09E667F3BCC909L;
+                    RandomSource random = RandomSource.create(seed);
+                    if (random.nextInt(1200) != 0) continue;
+
+                    if (ZombieWorldEvents.ensureMilitaryBase(level, candidate)) {
+                        bestChunk = candidate;
+                        break search;
+                    }
+                }
+            }
+        }
+
+        if (bestChunk == null) {
+            player.sendSystemMessage(Component.literal(
+                    "Военная база в радиусе 128 чанков не найдена. Попробуй поискать дальше."));
+            return 0;
+        }
+
+        int targetX = bestChunk.getMinBlockX() + 8;
+        int targetZ = bestChunk.getMinBlockZ() + 8;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, targetX, targetZ) + 1;
+        player.teleportTo(level, targetX + 0.5D, y, targetZ + 0.5D,
+                player.getYRot(), player.getXRot());
+        player.sendSystemMessage(Component.literal("Телепортация к военной базе: "
+                + targetX + " " + y + " " + targetZ));
+        return Command.SINGLE_SUCCESS;
+    }
+
 }
