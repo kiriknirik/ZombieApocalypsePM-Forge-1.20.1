@@ -33,7 +33,11 @@ import net.minecraftforge.fml.common.Mod;
 public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingOutpost> OUTPOST_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_OUTPOSTS = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentLinkedQueue<PendingMilitaryBase> MILITARY_BASE_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
+    private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
+    private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
     private ZombieWorldEvents() {}
 
     /**
@@ -166,6 +170,12 @@ public final class ZombieWorldEvents {
     /** Safety net: fire damage is ignored even if a fire tick slips through. */
     @SubscribeEvent
     public static void blockZombieFireDamage(LivingDamageEvent event) {
+        if (event.getEntity() instanceof Zombie zombie
+                && zombie.getPersistentData().getBoolean(MILITARY_ZOMBIE_TAG)
+                && event.getSource().getEntity() instanceof Player) {
+            // Military armor reduces both firearm and melee hits without making the zombie immune.
+            event.setAmount(event.getAmount() * 0.68F);
+        }
         if (event.getEntity() instanceof Zombie && event.getSource().is(DamageTypeTags.IS_FIRE)) {
             event.setCanceled(true);
         }
@@ -286,6 +296,14 @@ public final class ZombieWorldEvents {
             String key = baseKey + ":city";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, true));
         }
+
+        // Military compounds are rare and occupy one chunk, so they generate independently
+        // from survivor houses and towns.
+        net.minecraft.util.RandomSource militaryRandom = net.minecraft.util.RandomSource.create(seed ^ 0x6A09E667F3BCC909L);
+        if (militaryRandom.nextInt(1200) == 0) {
+            String key = baseKey + ":military";
+            if (QUEUED_MILITARY_BASES.add(key)) MILITARY_BASE_QUEUE.add(new PendingMilitaryBase(level, pos));
+        }
     }
 
     /** Ensures that a seed-selected mini-town really exists before a locate command uses it. */
@@ -322,10 +340,23 @@ public final class ZombieWorldEvents {
         return false;
     }
 
-    // Build at most one outpost per server tick, never inside the chunk-load callback.
+    // Build at most one queued structure per server tick, never inside the chunk-load callback.
     @SubscribeEvent
     public static void processOutpostQueue(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        PendingMilitaryBase military = MILITARY_BASE_QUEUE.poll();
+        if (military != null) {
+            String militaryKey = military.level().dimension().location() + ":" + military.pos().toLong() + ":military";
+            try {
+                if (military.level().hasChunkAt(new BlockPos(military.pos().getMinBlockX(), 64,
+                        military.pos().getMinBlockZ())) && !hasMilitaryBase(military.level(), military.pos())) {
+                    buildMilitaryBase(military.level(), military.pos());
+                }
+            } finally {
+                QUEUED_MILITARY_BASES.remove(militaryKey);
+            }
+            return;
+        }
         PendingOutpost pending = OUTPOST_QUEUE.poll();
         if (pending == null) return;
         ServerLevel level = pending.level();
@@ -351,6 +382,140 @@ public final class ZombieWorldEvents {
         } finally {
             QUEUED_OUTPOSTS.remove(key);
         }
+    }
+
+    private static boolean hasMilitaryBase(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX() + 12;
+        int z = chunk.getMinBlockZ() + 12;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(x, y, z))
+                    .is(net.minecraft.world.level.block.Blocks.CHEST)) return true;
+        }
+        return false;
+    }
+
+    /** A compact abandoned military compound with walls, watchtowers, barracks and guards. */
+    private static void buildMilitaryBase(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX() + 1;
+        int z = chunk.getMinBlockZ() + 1;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 7, z + 7) - 1;
+        var blocks = net.minecraft.world.level.block.Blocks.class;
+        var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
+        var cracked = net.minecraft.world.level.block.Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+        var wall = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+        var floor = net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState();
+
+        // Level the 14x14 compound footprint and provide supports on uneven ground.
+        for (int dx = 0; dx < 14; dx++) {
+            for (int dz = 0; dz < 14; dz++) {
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                for (int y = ground + 1; y <= Math.max(surface, ground) + 8; y++) {
+                    level.setBlock(new BlockPos(x + dx, y, z + dz),
+                            net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+                for (int y = ground - 1; y > surface; y--) {
+                    level.setBlock(new BlockPos(x + dx, y, z + dz),
+                            net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+                }
+                level.setBlock(new BlockPos(x + dx, ground, z + dz), floor, 3);
+            }
+        }
+
+        // Perimeter wall with a broken vehicle gate.
+        for (int i = 0; i < 14; i++) {
+            for (int h = 1; h <= 3; h++) {
+                if ((i == 6 || i == 7) && h <= 2) continue;
+                for (int[] p : new int[][]{{i, 0}, {i, 13}, {0, i}, {13, i}}) {
+                    level.setBlock(new BlockPos(x + p[0], ground + h, z + p[1]),
+                            h == 3 ? concrete : (level.random.nextInt(5) == 0 ? cracked : wall), 3);
+                }
+            }
+        }
+        for (int i = 5; i <= 8; i++) {
+            level.setBlock(new BlockPos(x + i, ground + 1, z), 
+                    net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
+        }
+
+        // Two squat watchtowers at the rear corners.
+        for (int[] tower : new int[][]{{1, 10}, {10, 10}}) {
+            for (int dx = 0; dx < 3; dx++) {
+                for (int dz = 0; dz < 3; dz++) {
+                    for (int h = 1; h <= 5; h++) {
+                        boolean edge = dx == 0 || dx == 2 || dz == 0 || dz == 2;
+                        if (edge || h == 5) {
+                            level.setBlock(new BlockPos(x + tower[0] + dx, ground + h,
+                                    z + tower[1] + dz), h == 5 ? concrete : wall, 3);
+                        }
+                    }
+                }
+            }
+            level.setBlock(new BlockPos(x + tower[0] + 1, ground + 5, z + tower[1] + 1),
+                    net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+        }
+
+        // Barracks: concrete shell, damaged roof, entrance and windows.
+        for (int dx = 0; dx < 7; dx++) {
+            for (int dz = 0; dz < 5; dz++) {
+                boolean edge = dx == 0 || dx == 6 || dz == 0 || dz == 4;
+                for (int h = 1; h <= 3; h++) {
+                    if (edge && !(dz == 0 && dx == 3 && h <= 2)
+                            && !(h == 2 && (dx == 0 || dx == 6) && dz == 2)) {
+                        level.setBlock(new BlockPos(x + 4 + dx, ground + h, z + 3 + dz),
+                                h == 3 ? cracked : concrete, 3);
+                    }
+                }
+                if (dz == 1 || dz == 2) {
+                    level.setBlock(new BlockPos(x + 4 + dx, ground + 4, z + 3 + dz),
+                            net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState(), 3);
+                }
+            }
+        }
+        level.setBlock(new BlockPos(x + 7, ground + 1, z + 3),
+                net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 12, ground + 1, z + 12),
+                net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        if (level.getBlockEntity(new BlockPos(x + 12, ground + 1, z + 12))
+                instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            chest.setItem(0, new ItemStack(Items.GUNPOWDER, 4));
+            chest.setItem(1, new ItemStack(Items.COOKED_BEEF, 2));
+            chest.setItem(2, new ItemStack(Items.IRON_INGOT, 3));
+            chest.setChanged();
+        }
+
+        // One or two armored military zombies guard the compound.
+        int guards = 1 + level.random.nextInt(2);
+        for (int i = 0; i < guards; i++) {
+            int spawnX = x + (i == 0 ? 3 : 10);
+            int spawnZ = z + (i == 0 ? 8 : 5);
+            spawnMilitaryZombie(level, spawnX, ground + 1, spawnZ);
+        }
+    }
+
+    private static void spawnMilitaryZombie(ServerLevel level, int x, int y, int z) {
+        Zombie zombie = EntityType.ZOMBIE.create(level);
+        if (zombie == null) return;
+        zombie.moveTo(x + 0.5D, y, z + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
+        zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(zombie.blockPosition()),
+                MobSpawnType.STRUCTURE, null, null);
+        zombie.getPersistentData().putBoolean(MILITARY_ZOMBIE_TAG, true);
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                new ItemStack(Items.IRON_HELMET));
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,
+                new ItemStack(Items.CHAINMAIL_CHESTPLATE));
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS,
+                new ItemStack(Items.IRON_LEGGINGS));
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,
+                new ItemStack(Items.CHAINMAIL_BOOTS));
+        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 0.0F);
+        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.CHEST, 0.0F);
+        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.LEGS, 0.0F);
+        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.FEET, 0.0F);
+        var attack = zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (attack != null) attack.setBaseValue(5.0D);
+        zombie.setTarget(level.players().stream().filter(p -> !p.isSpectator())
+                .filter(p -> p.distanceToSqr(zombie) < 64.0D * 64.0D)
+                .min(Comparator.comparingDouble(p -> p.distanceToSqr(zombie))).orElse(null));
+        level.addFreshEntity(zombie);
     }
 
     /** Six separate houses with yards and connected paths form a small abandoned settlement. */
