@@ -347,14 +347,25 @@ public final class ZombieWorldEvents {
 
     private static boolean buildWoodTownHouse(ServerLevel level, int x, int z,
                                                net.minecraft.util.RandomSource random, ItemStack weapon) {
-        // Separate 5x4 cottage footprint with a neat roof and light weathering.
+        // Always build all six cottages. Level each 5x4 footprint to the center height
+        // instead of skipping houses on uneven terrain or shallow water.
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2) - 1;
         for (int dx = 0; dx < 5; dx++) {
             for (int dz = 0; dz < 4; dz++) {
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
-                if (Math.abs(y - ground) > 1
-                        || !level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) {
-                    return false;
+                int columnX = x + dx;
+                int columnZ = z + dz;
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, columnX, columnZ) - 1;
+
+                // Remove terrain/water above the shared floor height.
+                for (int y = ground + 1; y <= Math.max(surface, ground) + 6; y++) {
+                    level.setBlock(new BlockPos(columnX, y, columnZ),
+                            net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+
+                // Add simple cobblestone supports where the terrain is lower.
+                for (int y = ground - 1; y > surface; y--) {
+                    level.setBlock(new BlockPos(columnX, y, columnZ),
+                            net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
                 }
             }
         }
