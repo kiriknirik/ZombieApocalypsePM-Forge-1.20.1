@@ -413,8 +413,8 @@ public final class ZombieWorldEvents {
      * perimeter, gate, four watchtowers and several separate buildings inside.
      */
     private static void buildMilitaryBase(ServerLevel level, ChunkPos chunk) {
-        int x = chunk.getMinBlockX() + 1;
-        int z = chunk.getMinBlockZ() + 1;
+        int x = chunk.getMinBlockX();
+        int z = chunk.getMinBlockZ();
         int size = 64;
         // Load the full 4x4-chunk footprint before placing blocks across chunk borders.
         for (int cx = 0; cx < 4; cx++) {
