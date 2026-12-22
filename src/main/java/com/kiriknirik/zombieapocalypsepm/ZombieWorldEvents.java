@@ -418,6 +418,20 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /** Ensures a rare three-house settlement with its two armed survivor villagers exists. */
+    public static boolean ensureSurvivorSettlement(ServerLevel level, ChunkPos chunk) {
+        long seed = level.getSeed() ^ chunk.toLong() * 341873128712L;
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                seed ^ 0x3C6EF372FE94F82AL);
+        if (random.nextInt(9000) != 0) return false;
+
+        level.getChunk(chunk.x, chunk.z);
+        if (hasSurvivorSettlement(level, chunk)) return true;
+
+        buildSurvivorSettlement(level, chunk);
+        return hasSurvivorSettlement(level, chunk);
+    }
+
     private static boolean hasSurvivorSettlement(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX() + 8, z = chunk.getMinBlockZ() + 8;
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++)
