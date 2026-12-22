@@ -11,9 +11,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Player;
 import java.util.Comparator;
 import java.util.Set;
@@ -488,24 +488,32 @@ public final class ZombieWorldEvents {
     private static void spawnSettlementVillager(ServerLevel level, double x, double y, double z) {
         Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) return;
-        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
         villager.getPersistentData().putBoolean(SETTLEMENT_NPC_TAG, true);
+        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
         villager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.MP5.get()));
         villager.setPersistenceRequired();
+        ensureSettlementVillagerTrade(villager);
         villager.moveTo(x, y, z, level.random.nextFloat() * 360.0F, 0.0F);
         level.addFreshEntity(villager);
     }
 
-    @SubscribeEvent
-    public static void configureSettlementTrade(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof Villager villager)
-                || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
-                || villager.level().isClientSide) return;
-        if (!villager.getPersistentData().getBoolean(SETTLEMENT_TRADE_TAG)) {
+    /**
+     * Keep settlement defenders as Fletchers and make sure their custom trade exists
+     * before a player opens the vanilla merchant screen.
+     */
+    private static void ensureSettlementVillagerTrade(Villager villager) {
+        if (villager.getVillagerData().getProfession() != VillagerProfession.FLETCHER) {
+            villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
+        }
+        if (villager.getOffers().isEmpty()
+                || !villager.getPersistentData().getBoolean(SETTLEMENT_TRADE_TAG)) {
             villager.getOffers().clear();
             villager.getOffers().add(new MerchantOffer(new ItemStack(Items.ROTTEN_FLESH, 30),
                     new ItemStack(Items.GUNPOWDER, 1), 16, 2, 0.05F));
             villager.getPersistentData().putBoolean(SETTLEMENT_TRADE_TAG, true);
+        }
+        if (!villager.getMainHandItem().is(ModItems.MP5.get())) {
+            villager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.MP5.get()));
         }
     }
 
@@ -513,18 +521,43 @@ public final class ZombieWorldEvents {
     public static void settlementVillagersShootZombies(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Villager villager)
                 || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
-                || villager.level().isClientSide || !(villager.level() instanceof ServerLevel level)
-                || villager.tickCount % 6 != 0) return;
+                || villager.level().isClientSide || !(villager.level() instanceof ServerLevel level)) return;
+
+        // Reassert the fixed defender profession and restore the trade if an old save lacks it.
+        if (villager.tickCount % 20 == 0) {
+            ensureSettlementVillagerTrade(villager);
+        }
+        if (villager.tickCount % 6 != 0) return;
+
         Zombie target = level.getEntitiesOfClass(Zombie.class, villager.getBoundingBox().inflate(24.0D),
                 zombie -> zombie.isAlive() && !zombie.isNoAi())
                 .stream().min(Comparator.comparingDouble(villager::distanceToSqr)).orElse(null);
         if (target == null || !villager.hasLineOfSight(target)) return;
+
         villager.getLookControl().setLookAt(target, 30.0F, 30.0F);
         Arrow bullet = new Arrow(level, villager);
         bullet.shoot(target.getX() - villager.getX(), target.getY(0.55D) - bullet.getY(),
                 target.getZ() - villager.getZ(), 3.0F, 1.5F);
         bullet.setBaseDamage(2.5D);
         bullet.setKnockback(0);
+        bullet.setInvisible(true);
+
+        // A short line of tiny glowing particles replaces the visible arrow with a tracer flash.
+        var velocity = bullet.getDeltaMovement();
+        double length = velocity.length();
+        if (length > 0.0D) {
+            double stepX = velocity.x / length * 0.38D;
+            double stepY = velocity.y / length * 0.38D;
+            double stepZ = velocity.z / length * 0.38D;
+            for (int i = 0; i < 5; i++) {
+                double distance = i * 0.32D;
+                level.sendParticles(ParticleTypes.END_ROD,
+                        bullet.getX() + stepX * distance,
+                        bullet.getY() + stepY * distance,
+                        bullet.getZ() + stepZ * distance,
+                        1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+        }
         level.addFreshEntity(bullet);
     }
 
