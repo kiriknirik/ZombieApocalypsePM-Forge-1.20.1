@@ -203,7 +203,7 @@ public final class ZombieWorldEvents {
         ChunkPos pos = chunk.getPos();
         long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
-        if (random.nextInt(40) != 0) return;
+        if (random.nextInt(120) != 0) return;
 
         String key = level.dimension().location() + ":" + pos.toLong();
         if (QUEUED_OUTPOSTS.add(key)) {
@@ -224,21 +224,30 @@ public final class ZombieWorldEvents {
             if (!level.hasChunkAt(new BlockPos(pos.getMinBlockX(), 64, pos.getMinBlockZ()))) return;
             long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
             net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
-            if (random.nextInt(40) != 0) return;
-            int count = 1 + random.nextInt(2);
+            if (random.nextInt(120) != 0) return;
+            int weaponRoll = random.nextInt(100);
+            ItemStack rareWeapon = weaponRoll < 6
+                    ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM.get())
+                    : weaponRoll < 26
+                    ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.DOUBLE_BARREL.get())
+                    : ItemStack.EMPTY;
+            int weaponHouse = random.nextInt(4);
             int baseX = pos.getMinBlockX();
             int baseZ = pos.getMinBlockZ();
-            for (int i = 0; i < count; i++) {
-                int x = baseX + 2 + random.nextInt(8);
-                int z = baseZ + 2 + random.nextInt(8);
-                buildSurvivorHouse(level, new BlockPos(x, 0, z), random);
+            // Four houses form a compact mini-town inside the anchor chunk.
+            for (int i = 0; i < 4; i++) {
+                int x = baseX + 1 + (i % 2) * 8;
+                int z = baseZ + 1 + (i / 2) * 8;
+                boolean built = buildSurvivorHouse(level, new BlockPos(x, 0, z), random,
+                        i == weaponHouse ? rareWeapon : ItemStack.EMPTY);
+                if (built && i == weaponHouse) rareWeapon = ItemStack.EMPTY;
             }
         } finally {
             QUEUED_OUTPOSTS.remove(key);
         }
     }
 
-    private static void buildSurvivorHouse(ServerLevel level, BlockPos corner, net.minecraft.util.RandomSource random) {
+    private static boolean buildSurvivorHouse(ServerLevel level, BlockPos corner, net.minecraft.util.RandomSource random, ItemStack weapon) {
         int x = corner.getX();
         int z = corner.getZ();
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2) - 1;
@@ -247,7 +256,7 @@ public final class ZombieWorldEvents {
             for (int dz = 0; dz < 5; dz++) {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
                 if (Math.abs(y - ground) > 1 || !level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) {
-                    return;
+                    return false;
                 }
             }
         }
@@ -279,19 +288,21 @@ public final class ZombieWorldEvents {
         // Chunk load events can fire again after reload; an existing chest means
         // this house was already generated, so preserve its loot.
         if (level.getBlockState(chestPos).is(net.minecraft.world.level.block.Blocks.CHEST)) {
-            return;
+            return false;
         }
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-            fillSurvivorChest(chest, random);
+            fillSurvivorChest(chest, random, weapon);
+            return true;
         }
+        return false;
     }
 
     private static void fillSurvivorChest(net.minecraft.world.level.block.entity.ChestBlockEntity chest,
-                                           net.minecraft.util.RandomSource random) {
-        // A small, varied stash: a little ammunition, gunpowder, and only occasionally a weapon.
-        int rolls = 3 + random.nextInt(3);
+                                           net.minecraft.util.RandomSource random, ItemStack weapon) {
+        // Ammunition and supplies are common; the whole mini-town can contain at most one weapon.
+        int rolls = 4 + random.nextInt(3);
         for (int i = 0; i < rolls; i++) {
             int slot = random.nextInt(chest.getContainerSize());
             int choice = random.nextInt(100);
@@ -304,12 +315,8 @@ public final class ZombieWorldEvents {
                         1 + random.nextInt(3));
             } else if (choice < 72) {
                 stack = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(4));
-            } else if (choice < 86) {
-                stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
-            } else if (choice < 94) {
-                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM.get());
             } else {
-                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.DOUBLE_BARREL.get());
+                stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
             }
             if (chest.getItem(slot).isEmpty()) {
                 chest.setItem(slot, stack);
@@ -321,6 +328,14 @@ public final class ZombieWorldEvents {
                         chest.setItem(free, stack);
                         break;
                     }
+                }
+            }
+        }
+        if (!weapon.isEmpty()) {
+            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                if (chest.getItem(slot).isEmpty()) {
+                    chest.setItem(slot, weapon.copy());
+                    break;
                 }
             }
         }
