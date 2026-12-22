@@ -2,7 +2,8 @@
   "textures": {
     "particle": "zombieapocalypsepm:item/pm",
     "all": "zombieapocalypsepm:item/pm",
-    "silencer": "minecraft:block/black_concrete"
+    "silencer": "minecraft:block/black_concrete",
+    "mount": "minecraft:block/gray_concrete"
   },
   "elements": [
     {
@@ -2885,14 +2886,14 @@
     },
     {
       "from": [
-        13.2,
-        8,
-        7
+        0,
+        10.7,
+        6.8
       ],
       "to": [
-        16,
-        10,
-        9
+        2.8,
+        12.7,
+        9.2
       ],
       "faces": {
         "north": {
@@ -2917,33 +2918,33 @@
     },
     {
       "from": [
-        12.8,
-        8.25,
-        7.25
+        2.55,
+        10.95,
+        7.05
       ],
       "to": [
-        13.35,
-        9.75,
-        8.75
+        3.1,
+        12.45,
+        8.95
       ],
       "faces": {
         "north": {
-          "texture": "#silencer"
+          "texture": "#mount"
         },
         "south": {
-          "texture": "#silencer"
+          "texture": "#mount"
         },
         "east": {
-          "texture": "#silencer"
+          "texture": "#mount"
         },
         "west": {
-          "texture": "#silencer"
+          "texture": "#mount"
         },
         "up": {
-          "texture": "#silencer"
+          "texture": "#mount"
         },
         "down": {
-          "texture": "#silencer"
+          "texture": "#mount"
         }
       }
     }
