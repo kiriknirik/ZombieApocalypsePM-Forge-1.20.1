@@ -7,6 +7,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraft.world.entity.player.Player;
 import java.util.Comparator;
 import java.util.Set;
@@ -34,9 +39,14 @@ public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingOutpost> OUTPOST_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_OUTPOSTS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentLinkedQueue<PendingMilitaryBase> MILITARY_BASE_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<PendingSurvivorSettlement> SETTLEMENT_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_SETTLEMENTS = ConcurrentHashMap.newKeySet();
+    private static final String SETTLEMENT_NPC_TAG = "ZombieApocalypseSettlementNPC";
+    private static final String SETTLEMENT_TRADE_TAG = "ZombieApocalypseSettlementTrade";
     private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
+    private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
     private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
     private ZombieWorldEvents() {}
 
@@ -50,7 +60,9 @@ public final class ZombieWorldEvents {
             return;
         }
 
-        if (event.getEntity() instanceof Mob mob && mob.getType() != EntityType.ZOMBIE) {
+        if (event.getEntity() instanceof Mob mob && mob.getType() != EntityType.ZOMBIE
+                && !(mob instanceof Villager villager
+                && villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG))) {
             event.setCanceled(true);
             return;
         }
@@ -307,6 +319,12 @@ public final class ZombieWorldEvents {
             String key = baseKey + ":military";
             if (QUEUED_MILITARY_BASES.add(key)) MILITARY_BASE_QUEUE.add(new PendingMilitaryBase(level, pos));
         }
+
+        net.minecraft.util.RandomSource settlementRandom = net.minecraft.util.RandomSource.create(seed ^ 0x3C6EF372FE94F82AL);
+        if (settlementRandom.nextInt(9000) == 0) {
+            String key = baseKey + ":settlement";
+            if (QUEUED_SETTLEMENTS.add(key)) SETTLEMENT_QUEUE.add(new PendingSurvivorSettlement(level, pos));
+        }
     }
 
     /** Ensures that a seed-selected mini-town really exists before a locate command uses it. */
@@ -347,6 +365,19 @@ public final class ZombieWorldEvents {
     @SubscribeEvent
     public static void processOutpostQueue(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        PendingSurvivorSettlement settlement = SETTLEMENT_QUEUE.poll();
+        if (settlement != null) {
+            String settlementKey = settlement.level().dimension().location() + ":" + settlement.pos().toLong() + ":settlement";
+            try {
+                if (settlement.level().hasChunkAt(new BlockPos(settlement.pos().getMinBlockX(), 64,
+                        settlement.pos().getMinBlockZ())) && !hasSurvivorSettlement(settlement.level(), settlement.pos())) {
+                    buildSurvivorSettlement(settlement.level(), settlement.pos());
+                }
+            } finally {
+                QUEUED_SETTLEMENTS.remove(settlementKey);
+            }
+            return;
+        }
         PendingMilitaryBase military = MILITARY_BASE_QUEUE.poll();
         if (military != null) {
             String militaryKey = military.level().dimension().location() + ":" + military.pos().toLong() + ":military";
@@ -385,6 +416,68 @@ public final class ZombieWorldEvents {
         } finally {
             QUEUED_OUTPOSTS.remove(key);
         }
+    }
+
+    private static boolean hasSurvivorSettlement(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX() + 8, z = chunk.getMinBlockZ() + 8;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++)
+            if (level.getBlockState(new BlockPos(x, y, z)).is(net.minecraft.world.level.block.Blocks.BELL)) return true;
+        return false;
+    }
+
+    private static void buildSurvivorSettlement(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0x3C6EF372FE94F82AL);
+        buildWoodTownHouse(level, x + 1, z + 1, random, ItemStack.EMPTY);
+        buildWoodTownHouse(level, x + 10, z + 1, random, ItemStack.EMPTY);
+        buildWoodTownHouse(level, x + 5, z + 10, random, ItemStack.EMPTY);
+        int cx = x + 8, cz = z + 8;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) - 1;
+        level.setBlock(new BlockPos(cx, ground, cz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(cx, ground + 1, cz), net.minecraft.world.level.block.Blocks.BELL.defaultBlockState(), 3);
+        spawnSettlementVillager(level, cx - 0.5D, ground + 1, cz - 0.5D);
+        spawnSettlementVillager(level, cx + 1.5D, ground + 1, cz + 0.5D);
+    }
+
+    private static void spawnSettlementVillager(ServerLevel level, double x, double y, double z) {
+        Villager villager = EntityType.VILLAGER.create(level);
+        if (villager == null) return;
+        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
+        villager.getPersistentData().putBoolean(SETTLEMENT_NPC_TAG, true);
+        villager.setPersistenceRequired();
+        villager.moveTo(x, y, z, level.random.nextFloat() * 360.0F, 0.0F);
+        level.addFreshEntity(villager);
+    }
+
+    @SubscribeEvent
+    public static void configureSettlementTrade(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getTarget() instanceof Villager villager)
+                || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
+                || villager.level().isClientSide) return;
+        if (!villager.getPersistentData().getBoolean(SETTLEMENT_TRADE_TAG)) {
+            villager.getOffers().clear();
+            villager.getOffers().add(new MerchantOffer(new ItemStack(Items.ROTTEN_FLESH, 30),
+                    new ItemStack(Items.GUNPOWDER, 1), 16, 2, 0.05F));
+            villager.getPersistentData().putBoolean(SETTLEMENT_TRADE_TAG, true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void settlementGuardsShootZombies(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Villager villager)
+                || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
+                || villager.level().isClientSide || !(villager.level() instanceof ServerLevel level)
+                || villager.tickCount % 30 != 0) return;
+        Zombie target = level.getEntitiesOfClass(Zombie.class, villager.getBoundingBox().inflate(24.0D),
+                zombie -> zombie.isAlive() && !zombie.isNoAi()).stream()
+                .min(Comparator.comparingDouble(villager::distanceToSqr)).orElse(null);
+        if (target == null) return;
+        Arrow arrow = new Arrow(level, villager);
+        arrow.shoot(target.getX() - villager.getX(), target.getY(0.55D) - arrow.getY(),
+                target.getZ() - villager.getZ(), 1.65F, 3.0F);
+        arrow.setBaseDamage(4.0D);
+        level.addFreshEntity(arrow);
     }
 
     /** Locate command helper: generate the rare, large military compound if it has not been built yet. */
