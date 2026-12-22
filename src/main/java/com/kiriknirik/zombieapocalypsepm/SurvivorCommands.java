@@ -18,6 +18,9 @@ public final class SurvivorCommands {
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("settlement")
+                .executes(context -> locateSurvivorSettlement(context.getSource().getPlayerOrException())));
+
         event.getDispatcher().register(Commands.literal("survivor")
                 .then(Commands.literal("locate")
                         .executes(context -> locate(context.getSource().getPlayerOrException(), false)))
