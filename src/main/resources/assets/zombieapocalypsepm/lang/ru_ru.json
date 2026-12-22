@@ -1,9 +1,18 @@
 {
- "item.zombieapocalypsepm.pm":"Пистолет ПМ","item.zombieapocalypsepm.pm_ammo":"Патрон ПМ",
- "key.zombieapocalypsepm.reload":"Перезарядить / передёрнуть цевьё","key.zombieapocalypsepm.switch_mode":"Переключить режим Glock 17","key.categories.zombieapocalypsepm":"Zombie Apocalypse PM",
- "item.zombieapocalypsepm.double_barrel":"Двустволка","item.zombieapocalypsepm.shotgun_shell":"Патрон для дробовика",
- "item.zombieapocalypsepm.ak47":"АК-47","item.zombieapocalypsepm.ak47_ammo":"Патрон АК-47",
- "item.zombieapocalypsepm.mp5":"MP5","item.zombieapocalypsepm.mp5_ammo":"Патрон MP5",
- "item.zombieapocalypsepm.mosberg_500":"Помповый дробовик Mossberg 500",
- "item.zombieapocalypsepm.glock_17":"Glock 17","item.zombieapocalypsepm.glock_ammo":"Патрон Glock 17"
+  "item.zombieapocalypsepm.pm": "Пистолет ПМ",
+  "item.zombieapocalypsepm.pm_ammo": "Патрон ПМ",
+  "key.zombieapocalypsepm.reload": "Перезарядить / передёрнуть цевьё",
+  "key.zombieapocalypsepm.switch_mode": "Переключить режим Glock 17",
+  "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM",
+  "item.zombieapocalypsepm.double_barrel": "Двустволка",
+  "item.zombieapocalypsepm.shotgun_shell": "Патрон для дробовика",
+  "item.zombieapocalypsepm.ak47": "АК-47",
+  "item.zombieapocalypsepm.ak47_ammo": "Патрон АК-47",
+  "item.zombieapocalypsepm.mp5": "MP5",
+  "item.zombieapocalypsepm.mp5_ammo": "Патрон MP5",
+  "item.zombieapocalypsepm.mosberg_500": "Помповый дробовик Mossberg 500",
+  "item.zombieapocalypsepm.glock_17": "Glock 17",
+  "item.zombieapocalypsepm.glock_ammo": "Патрон Glock 17",
+  "item.zombieapocalypsepm.aks_74u": "АКС-74У",
+  "item.zombieapocalypsepm.aks_74u_ammo": "Патроны 5,45×39 мм"
 }
