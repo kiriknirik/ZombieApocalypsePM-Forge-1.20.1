@@ -193,13 +193,8 @@ public final class ZombieWorldEvents {
             return;
         }
 
-        net.minecraft.nbt.CompoundTag data = chunk.getPersistentData();
-        if (data.getBoolean("zombieapocalypsepm_survivor_outpost_checked")) {
-            return;
-        }
-        data.putBoolean("zombieapocalypsepm_survivor_outpost_checked", true);
-        chunk.setUnsaved(true);
-
+        // The chunk is identified deterministically from the world seed and chunk position.
+        // Avoid Forge-internal persistent-data APIs that are not available on LevelChunk.
         long seed = level.getSeed() ^ chunk.getPos().toLong() * 341873128712L;
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
         // Rare enough to keep exploration meaningful: roughly one outpost per 40 chunks.
@@ -255,6 +250,11 @@ public final class ZombieWorldEvents {
         }
 
         BlockPos chestPos = new BlockPos(x + 3, ground + 1, z + 3);
+        // Chunk load events can fire again after reload; an existing chest means
+        // this house was already generated, so preserve its loot.
+        if (level.getBlockState(chestPos).is(net.minecraft.world.level.block.Blocks.CHEST)) {
+            return;
+        }
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
