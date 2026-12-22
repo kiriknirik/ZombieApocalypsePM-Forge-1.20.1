@@ -38,7 +38,7 @@ public final class SurvivorCommands {
         int bestX = 0;
         int bestZ = 0;
         boolean found = false;
-        int chance = miniTown ? 200 : 40;
+        int chance = miniTown ? 5000 : 200;
         long salt = miniTown ? 0x5DEECE66DL : 0L;
 
         // Search a bounded 128-chunk square around the player; no chunks are force-loaded.
