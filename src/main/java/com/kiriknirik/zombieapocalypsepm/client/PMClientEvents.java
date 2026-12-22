@@ -224,8 +224,8 @@ public final class PMClientEvents {
         if (!weapon(minecraft)) return;
         ItemStack stack = minecraft.player.getMainHandItem();
         String label;
-        if (stack.getItem() instanceof PMItem) label = "ПМ | " + PMItem.getAmmo(stack) + "/5 | 82%";
-        else if (stack.getItem() instanceof AK47Item) label = "АК-47 | " + AK47Item.getAmmo(stack) + "/30 | 79%";
+        if (stack.getItem() instanceof PMItem) label = "ПМ | " + PMItem.getAmmo(stack) + "/5 | 82%" + (SilencerItem.isInstalled(stack) ? " | С ГЛУШИТЕЛЕМ" : "");
+        else if (stack.getItem() instanceof AK47Item) label = "АК-47 | " + AK47Item.getAmmo(stack) + "/30 | 79%" + (SilencerItem.isInstalled(stack) ? " | С ГЛУШИТЕЛЕМ" : "");
         else if (stack.getItem() instanceof DoubleBarrelItem) label = "Двустволка | " + DoubleBarrelItem.getAmmo(stack) + "/2 | 75%";
         else if (stack.getItem() instanceof AdditionalGunItem gun) {
             String name = gun.getKind() == AdditionalGunItem.Kind.MP5 ? "MP5"
@@ -236,6 +236,7 @@ public final class PMClientEvents {
                     : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? "Карабин M1"
                     : gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? "Winchester 1894" : "Glock 17";
             label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity() + " | " + gun.accuracy() + "%";
+            if (SilencerItem.isInstalled(stack)) label += " | С ГЛУШИТЕЛЕМ";
             if (gun.getKind() == AdditionalGunItem.Kind.GLOCK)
                 label += AdditionalGunItem.isBurst(stack) ? " | ОЧЕРЕДЬ x3" : " | ОДИНОЧНЫЙ";
             if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG && !AdditionalGunItem.isPumped(stack))
