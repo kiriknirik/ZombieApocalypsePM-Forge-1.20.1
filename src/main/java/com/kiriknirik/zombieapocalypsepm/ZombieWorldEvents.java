@@ -107,7 +107,7 @@ public final class ZombieWorldEvents {
 
     /** Sprinting creates a much quieter, short-range noise at the player's position. */
     private static void reportRunning(ServerLevel level, Player player) {
-        reportNoise(level, player.getX(), player.getY(), player.getZ(), 13.0D, 100);
+        reportNoise(level, player.getX(), player.getY(), player.getZ(), 13.0D, 35);
     }
 
     /**
@@ -236,12 +236,26 @@ public final class ZombieWorldEvents {
                 var data = zombie.getPersistentData();
                 long noiseUntil = data.getLong(NOISE_UNTIL);
                 if (noiseUntil > serverLevel.getGameTime()) {
-                    // Keep investigating the remembered sound location, not the player's live position.
-                    zombie.setTarget(null);
-                    if (zombie.tickCount % 20 == 0
-                            && zombie.getNavigation().isDone()) {
-                        zombie.getNavigation().moveTo(data.getDouble(NOISE_X),
-                                data.getDouble(NOISE_Y), data.getDouble(NOISE_Z), 1.12D);
+                    // Sight takes priority over sound: a clearly visible nearby player is a real target.
+                    Player visible = serverLevel.players().stream()
+                            .filter(player -> !player.isSpectator() && player.isAlive())
+                            .filter(player -> player.distanceToSqr(zombie) <= 32.0D * 32.0D)
+                            .filter(player -> zombie.getSensing().hasLineOfSight(player))
+                            .min(Comparator.comparingDouble(player -> player.distanceToSqr(zombie)))
+                            .orElse(null);
+                    if (visible != null) {
+                        zombie.setTarget(visible);
+                        data.remove(NOISE_X);
+                        data.remove(NOISE_Y);
+                        data.remove(NOISE_Z);
+                        data.remove(NOISE_UNTIL);
+                    } else {
+                        // Keep investigating the remembered sound location, not the player's live position.
+                        zombie.setTarget(null);
+                        if (zombie.tickCount % 20 == 0 && zombie.getNavigation().isDone()) {
+                            zombie.getNavigation().moveTo(data.getDouble(NOISE_X),
+                                    data.getDouble(NOISE_Y), data.getDouble(NOISE_Z), 1.12D);
+                        }
                     }
                 } else if (noiseUntil != 0L) {
                     data.remove(NOISE_X);
