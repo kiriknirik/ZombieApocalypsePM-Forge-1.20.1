@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" G ", "PIP", " P "],
+  "pattern": [" G ", "PIP", "   "],
   "key": {
     "G": {"item": "minecraft:gunpowder"},
     "P": {"item": "minecraft:gunpowder"},
