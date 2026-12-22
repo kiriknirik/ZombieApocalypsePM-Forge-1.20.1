@@ -1,1 +1,6 @@
-{"item.zombieapocalypsepm.pm":"Makarov PM"}
+{
+  "item.zombieapocalypsepm.pm": "Makarov PM",
+  "item.zombieapocalypsepm.pm_ammo": "PM Cartridge",
+  "key.zombieapocalypsepm.reload": "Reload PM",
+  "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM"
+}
