@@ -399,7 +399,6 @@ public final class ZombieWorldEvents {
         int x = chunk.getMinBlockX() + 1;
         int z = chunk.getMinBlockZ() + 1;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 7, z + 7) - 1;
-        var blocks = net.minecraft.world.level.block.Blocks.class;
         var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
         var cracked = net.minecraft.world.level.block.Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
         var wall = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
@@ -485,8 +484,8 @@ public final class ZombieWorldEvents {
         // One or two armored military zombies guard the compound.
         int guards = 1 + level.random.nextInt(2);
         for (int i = 0; i < guards; i++) {
-            int spawnX = x + (i == 0 ? 3 : 10);
-            int spawnZ = z + (i == 0 ? 8 : 5);
+            int spawnX = x + (i == 0 ? 3 : 11);
+            int spawnZ = z + 8;
             spawnMilitaryZombie(level, spawnX, ground + 1, spawnZ);
         }
     }
