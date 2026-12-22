@@ -243,5 +243,13 @@
         0.8
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "zombieapocalypsepm:silenced": 1
+      },
+      "model": "zombieapocalypsepm:item/winchester_1894_silenced"
+    }
+  ]
 }
