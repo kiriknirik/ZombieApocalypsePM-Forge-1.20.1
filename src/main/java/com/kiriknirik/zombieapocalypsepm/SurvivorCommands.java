@@ -41,7 +41,7 @@ public final class SurvivorCommands {
         long salt = miniTown ? 0x5DEECE66DL : 0L;
 
         // Search outward. For mini-towns, verify (and if needed generate) the actual structure.
-        for (int radius = 0; radius <= 256; radius++) {
+        for (int radius = 0; radius <= 128; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
@@ -97,7 +97,7 @@ public final class SurvivorCommands {
 
         // Search outward and verify each seed-selected location against the actual structure.
         search:
-        for (int radius = 0; radius <= 128; radius++) {
+        for (int radius = 0; radius <= 256; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
