@@ -88,7 +88,7 @@ public final class PMItem extends Item {
 
     private static void fire(ServerLevel level, Player shooter) {
         Vec3 start = shooter.getEyePosition();
-        Vec3 direction = shooter.getLookAngle().normalize();
+        Vec3 direction = WeaponAccuracy.apply(level, shooter, shooter.getLookAngle().normalize(), 82);
         Vec3 maxEnd = start.add(direction.scale(RANGE));
         var blockHit = level.clip(new ClipContext(start, maxEnd,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
