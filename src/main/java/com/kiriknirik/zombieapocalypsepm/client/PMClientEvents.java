@@ -23,6 +23,8 @@ import org.lwjgl.glfw.GLFW;
 public final class PMClientEvents {
     private static boolean aiming;
     private static int reloadAnimationTicks;
+    private static int pumpAnimationTicks;
+    private static int recoilSuppressionTicks;
     private static float previousCooldown;
     private static float cameraRecoilPitch;
     private static float cameraRecoilYaw;
@@ -41,6 +43,8 @@ public final class PMClientEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (reloadAnimationTicks > 0) reloadAnimationTicks--;
+        if (pumpAnimationTicks > 0) pumpAnimationTicks--;
+        if (recoilSuppressionTicks > 0) recoilSuppressionTicks--;
         if (!weapon(minecraft)) {
             aiming = false;
             previousCooldown = 0.0F;
@@ -57,7 +61,7 @@ public final class PMClientEvents {
         }
         float cooldownProgress = minecraft.player.getCooldowns()
                 .getCooldownPercent(heldForRecoil.getItem(), 1.0F);
-        if (cooldownProgress > previousCooldown + 0.35F) {
+        if (recoilSuppressionTicks == 0 && cooldownProgress > previousCooldown + 0.35F) {
             float[] kick = recoilFor(heldForRecoil);
             cameraRecoilPitch = Math.min(6.0F, cameraRecoilPitch + kick[0]);
             cameraRecoilYaw = Math.max(-2.4F, Math.min(2.4F,
@@ -71,8 +75,17 @@ public final class PMClientEvents {
         while (PMClientModEvents.RELOAD.consumeClick()) {
             if (minecraft.player == null || minecraft.screen != null || !weapon(minecraft)) continue;
             ItemStack held = minecraft.player.getMainHandItem();
-            if (held.getItem() instanceof AdditionalGunItem gun && gun.getKind() != AdditionalGunItem.Kind.MOSBERG)
-                reloadAnimationTicks = gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? 16 : 14;
+            if (held.getItem() instanceof AdditionalGunItem gun) {
+                if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
+                    pumpAnimationTicks = 9;
+                    recoilSuppressionTicks = 12;
+                } else {
+                    reloadAnimationTicks = gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? 16 : 14;
+                    recoilSuppressionTicks = 18;
+                }
+            } else {
+                recoilSuppressionTicks = 14;
+            }
             ModNetwork.CHANNEL.sendToServer(new ReloadPMPacket());
         }
         while (PMClientModEvents.SWITCH_MODE.consumeClick()) {
@@ -111,9 +124,20 @@ public final class PMClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof AdditionalGunItem gun) || gun.getKind() == AdditionalGunItem.Kind.MOSBERG) return;
+        if (!(stack.getItem() instanceof AdditionalGunItem gun)) return;
         var pose = event.getPoseStack();
         float partial = event.getPartialTick();
+        if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
+            if (pumpAnimationTicks <= 0) return;
+            float progress = Math.max(0.0F, Math.min(1.0F,
+                    1.0F - (pumpAnimationTicks - partial) / 9.0F));
+            float pump = (float) Math.sin(progress * Math.PI);
+            float slide = progress < 0.5F ? progress * 2.0F : (1.0F - progress) * 2.0F;
+            pose.translate(0.0F, -0.025F * pump, -0.19F * slide);
+            pose.mulPose(Axis.XP.rotationDegrees(-5.0F * pump));
+            pose.mulPose(Axis.ZP.rotationDegrees(3.0F * slide));
+            return;
+        }
         if (reloadAnimationTicks > 0) {
             float duration = gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? 16.0F : 14.0F;
             float progress = Math.max(0.0F, Math.min(1.0F, 1.0F - (reloadAnimationTicks - partial) / duration));
@@ -152,7 +176,7 @@ public final class PMClientEvents {
 
     private static float[] recoilFor(ItemStack stack) {
         var item = stack.getItem();
-        if (item instanceof AK47Item) return new float[]{1.05F, 0.72F};
+        if (item instanceof AK47Item) return new float[]{0.48F, 0.32F};
         if (item instanceof PMItem) return new float[]{0.48F, 0.28F};
         if (item instanceof DoubleBarrelItem) return new float[]{2.10F, 1.10F};
         if (item instanceof AdditionalGunItem gun) {
