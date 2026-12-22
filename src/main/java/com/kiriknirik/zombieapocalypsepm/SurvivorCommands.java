@@ -22,7 +22,9 @@ public final class SurvivorCommands {
                 .then(Commands.literal("locate")
                         .executes(context -> locate(context.getSource().getPlayerOrException(), false)))
                 .then(Commands.literal("city")
-                        .executes(context -> locate(context.getSource().getPlayerOrException(), true))));
+                        .executes(context -> locate(context.getSource().getPlayerOrException(), true)))
+                .then(Commands.literal("military")
+                        .executes(context -> locateMilitaryBase(context.getSource().getPlayerOrException()))));
     }
 
     private static int locate(ServerPlayer player, boolean miniTown) {
