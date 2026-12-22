@@ -20,5 +20,7 @@
   "item.zombieapocalypsepm.vss": "VSS Vintorez",
   "item.zombieapocalypsepm.vss_ammo": "9×39mm VSS Ammunition",
   "item.zombieapocalypsepm.m1_carbine": "M1 Carbine",
-  "item.zombieapocalypsepm.m1_carbine_ammo": ".30 Carbine Cartridge"
+  "item.zombieapocalypsepm.m1_carbine_ammo": ".30 Carbine Cartridge",
+  "item.zombieapocalypsepm.winchester_1894": "Winchester 1894",
+  "item.zombieapocalypsepm.winchester_ammo": ".30-30 Winchester Cartridge"
 }

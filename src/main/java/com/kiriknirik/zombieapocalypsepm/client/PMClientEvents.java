@@ -23,7 +23,6 @@ import org.lwjgl.glfw.GLFW;
 public final class PMClientEvents {
     private static boolean aiming;
     private static int reloadAnimationTicks;
-
     private PMClientEvents() {}
 
     private static boolean weapon(Minecraft minecraft) {
@@ -37,38 +36,28 @@ public final class PMClientEvents {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
-
         if (reloadAnimationTicks > 0) reloadAnimationTicks--;
         if (!weapon(minecraft)) aiming = false;
-
         while (PMClientModEvents.RELOAD.consumeClick()) {
             if (minecraft.player == null || minecraft.screen != null || !weapon(minecraft)) continue;
             ItemStack held = minecraft.player.getMainHandItem();
-            if (held.getItem() instanceof AdditionalGunItem gun
-                    && gun.getKind() != AdditionalGunItem.Kind.MOSBERG) {
-                reloadAnimationTicks = 14;
-            }
+            if (held.getItem() instanceof AdditionalGunItem gun && gun.getKind() != AdditionalGunItem.Kind.MOSBERG)
+                reloadAnimationTicks = gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? 16 : 14;
             ModNetwork.CHANNEL.sendToServer(new ReloadPMPacket());
         }
-
         while (PMClientModEvents.SWITCH_MODE.consumeClick()) {
             if (minecraft.player != null && minecraft.screen == null
                     && minecraft.player.getMainHandItem().getItem() instanceof AdditionalGunItem gun
-                    && gun.getKind() == AdditionalGunItem.Kind.GLOCK) {
+                    && gun.getKind() == AdditionalGunItem.Kind.GLOCK)
                 ModNetwork.CHANNEL.sendToServer(new SwitchFireModePacket());
-            }
         }
-
         if (minecraft.player != null && minecraft.screen == null && minecraft.gameMode != null) {
             var item = minecraft.player.getMainHandItem().getItem();
             boolean automatic = item instanceof AK47Item
                     || (item instanceof AdditionalGunItem gun && (gun.getKind() == AdditionalGunItem.Kind.MP5
-                    || gun.getKind() == AdditionalGunItem.Kind.AKSU
-                    || gun.getKind() == AdditionalGunItem.Kind.P90));
-            if (automatic && GLFW.glfwGetMouseButton(minecraft.getWindow().getWindow(),
-                    GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS) {
+                    || gun.getKind() == AdditionalGunItem.Kind.AKSU || gun.getKind() == AdditionalGunItem.Kind.P90));
+            if (automatic && GLFW.glfwGetMouseButton(minecraft.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS)
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
-            }
         }
     }
 
@@ -81,48 +70,42 @@ public final class PMClientEvents {
             event.setCanceled(true);
         } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             event.setCanceled(true);
-            if (event.getAction() == GLFW.GLFW_PRESS && minecraft.gameMode != null) {
+            if (event.getAction() == GLFW.GLFW_PRESS && minecraft.gameMode != null)
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
-            }
         }
     }
 
-    /**
-     * First-person weapon animation. The baked 3D model is moved as one object:
-     * recoil on every shot, a lowered/tilted reload, and a distinct pump-action
-     * motion for the Mossberg 500. Gameplay values and server-side firing stay untouched.
-     */
     @SubscribeEvent
     public static void animateWeapon(RenderHandEvent event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
-
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof AdditionalGunItem gun)) return;
-
-        if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG) return;
-
+        if (!(stack.getItem() instanceof AdditionalGunItem gun) || gun.getKind() == AdditionalGunItem.Kind.MOSBERG) return;
         var pose = event.getPoseStack();
         float partial = event.getPartialTick();
-
         if (reloadAnimationTicks > 0) {
-            float duration = 14.0F;
-            float progress = 1.0F - (reloadAnimationTicks - partial) / duration;
-            progress = Math.max(0.0F, Math.min(1.0F, progress));
+            float duration = gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? 16.0F : 14.0F;
+            float progress = Math.max(0.0F, Math.min(1.0F, 1.0F - (reloadAnimationTicks - partial) / duration));
             float dip = (float) Math.sin(progress * Math.PI);
             float side = (float) Math.sin(progress * Math.PI * 2.0F);
             pose.translate(0.10F * dip, -0.20F * dip, 0.12F * dip);
-            pose.mulPose(Axis.ZP.rotationDegrees((gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? 32.0F : 23.0F) * dip));
+            pose.mulPose(Axis.ZP.rotationDegrees((gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? 30.0F : 23.0F) * dip));
             pose.mulPose(Axis.XP.rotationDegrees(-18.0F * dip));
             pose.mulPose(Axis.YP.rotationDegrees(7.0F * side));
             return;
         }
-
         float cooldown = minecraft.player.getCooldowns().getCooldownPercent(stack.getItem(), partial);
         float recoil = (float) Math.sin((1.0F - cooldown) * Math.PI);
         if (recoil <= 0.0F) return;
-
+        if (gun.getKind() == AdditionalGunItem.Kind.WINCHESTER) {
+            float lever = (float) Math.sin((1.0F - cooldown) * Math.PI * 2.0F);
+            pose.translate(0.0F, -0.035F * recoil, 0.10F * recoil);
+            pose.mulPose(Axis.XP.rotationDegrees(-7.0F * recoil));
+            pose.mulPose(Axis.ZP.rotationDegrees(-3.0F * lever));
+            pose.mulPose(Axis.YP.rotationDegrees(2.0F * lever));
+            return;
+        }
         float back = gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? 0.13F
                 : gun.getKind() == AdditionalGunItem.Kind.MP5 ? 0.075F
                 : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? 0.085F : 0.055F;
@@ -137,69 +120,47 @@ public final class PMClientEvents {
     @SubscribeEvent
     public static void crosshair(RenderGuiOverlayEvent.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (aiming && weapon(minecraft)
-                && event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) {
+        if (aiming && weapon(minecraft) && event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id()))
             event.setCanceled(true);
-        }
     }
-
     @SubscribeEvent
     public static void fov(ViewportEvent.ComputeFov event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (aiming && weapon(minecraft)) event.setFOV(event.getFOV() * 0.58D);
     }
-
     @SubscribeEvent
     public static void hideVanillaItemName(RenderGuiOverlayEvent.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (weapon(minecraft)
-                && event.getOverlay().id().equals(VanillaGuiOverlay.ITEM_NAME.id())) {
-            // The vanilla selected-item title lingers above the hotbar for a few
-            // seconds and overlaps the custom weapon ammo/accuracy HUD.
-            event.setCanceled(true);
-        }
+        if (weapon(minecraft) && event.getOverlay().id().equals(VanillaGuiOverlay.ITEM_NAME.id())) event.setCanceled(true);
     }
-
     @SubscribeEvent
     public static void overlay(RenderGuiOverlayEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (!weapon(minecraft)) return;
-
         ItemStack stack = minecraft.player.getMainHandItem();
         String label;
-        if (stack.getItem() instanceof PMItem) {
-            label = "ПМ | " + PMItem.getAmmo(stack) + "/5 | 82%";
-        } else if (stack.getItem() instanceof AK47Item) {
-            label = "АК-47 | " + AK47Item.getAmmo(stack) + "/30 | 79%";
-        } else if (stack.getItem() instanceof DoubleBarrelItem) {
-            label = "Двустволка | " + DoubleBarrelItem.getAmmo(stack) + "/2 | 75%";
-        } else if (stack.getItem() instanceof AdditionalGunItem gun) {
+        if (stack.getItem() instanceof PMItem) label = "ПМ | " + PMItem.getAmmo(stack) + "/5 | 82%";
+        else if (stack.getItem() instanceof AK47Item) label = "АК-47 | " + AK47Item.getAmmo(stack) + "/30 | 79%";
+        else if (stack.getItem() instanceof DoubleBarrelItem) label = "Двустволка | " + DoubleBarrelItem.getAmmo(stack) + "/2 | 75%";
+        else if (stack.getItem() instanceof AdditionalGunItem gun) {
             String name = gun.getKind() == AdditionalGunItem.Kind.MP5 ? "MP5"
                     : gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? "Mossberg 500"
                     : gun.getKind() == AdditionalGunItem.Kind.AKSU ? "АКС-74У"
                     : gun.getKind() == AdditionalGunItem.Kind.P90 ? "P90"
                     : gun.getKind() == AdditionalGunItem.Kind.VSS ? "ВСС Винторез"
-                    : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? "Карабин M1" : "Glock 17";
-            label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity()
-                    + " | " + gun.accuracy() + "%";
-            if (gun.getKind() == AdditionalGunItem.Kind.GLOCK) {
+                    : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? "Карабин M1"
+                    : gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? "Winchester 1894" : "Glock 17";
+            label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity() + " | " + gun.accuracy() + "%";
+            if (gun.getKind() == AdditionalGunItem.Kind.GLOCK)
                 label += AdditionalGunItem.isBurst(stack) ? " | ОЧЕРЕДЬ x3" : " | ОДИНОЧНЫЙ";
-            }
-            if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG && !AdditionalGunItem.isPumped(stack)) {
+            if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG && !AdditionalGunItem.isPumped(stack))
                 label += " | ПЕРЕДЁРНИТЕ (R)";
-            }
-        } else {
-            return;
-        }
-
-        int width = event.getWindow().getGuiScaledWidth();
-        int height = event.getWindow().getGuiScaledHeight();
+        } else return;
+        int width = event.getWindow().getGuiScaledWidth(), height = event.getWindow().getGuiScaledHeight();
         event.getGuiGraphics().drawString(minecraft.font, Component.literal(label),
                 (width - minecraft.font.width(label)) / 2, height - 59, 0xFFFFFF, true);
-
         if (aiming) {
-            int x = width / 2;
-            int y = height / 2;
+            int x = width / 2, y = height / 2;
             event.getGuiGraphics().fill(x - 5, y, x - 2, y + 1, 0xFFE8E2D0);
             event.getGuiGraphics().fill(x + 2, y, x + 5, y + 1, 0xFFE8E2D0);
             event.getGuiGraphics().fill(x, y - 5, x + 1, y - 2, 0xFFE8E2D0);

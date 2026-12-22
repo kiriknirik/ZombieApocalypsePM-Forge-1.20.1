@@ -20,5 +20,7 @@
   "item.zombieapocalypsepm.vss": "ВСС «Винторез»",
   "item.zombieapocalypsepm.vss_ammo": "Патроны ВСС 9×39 мм",
   "item.zombieapocalypsepm.m1_carbine": "Карабин M1",
-  "item.zombieapocalypsepm.m1_carbine_ammo": "Патрон .30 Carbine"
+  "item.zombieapocalypsepm.m1_carbine_ammo": "Патрон .30 Carbine",
+  "item.zombieapocalypsepm.winchester_1894": "Винчестер 1894",
+  "item.zombieapocalypsepm.winchester_ammo": "Патрон .30-30 Winchester"
 }
