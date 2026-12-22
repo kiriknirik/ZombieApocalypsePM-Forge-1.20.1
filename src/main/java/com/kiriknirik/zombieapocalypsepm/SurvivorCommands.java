@@ -20,10 +20,12 @@ public final class SurvivorCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("survivor")
                 .then(Commands.literal("locate")
-                        .executes(context -> locate(context.getSource().getPlayerOrException()))));
+                        .executes(context -> locate(context.getSource().getPlayerOrException(), false)))
+                .then(Commands.literal("city")
+                        .executes(context -> locate(context.getSource().getPlayerOrException(), true))));
     }
 
-    private static int locate(ServerPlayer player) {
+    private static int locate(ServerPlayer player, boolean miniTown) {
         if (player.level().dimension() != Level.OVERWORLD) {
             player.sendSystemMessage(Component.literal("Поселения выживших находятся только в обычном мире."));
             return 0;
@@ -36,25 +38,24 @@ public final class SurvivorCommands {
         int bestX = 0;
         int bestZ = 0;
         boolean found = false;
+        int chance = miniTown ? 200 : 40;
+        long salt = miniTown ? 0x5DEECE66DL : 0L;
 
-        // Search a bounded 128-chunk square around the player. This runs only on command use.
+        // Search a bounded 128-chunk square around the player; no chunks are force-loaded.
         for (int radius = 0; radius <= 128; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
                     ChunkPos pos = new ChunkPos(origin.x + dx, origin.z + dz);
-                    long seed = worldSeed ^ pos.toLong() * 341873128712L;
+                    long seed = (worldSeed ^ pos.toLong() * 341873128712L) ^ salt;
                     RandomSource random = RandomSource.create(seed);
-                    if (random.nextInt(120) != 0) continue;
-                    random.nextInt(100); // One city-wide weapon roll.
-                    random.nextInt(4);   // Which of the four houses may contain it.
-                    int x = pos.getMinBlockX() + 1;
-                    int z = pos.getMinBlockZ() + 1;
+                    if (random.nextInt(chance) != 0) continue;
+
                     long distance = (long) dx * dx + (long) dz * dz;
                     if (distance < bestDistance) {
                         bestDistance = distance;
-                        bestX = x + 2;
-                        bestZ = z + 2;
+                        bestX = pos.getMinBlockX() + (miniTown ? 7 : 4);
+                        bestZ = pos.getMinBlockZ() + (miniTown ? 3 : 4);
                         found = true;
                     }
                 }
@@ -63,13 +64,15 @@ public final class SurvivorCommands {
         }
 
         if (!found) {
-            player.sendSystemMessage(Component.literal("Рядом поселение не найдено. Попробуй ещё раз после исследования новых территорий."));
+            player.sendSystemMessage(Component.literal(miniTown
+                    ? "Мини-город рядом не найден. Попробуй поискать дальше."
+                    : "Поселение выживших рядом не найдено. Попробуй поискать дальше."));
             return 0;
         }
 
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bestX, bestZ) + 1;
         player.teleportTo(level, bestX + 0.5D, y, bestZ + 0.5D, player.getYRot(), player.getXRot());
-        player.sendSystemMessage(Component.literal("Телепортация к месту ближайшего поселения: "
+        player.sendSystemMessage(Component.literal((miniTown ? "Телепортация к мини-городу: " : "Телепортация к поселению: ")
                 + bestX + " " + y + " " + bestZ));
         return Command.SINGLE_SUCCESS;
     }
