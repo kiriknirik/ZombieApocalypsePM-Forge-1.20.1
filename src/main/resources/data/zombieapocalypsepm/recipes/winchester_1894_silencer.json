@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "zombieapocalypsepm:winchester_1894"
+    },
+    {
+      "item": "zombieapocalypsepm:rifle_silencer"
+    }
+  ],
+  "result": {
+    "item": "zombieapocalypsepm:winchester_1894",
+    "count": 1
+  }
+}
