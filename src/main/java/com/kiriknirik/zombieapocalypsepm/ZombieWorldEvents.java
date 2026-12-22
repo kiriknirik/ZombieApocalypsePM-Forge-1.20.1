@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.Difficulty;
@@ -13,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -36,14 +40,32 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /** Every zombie always drops exactly one gunpowder, independent of Looting. */
+    @SubscribeEvent
+    public static void dropGunpowderFromZombies(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof Zombie zombie) || zombie.level().isClientSide) {
+            return;
+        }
+
+        ItemEntity drop = new ItemEntity(
+                zombie.level(),
+                zombie.getX(),
+                zombie.getY(),
+                zombie.getZ(),
+                new ItemStack(Items.GUNPOWDER, 1)
+        );
+        drop.setDefaultPickUpDelay();
+        event.getDrops().add(drop);
+    }
+
     /**
      * Additional daytime outbreak spawns. Vanilla monster spawning is normally
-     * blocked by daylight, so this creates a group of 1-3 zombies every 8 seconds
+     * blocked by daylight, so this creates a group of 1-3 zombies every 6 seconds
      * near each active non-spectator player, up to a local cap.
      */
     @SubscribeEvent
     public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 160 != 0) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 120 != 0) {
             return;
         }
 
