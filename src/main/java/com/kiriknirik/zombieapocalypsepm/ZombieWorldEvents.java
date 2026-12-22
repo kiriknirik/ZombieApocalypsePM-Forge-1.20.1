@@ -141,11 +141,11 @@ public final class ZombieWorldEvents {
 
     private static void applyArmoredZombieVariant(Zombie zombie) {
         zombie.getPersistentData().putBoolean(ARMORED_ZOMBIE_TAG, true);
-        // Twice the vanilla zombie's 20 health.
-        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 40.0D);
+        // 50 health: 2.5 times the vanilla zombie's 20 health.
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 50.0D);
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 10.0D);
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 3.5D);
-        zombie.setHealth(40.0F);
+        zombie.setHealth(50.0F);
         equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
                 Items.CHAINMAIL_LEGGINGS, Items.IRON_BOOTS);
     }
