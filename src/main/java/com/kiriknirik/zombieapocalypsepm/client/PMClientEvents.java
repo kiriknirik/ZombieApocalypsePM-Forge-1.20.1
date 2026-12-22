@@ -23,6 +23,10 @@ import org.lwjgl.glfw.GLFW;
 public final class PMClientEvents {
     private static boolean aiming;
     private static int reloadAnimationTicks;
+    private static float previousCooldown;
+    private static float cameraRecoilPitch;
+    private static float cameraRecoilYaw;
+    private static ItemStack trackedWeapon = ItemStack.EMPTY;
     private PMClientEvents() {}
 
     private static boolean weapon(Minecraft minecraft) {
@@ -37,7 +41,33 @@ public final class PMClientEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (reloadAnimationTicks > 0) reloadAnimationTicks--;
-        if (!weapon(minecraft)) aiming = false;
+        if (!weapon(minecraft)) {
+            aiming = false;
+            previousCooldown = 0.0F;
+            trackedWeapon = ItemStack.EMPTY;
+            cameraRecoilPitch *= 0.55F;
+            cameraRecoilYaw *= 0.55F;
+            return;
+        }
+
+        ItemStack heldForRecoil = minecraft.player.getMainHandItem();
+        if (!ItemStack.isSameItemSameTags(trackedWeapon, heldForRecoil)) {
+            trackedWeapon = heldForRecoil.copy();
+            previousCooldown = 0.0F;
+        }
+        float cooldownProgress = minecraft.player.getCooldowns()
+                .getCooldownPercent(heldForRecoil.getItem(), 1.0F);
+        if (cooldownProgress > previousCooldown + 0.35F) {
+            float[] kick = recoilFor(heldForRecoil);
+            cameraRecoilPitch = Math.min(6.0F, cameraRecoilPitch + kick[0]);
+            cameraRecoilYaw = Math.max(-2.4F, Math.min(2.4F,
+                    cameraRecoilYaw + (minecraft.player.getRandom().nextFloat() - 0.5F) * kick[1]));
+        }
+        previousCooldown = cooldownProgress;
+        cameraRecoilPitch *= 0.72F;
+        cameraRecoilYaw *= 0.68F;
+        if (cameraRecoilPitch < 0.015F) cameraRecoilPitch = 0.0F;
+        if (Math.abs(cameraRecoilYaw) < 0.015F) cameraRecoilYaw = 0.0F;
         while (PMClientModEvents.RELOAD.consumeClick()) {
             if (minecraft.player == null || minecraft.screen != null || !weapon(minecraft)) continue;
             ItemStack held = minecraft.player.getMainHandItem();
@@ -118,6 +148,34 @@ public final class PMClientEvents {
         pose.translate(0.0F, -0.025F * recoil, back * recoil);
         pose.mulPose(Axis.XP.rotationDegrees(-kick * recoil));
         pose.mulPose(Axis.ZP.rotationDegrees((gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? -2.5F : -1.2F) * recoil));
+    }
+
+    private static float[] recoilFor(ItemStack stack) {
+        var item = stack.getItem();
+        if (item instanceof AK47Item) return new float[]{1.05F, 0.72F};
+        if (item instanceof PMItem) return new float[]{0.48F, 0.28F};
+        if (item instanceof DoubleBarrelItem) return new float[]{2.10F, 1.10F};
+        if (item instanceof AdditionalGunItem gun) {
+            return switch (gun.getKind()) {
+                case MP5 -> new float[]{0.34F, 0.24F};
+                case MOSBERG -> new float[]{2.25F, 1.15F};
+                case GLOCK -> new float[]{0.62F, 0.42F};
+                case AKSU -> new float[]{0.82F, 0.58F};
+                case P90 -> new float[]{0.30F, 0.22F};
+                case VSS -> new float[]{0.72F, 0.38F};
+                case M1_CARBINE -> new float[]{0.78F, 0.48F};
+                case WINCHESTER -> new float[]{1.12F, 0.62F};
+            };
+        }
+        return new float[]{0.5F, 0.3F};
+    }
+
+    @SubscribeEvent
+    public static void cameraRecoil(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || !weapon(minecraft)) return;
+        event.setPitch(event.getPitch() - cameraRecoilPitch);
+        event.setYaw(event.getYaw() + cameraRecoilYaw);
     }
 
     @SubscribeEvent
