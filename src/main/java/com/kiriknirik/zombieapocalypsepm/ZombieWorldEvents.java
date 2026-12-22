@@ -182,7 +182,7 @@ public final class ZombieWorldEvents {
                         }
                         zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(pos),
                                 MobSpawnType.EVENT, null, null);
-                        zombie.setTarget(target);
+                        // Hordes spawn around the area but must still detect targets naturally.
                         if (level.addFreshEntity(zombie)) {
                             spawned++;
                         }
