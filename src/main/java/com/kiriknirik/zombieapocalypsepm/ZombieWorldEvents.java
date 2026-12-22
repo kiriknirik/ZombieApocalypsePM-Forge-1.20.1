@@ -5,7 +5,9 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevel;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.Difficulty;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
@@ -36,27 +38,31 @@ public final class ZombieWorldEvents {
 
     /**
      * Additional daytime outbreak spawns. Vanilla monster spawning is normally
-     * blocked by daylight, so this creates small groups near active players.
+     * blocked by daylight, so this creates a group of 1-3 zombies every 8 seconds
+     * near each active non-spectator player, up to a local cap.
      */
     @SubscribeEvent
     public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 200 != 0) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 160 != 0) {
             return;
         }
 
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            if (level.dimension() != Level.OVERWORLD || level.getDayTime() % 24000L >= 12000L) {
+            if (level.dimension() != Level.OVERWORLD
+                    || level.getDifficulty() == Difficulty.PEACEFUL
+                    || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
+                    || level.getDayTime() % 24000L >= 12000L) {
                 continue;
             }
 
             for (var player : level.players()) {
-                if (player.isSpectator() || player.isCreative() || level.random.nextFloat() > 0.70F) {
+                if (player.isSpectator()) {
                     continue;
                 }
 
                 // Keep the outbreak noticeable without allowing an unlimited pile-up.
                 AABB nearby = player.getBoundingBox().inflate(40.0D);
-                if (level.getEntitiesOfClass(Zombie.class, nearby).size() >= 18) {
+                if (level.getEntitiesOfClass(Zombie.class, nearby).size() >= 15) {
                     continue;
                 }
 
@@ -67,7 +73,7 @@ public final class ZombieWorldEvents {
                         + (level.random.nextBoolean() ? 1 : -1) * (18 + level.random.nextInt(13));
 
                 for (int i = 0; i < groupSize; i++) {
-                    for (int attempt = 0; attempt < 8; attempt++) {
+                    for (int attempt = 0; attempt < 16; attempt++) {
                         int x = centerX + level.random.nextInt(7) - 3;
                         int z = centerZ + level.random.nextInt(7) - 3;
                         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
