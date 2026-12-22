@@ -62,7 +62,8 @@ public final class PMClientEvents {
         if (minecraft.player != null && minecraft.screen == null && minecraft.gameMode != null) {
             var item = minecraft.player.getMainHandItem().getItem();
             boolean automatic = item instanceof AK47Item
-                    || (item instanceof AdditionalGunItem gun && gun.getKind() == AdditionalGunItem.Kind.MP5);
+                    || (item instanceof AdditionalGunItem gun && (gun.getKind() == AdditionalGunItem.Kind.MP5
+                    || gun.getKind() == AdditionalGunItem.Kind.AKSU));
             if (automatic && GLFW.glfwGetMouseButton(minecraft.getWindow().getWindow(),
                     GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS) {
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
@@ -171,7 +172,8 @@ public final class PMClientEvents {
             label = "Двустволка | " + DoubleBarrelItem.getAmmo(stack) + "/2 | 75%";
         } else if (stack.getItem() instanceof AdditionalGunItem gun) {
             String name = gun.getKind() == AdditionalGunItem.Kind.MP5 ? "MP5"
-                    : gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? "Mossberg 500" : "Glock 17";
+                    : gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? "Mossberg 500"
+                    : gun.getKind() == AdditionalGunItem.Kind.AKSU ? "АКС-74У" : "Glock 17";
             label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity()
                     + " | " + gun.accuracy() + "%";
             if (gun.getKind() == AdditionalGunItem.Kind.GLOCK) {
