@@ -283,7 +283,6 @@ public final class ZombieWorldEvents {
             }
         }
 
-        var blocks = net.minecraft.world.level.block.Blocks;
         var stone = blocks.STONE_BRICKS.defaultBlockState();
         var accent = random.nextBoolean() ? blocks.CRACKED_STONE_BRICKS.defaultBlockState()
                 : blocks.MOSSY_STONE_BRICKS.defaultBlockState();
