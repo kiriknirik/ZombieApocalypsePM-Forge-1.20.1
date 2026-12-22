@@ -1,7 +1,14 @@
 package com.kiriknirik.zombieapocalypsepm;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevel;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -24,6 +31,71 @@ public final class ZombieWorldEvents {
     public static void blockZombieFireDamage(LivingDamageEvent event) {
         if (event.getEntity() instanceof Zombie && event.getSource().is(DamageTypeTags.IS_FIRE)) {
             event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Additional daytime outbreak spawns. Vanilla monster spawning is normally
+     * blocked by daylight, so this creates small groups near active players.
+     */
+    @SubscribeEvent
+    public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 200 != 0) {
+            return;
+        }
+
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            if (level.dimension() != Level.OVERWORLD || level.getDayTime() % 24000L >= 12000L) {
+                continue;
+            }
+
+            for (var player : level.players()) {
+                if (player.isSpectator() || player.isCreative() || level.random.nextFloat() > 0.70F) {
+                    continue;
+                }
+
+                // Keep the outbreak noticeable without allowing an unlimited pile-up.
+                AABB nearby = player.getBoundingBox().inflate(40.0D);
+                if (level.getEntitiesOfClass(Zombie.class, nearby).size() >= 18) {
+                    continue;
+                }
+
+                int groupSize = 1 + level.random.nextInt(3); // one, two, or three
+                int centerX = player.blockPosition().getX()
+                        + (level.random.nextBoolean() ? 1 : -1) * (18 + level.random.nextInt(13));
+                int centerZ = player.blockPosition().getZ()
+                        + (level.random.nextBoolean() ? 1 : -1) * (18 + level.random.nextInt(13));
+
+                for (int i = 0; i < groupSize; i++) {
+                    for (int attempt = 0; attempt < 8; attempt++) {
+                        int x = centerX + level.random.nextInt(7) - 3;
+                        int z = centerZ + level.random.nextInt(7) - 3;
+                        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                        BlockPos pos = new BlockPos(x, y, z);
+
+                        if (!level.getBlockState(pos).isAir()
+                                || !level.getBlockState(pos.above()).isAir()
+                                || !level.getFluidState(pos).isEmpty()
+                                || !level.getBlockState(pos.below()).isSolid()) {
+                            continue;
+                        }
+
+                        Zombie zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        if (zombie == null) {
+                            break;
+                        }
+                        zombie.moveTo(x + 0.5D, y, z + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
+                        if (!level.noCollision(zombie)) {
+                            zombie.discard();
+                            continue;
+                        }
+                        zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(pos),
+                                MobSpawnType.EVENT, null, null);
+                        level.addFreshEntity(zombie);
+                        break;
+                    }
+                }
+            }
         }
     }
 }
