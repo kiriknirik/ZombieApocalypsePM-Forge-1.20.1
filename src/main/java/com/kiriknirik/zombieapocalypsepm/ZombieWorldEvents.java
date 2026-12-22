@@ -7,11 +7,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.projectile.Arrow;
-import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraft.world.entity.player.Player;
 import java.util.Comparator;
 import java.util.Set;
@@ -41,8 +37,6 @@ public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingMilitaryBase> MILITARY_BASE_QUEUE = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<PendingSurvivorSettlement> SETTLEMENT_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_SETTLEMENTS = ConcurrentHashMap.newKeySet();
-    private static final String SETTLEMENT_NPC_TAG = "ZombieApocalypseSettlementNPC";
-    private static final String SETTLEMENT_TRADE_TAG = "ZombieApocalypseSettlementTrade";
     private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
@@ -61,8 +55,7 @@ public final class ZombieWorldEvents {
         }
 
         if (event.getEntity() instanceof Mob mob && mob.getType() != EntityType.ZOMBIE
-                && !(mob instanceof Villager villager
-                && villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG))) {
+                && !(mob instanceof SettlementGuard)) {
             event.setCanceled(true);
             return;
         }
@@ -196,6 +189,10 @@ public final class ZombieWorldEvents {
     /** Every zombie always drops exactly one gunpowder, independent of Looting. */
     @SubscribeEvent
     public static void dropGunpowderFromZombies(LivingDropsEvent event) {
+        if (event.getEntity() instanceof SettlementGuard) {
+            event.getDrops().clear();
+            return;
+        }
         if (!(event.getEntity() instanceof Zombie zombie) || zombie.level().isClientSide) {
             return;
         }
@@ -450,48 +447,17 @@ public final class ZombieWorldEvents {
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) - 1;
         level.setBlock(new BlockPos(cx, ground, cz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
         level.setBlock(new BlockPos(cx, ground + 1, cz), net.minecraft.world.level.block.Blocks.BELL.defaultBlockState(), 3);
-        spawnSettlementVillager(level, cx - 0.5D, ground + 1, cz - 0.5D);
-        spawnSettlementVillager(level, cx + 1.5D, ground + 1, cz + 0.5D);
+        spawnSettlementGuard(level, cx - 0.5D, ground + 1, cz - 0.5D);
+        spawnSettlementGuard(level, cx + 1.5D, ground + 1, cz + 0.5D);
     }
 
-    private static void spawnSettlementVillager(ServerLevel level, double x, double y, double z) {
-        Villager villager = EntityType.VILLAGER.create(level);
-        if (villager == null) return;
-        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
-        villager.getPersistentData().putBoolean(SETTLEMENT_NPC_TAG, true);
-        villager.setPersistenceRequired();
-        villager.moveTo(x, y, z, level.random.nextFloat() * 360.0F, 0.0F);
-        level.addFreshEntity(villager);
-    }
-
-    @SubscribeEvent
-    public static void configureSettlementTrade(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof Villager villager)
-                || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
-                || villager.level().isClientSide) return;
-        if (!villager.getPersistentData().getBoolean(SETTLEMENT_TRADE_TAG)) {
-            villager.getOffers().clear();
-            villager.getOffers().add(new MerchantOffer(new ItemStack(Items.ROTTEN_FLESH, 30),
-                    new ItemStack(Items.GUNPOWDER, 1), 16, 2, 0.05F));
-            villager.getPersistentData().putBoolean(SETTLEMENT_TRADE_TAG, true);
-        }
-    }
-
-    @SubscribeEvent
-    public static void settlementGuardsShootZombies(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Villager villager)
-                || !villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)
-                || villager.level().isClientSide || !(villager.level() instanceof ServerLevel level)
-                || villager.tickCount % 30 != 0) return;
-        Zombie target = level.getEntitiesOfClass(Zombie.class, villager.getBoundingBox().inflate(24.0D),
-                zombie -> zombie.isAlive() && !zombie.isNoAi()).stream()
-                .min(Comparator.comparingDouble(villager::distanceToSqr)).orElse(null);
-        if (target == null) return;
-        Arrow arrow = new Arrow(level, villager);
-        arrow.shoot(target.getX() - villager.getX(), target.getY(0.55D) - arrow.getY(),
-                target.getZ() - villager.getZ(), 1.65F, 3.0F);
-        arrow.setBaseDamage(4.0D);
-        level.addFreshEntity(arrow);
+    private static void spawnSettlementGuard(ServerLevel level, double x, double y, double z) {
+        SettlementGuard guard = ModEntities.SETTLEMENT_GUARD.get().create(level);
+        if (guard == null) return;
+        guard.moveTo(x, y, z, level.random.nextFloat() * 360.0F, 0.0F);
+        guard.setPersistenceRequired();
+        guard.setHealth(guard.getMaxHealth());
+        level.addFreshEntity(guard);
     }
 
     /** Locate command helper: generate the rare, large military compound if it has not been built yet. */
