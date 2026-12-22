@@ -47,9 +47,12 @@ public final class PMClientEvents {
             if (minecraft.player == null || minecraft.screen != null || !weapon(minecraft)) continue;
             ItemStack held = minecraft.player.getMainHandItem();
             if (held.getItem() instanceof AdditionalGunItem gun
-                    && gun.getKind() == AdditionalGunItem.Kind.MOSBERG
-                    && !AdditionalGunItem.isPumped(held)) {
-                pumpAnimationTicks = 9;
+                    && gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
+                // Start the pump-action animation on every R press. The client-side
+                // NBT can briefly lag behind the server after firing, so do not gate
+                // the visual animation on the synchronized "pumped" flag.
+                pumpAnimationTicks = 16;
+                reloadAnimationTicks = 0;
             } else if (held.getItem() instanceof AdditionalGunItem) {
                 reloadAnimationTicks = 14;
             }
@@ -108,14 +111,17 @@ public final class PMClientEvents {
         float partial = event.getPartialTick();
 
         if (pumpAnimationTicks > 0 && gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
-            float progress = 1.0F - (pumpAnimationTicks - partial) / 9.0F;
+            // Visible two-stage pump stroke: pull the weapon back, then drive it
+            // forward to its ready position. This is intentionally stronger than
+            // ordinary recoil so the shotgun action is easy to see in first person.
+            float progress = 1.0F - (pumpAnimationTicks - partial) / 16.0F;
             progress = Math.max(0.0F, Math.min(1.0F, progress));
-            float wave = (float) Math.sin(progress * Math.PI);
-            float returnPhase = progress < 0.48F ? progress / 0.48F : (1.0F - progress) / 0.52F;
-            pose.translate(-0.13F * wave, -0.10F * wave, 0.08F * wave);
-            pose.mulPose(Axis.ZP.rotationDegrees(-24.0F * wave));
-            pose.mulPose(Axis.XP.rotationDegrees(13.0F * wave));
-            pose.mulPose(Axis.YP.rotationDegrees(8.0F * wave * returnPhase));
+            float stroke = progress < 0.5F ? progress * 2.0F : (1.0F - progress) * 2.0F;
+            float direction = progress < 0.5F ? 1.0F : -1.0F;
+            pose.translate(-0.18F * stroke, -0.12F * stroke, 0.14F * stroke);
+            pose.mulPose(Axis.ZP.rotationDegrees(-30.0F * stroke * direction));
+            pose.mulPose(Axis.XP.rotationDegrees(22.0F * stroke));
+            pose.mulPose(Axis.YP.rotationDegrees(12.0F * stroke * direction));
             return;
         }
 
