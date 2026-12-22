@@ -89,7 +89,7 @@ public final class SurvivorCommands {
 
     private static int locateSurvivorSettlement(ServerPlayer player) {
         if (player.level().dimension() != Level.OVERWORLD) {
-            player.sendSystemMessage(Component.literal("Поселение с вооружёнными жителями находится только в обычном мире."));
+            player.sendSystemMessage(Component.literal("Поселение с вооружёнными охранниками находится только в обычном мире."));
             return 0;
         }
 
@@ -114,7 +114,7 @@ public final class SurvivorCommands {
 
         if (bestChunk == null) {
             player.sendSystemMessage(Component.literal(
-                    "Поселение с двумя вооружёнными жителями не найдено в радиусе 256 чанков."));
+                    "Поселение с двумя вооружёнными охранниками не найдено в радиусе 256 чанков."));
             return 0;
         }
 
@@ -123,7 +123,7 @@ public final class SurvivorCommands {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, targetX, targetZ) + 1;
         player.teleportTo(level, targetX + 0.5D, y, targetZ + 0.5D,
                 player.getYRot(), player.getXRot());
-        player.sendSystemMessage(Component.literal("Телепортация к поселению с вооружёнными жителями: "
+        player.sendSystemMessage(Component.literal("Телепортация к поселению с охранниками: "
                 + targetX + " " + y + " " + targetZ));
         return Command.SINGLE_SUCCESS;
     }
