@@ -7,6 +7,9 @@ import net.minecraftforge.registries.*;
 public final class ModItems {
  private ModItems(){}
  public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,ZombieApocalypsePM.MOD_ID);
+ public static final RegistryObject<Item> RUNNER_ZOMBIE_SPAWN_EGG=ITEMS.register("runner_zombie_spawn_egg",()->new ZombieVariantSpawnEggItem(ZombieVariantSpawnEggItem.Variant.RUNNER,0xD6A52A,0xF2D66D,new Item.Properties()));
+ public static final RegistryObject<Item> ARMORED_ZOMBIE_SPAWN_EGG=ITEMS.register("armored_zombie_spawn_egg",()->new ZombieVariantSpawnEggItem(ZombieVariantSpawnEggItem.Variant.ARMORED,0x555B63,0xB9C0C8,new Item.Properties()));
+ public static final RegistryObject<Item> HEAVY_ZOMBIE_SPAWN_EGG=ITEMS.register("heavy_zombie_spawn_egg",()->new ZombieVariantSpawnEggItem(ZombieVariantSpawnEggItem.Variant.HEAVY,0x4A1717,0xA52B24,new Item.Properties()));
  public static final RegistryObject<Item> PISTOL_SILENCER=ITEMS.register("pistol_silencer",()->new SilencerItem(new Item.Properties().stacksTo(16),SilencerItem.Type.PISTOL));
  public static final RegistryObject<Item> AUTOMATIC_SILENCER=ITEMS.register("automatic_silencer",()->new SilencerItem(new Item.Properties().stacksTo(16),SilencerItem.Type.AUTOMATIC));
  public static final RegistryObject<Item> RIFLE_SILENCER=ITEMS.register("rifle_silencer",()->new SilencerItem(new Item.Properties().stacksTo(16),SilencerItem.Type.RIFLE));
