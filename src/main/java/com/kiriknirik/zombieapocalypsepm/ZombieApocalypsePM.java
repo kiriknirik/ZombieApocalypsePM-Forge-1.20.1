@@ -1,4 +1,5 @@
 package com.kiriknirik.zombieapocalypsepm;
+
 import com.kiriknirik.zombieapocalypsepm.network.ModNetwork;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -22,6 +23,8 @@ public final class ZombieApocalypsePM {
             event.accept(ModItems.PM_AMMO);
             event.accept(ModItems.DOUBLE_BARREL);
             event.accept(ModItems.SHOTGUN_SHELL);
+            event.accept(ModItems.AK47);
+            event.accept(ModItems.AK47_AMMO);
         }
     }
 }

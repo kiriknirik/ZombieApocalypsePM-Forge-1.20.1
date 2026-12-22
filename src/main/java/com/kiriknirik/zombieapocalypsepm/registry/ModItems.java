@@ -1,5 +1,7 @@
 package com.kiriknirik.zombieapocalypsepm.registry;
+
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
+import com.kiriknirik.zombieapocalypsepm.item.AK47Item;
 import com.kiriknirik.zombieapocalypsepm.item.PMAmmoItem;
 import com.kiriknirik.zombieapocalypsepm.item.PMItem;
 import com.kiriknirik.zombieapocalypsepm.item.DoubleBarrelItem;
@@ -22,5 +24,9 @@ public final class ModItems {
             () -> new DoubleBarrelItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> SHOTGUN_SHELL = ITEMS.register("shotgun_shell",
             () -> new ShotgunShellItem(new Item.Properties()));
+    public static final RegistryObject<Item> AK47 = ITEMS.register("ak47",
+            () -> new AK47Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> AK47_AMMO = ITEMS.register("ak47_ammo",
+            () -> new Item(new Item.Properties()));
     public static void register(IEventBus modBus) { ITEMS.register(modBus); }
 }

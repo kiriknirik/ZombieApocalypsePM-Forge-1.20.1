@@ -4,5 +4,7 @@
   "key.zombieapocalypsepm.reload": "Reload weapon",
   "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM",
   "item.zombieapocalypsepm.double_barrel": "Double-barrel shotgun",
-  "item.zombieapocalypsepm.shotgun_shell": "Shotgun shell"
+  "item.zombieapocalypsepm.shotgun_shell": "Shotgun shell",
+  "item.zombieapocalypsepm.ak47": "AK-47",
+  "item.zombieapocalypsepm.ak47_ammo": "AK-47 Cartridge"
 }

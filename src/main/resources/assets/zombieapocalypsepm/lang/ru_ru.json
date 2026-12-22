@@ -4,5 +4,7 @@
   "key.zombieapocalypsepm.reload": "Перезарядить оружие",
   "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM",
   "item.zombieapocalypsepm.double_barrel": "Двустволка",
-  "item.zombieapocalypsepm.shotgun_shell": "Патрон для двустволки"
+  "item.zombieapocalypsepm.shotgun_shell": "Патрон для двустволки",
+  "item.zombieapocalypsepm.ak47": "АК-47",
+  "item.zombieapocalypsepm.ak47_ammo": "Патрон АК-47"
 }

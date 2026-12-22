@@ -27,6 +27,7 @@ public final class DoubleBarrelItem extends Item {
     public static final int CAPACITY = 2;
     private static final String AMMO_TAG = "DoubleBarrelShells";
     private static final int COOLDOWN_TICKS = 18;
+    private static final int RELOAD_DELAY_TICKS = 12;
     private static final int PELLET_COUNT = 12;
     private static final float PELLET_DAMAGE = 2.5F;
     private static final double RANGE = 18.0D;
@@ -51,6 +52,7 @@ public final class DoubleBarrelItem extends Item {
     public static void reload(Player player) {
         ItemStack weapon = player.getMainHandItem();
         if (!(weapon.getItem() instanceof DoubleBarrelItem)) return;
+        if (player.getCooldowns().isOnCooldown(weapon.getItem())) return;
         int current = getAmmo(weapon);
         int needed = CAPACITY - current;
         if (needed <= 0) return;
@@ -75,6 +77,7 @@ public final class DoubleBarrelItem extends Item {
         }
 
         setAmmo(weapon, current + loaded);
+        player.getCooldowns().addCooldown(weapon.getItem(), RELOAD_DELAY_TICKS);
         player.getInventory().setChanged();
         player.level().playSound(null, player.blockPosition(), SoundEvents.IRON_DOOR_CLOSE,
                 SoundSource.PLAYERS, 0.65F, 0.75F);

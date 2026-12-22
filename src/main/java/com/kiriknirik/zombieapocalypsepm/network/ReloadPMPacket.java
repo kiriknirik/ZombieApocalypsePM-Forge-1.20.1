@@ -1,4 +1,6 @@
 package com.kiriknirik.zombieapocalypsepm.network;
+
+import com.kiriknirik.zombieapocalypsepm.item.AK47Item;
 import com.kiriknirik.zombieapocalypsepm.item.PMItem;
 import com.kiriknirik.zombieapocalypsepm.item.DoubleBarrelItem;
 import net.minecraft.network.FriendlyByteBuf;
@@ -17,6 +19,7 @@ public final class ReloadPMPacket {
             if (player == null) return;
             if (player.getMainHandItem().getItem() instanceof PMItem) PMItem.reload(player);
             else if (player.getMainHandItem().getItem() instanceof DoubleBarrelItem) DoubleBarrelItem.reload(player);
+            else if (player.getMainHandItem().getItem() instanceof AK47Item) AK47Item.reload(player);
         });
         context.setPacketHandled(true);
     }
