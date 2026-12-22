@@ -206,7 +206,7 @@ public final class ZombieWorldEvents {
      */
     @SubscribeEvent
     public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 60 != 0) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 120 != 0) {
             return;
         }
 
@@ -225,13 +225,13 @@ public final class ZombieWorldEvents {
 
                 // Keep the outbreak noticeable without allowing an unlimited pile-up.
                 AABB nearby = player.getBoundingBox().inflate(40.0D);
-                if (level.getEntitiesOfClass(Zombie.class, nearby).size() >= 22) {
+                if (level.getEntitiesOfClass(Zombie.class, nearby).size() >= 15) {
                     continue;
                 }
 
-                int groupSize = 2 + level.random.nextInt(3); // two, three, or four
+                int groupSize = 1 + level.random.nextInt(3); // one, two, or three
                 int centerX = player.blockPosition().getX()
-                        + (level.random.nextBoolean() ? 1 : -1) * (16 + level.random.nextInt(13));
+                        + (level.random.nextBoolean() ? 1 : -1) * (18 + level.random.nextInt(13));
                 int centerZ = player.blockPosition().getZ()
                         + (level.random.nextBoolean() ? 1 : -1) * (18 + level.random.nextInt(13));
 
