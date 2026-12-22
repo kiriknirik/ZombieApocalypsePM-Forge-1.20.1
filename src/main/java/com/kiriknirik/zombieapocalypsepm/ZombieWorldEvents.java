@@ -198,6 +198,11 @@ public final class ZombieWorldEvents {
     /** Every zombie always drops exactly one gunpowder, independent of Looting. */
     @SubscribeEvent
     public static void dropGunpowderFromZombies(LivingDropsEvent event) {
+        if (event.getEntity() instanceof Villager villager
+                && villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG)) {
+            event.getDrops().clear();
+            return;
+        }
         if (!(event.getEntity() instanceof Zombie zombie) || zombie.level().isClientSide) {
             return;
         }
