@@ -71,41 +71,43 @@ public final class ZombieWorldEvents {
             return;
         }
 
-        // Newly spawned zombies immediately notice the nearest non-spectator player.
-        if (event.getEntity() instanceof Zombie zombie
-                && event.getLevel() instanceof ServerLevel serverLevel) {
-            makeZombieNoticePlayer(zombie, serverLevel);
-        }
+        // Zombies do not receive the player's position just because they spawned.
     }
+
+    private static final String NOISE_X = "ZombieApocalypseNoiseX";
+    private static final String NOISE_Y = "ZombieApocalypseNoiseY";
+    private static final String NOISE_Z = "ZombieApocalypseNoiseZ";
+    private static final String NOISE_UNTIL = "ZombieApocalypseNoiseUntil";
 
     /**
-     * Give zombies a soft "scent" for nearby players. Their normal vanilla melee
-     * AI then chooses the walking path and attack behavior; no teleporting or speed boost.
+     * A noise stores its actual source position. Zombies investigate that position
+     * for a short time instead of tracking the player entity.
      */
-    private static void makeZombieNoticePlayer(Zombie zombie, ServerLevel level) {
-        if (zombie.getTarget() != null && zombie.getTarget().isAlive()) {
-            return;
-        }
-
-        Player nearest = level.players().stream()
-                .filter(player -> !player.isSpectator())
-                .filter(player -> player.distanceToSqr(zombie) <= 64.0D * 64.0D)
-                .min(Comparator.comparingDouble(player -> player.distanceToSqr(zombie)))
-                .orElse(null);
-
-        if (nearest != null) {
-            zombie.setTarget(nearest);
+    private static void reportNoise(ServerLevel level, double x, double y, double z,
+                                    double radius, int durationTicks) {
+        AABB soundArea = new AABB(x - radius, y - radius, z - radius,
+                x + radius, y + radius, z + radius);
+        long until = level.getGameTime() + durationTicks;
+        for (Zombie zombie : level.getEntitiesOfClass(Zombie.class, soundArea)) {
+            if (!zombie.isAlive() || zombie.isNoAi()) continue;
+            var data = zombie.getPersistentData();
+            data.putDouble(NOISE_X, x);
+            data.putDouble(NOISE_Y, y);
+            data.putDouble(NOISE_Z, z);
+            data.putLong(NOISE_UNTIL, until);
+            zombie.setTarget(null);
+            zombie.getNavigation().moveTo(x, y, z, 1.12D);
         }
     }
 
-    /** Gunshots attract every nearby zombie to the shooter. */
+    /** Gunshots attract zombies to the position where the shot was fired. */
     public static void reportGunshot(ServerLevel level, Player shooter, double radius) {
-        AABB soundArea = shooter.getBoundingBox().inflate(radius);
-        for (Zombie zombie : level.getEntitiesOfClass(Zombie.class, soundArea)) {
-            if (zombie.isAlive() && !zombie.isNoAi()) {
-                zombie.setTarget(shooter);
-            }
-        }
+        reportNoise(level, shooter.getX(), shooter.getY(), shooter.getZ(), radius, 400);
+    }
+
+    /** Sprinting creates a much quieter, short-range noise at the player's position. */
+    private static void reportRunning(ServerLevel level, Player player) {
+        reportNoise(level, player.getX(), player.getY(), player.getZ(), 13.0D, 100);
     }
 
     /**
@@ -203,6 +205,25 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /** Running is audible nearby, but ordinary walking does not broadcast the player's location. */
+    @SubscribeEvent
+    public static void hearRunning(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+                || player.level().isClientSide
+                || !(player.level() instanceof ServerLevel serverLevel)
+                || player.isSpectator()
+                || !player.isSprinting()
+                || player.isSwimming()) {
+            return;
+        }
+        long next = player.getPersistentData().getLong("ZombieApocalypseNextRunNoise");
+        if (serverLevel.getGameTime() >= next) {
+            reportRunning(serverLevel, player);
+            player.getPersistentData().putLong("ZombieApocalypseNextRunNoise",
+                    serverLevel.getGameTime() + 12L);
+        }
+    }
+
     /** Keep zombies from remaining on fire in daylight. */
     @SubscribeEvent
     public static void extinguishZombies(LivingEvent.LivingTickEvent event) {
@@ -211,9 +232,23 @@ public final class ZombieWorldEvents {
                 zombie.clearFire();
             }
 
-            // Reacquire a nearby player periodically if the current target is lost.
-            if (zombie.tickCount % 40 == 0 && zombie.level() instanceof ServerLevel serverLevel) {
-                makeZombieNoticePlayer(zombie, serverLevel);
+            if (zombie.level() instanceof ServerLevel serverLevel) {
+                var data = zombie.getPersistentData();
+                long noiseUntil = data.getLong(NOISE_UNTIL);
+                if (noiseUntil > serverLevel.getGameTime()) {
+                    // Keep investigating the remembered sound location, not the player's live position.
+                    zombie.setTarget(null);
+                    if (zombie.tickCount % 20 == 0
+                            && zombie.getNavigation().isDone()) {
+                        zombie.getNavigation().moveTo(data.getDouble(NOISE_X),
+                                data.getDouble(NOISE_Y), data.getDouble(NOISE_Z), 1.12D);
+                    }
+                } else if (noiseUntil != 0L) {
+                    data.remove(NOISE_X);
+                    data.remove(NOISE_Y);
+                    data.remove(NOISE_Z);
+                    data.remove(NOISE_UNTIL);
+                }
             }
         }
     }
