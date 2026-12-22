@@ -196,7 +196,7 @@ public final class ZombieWorldEvents {
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                             settlementTarget != null
                                     ? "§4ВНИМАНИЕ! Орда зомби движется к поселению!"
-                                    : "§4ВНИМАНИЕ! Большая орда зомби приближается!"));
+                                    : "§4ВНИМАНИЕ! Большая орда зомби приближается!"), false);
                 } else {
                     // Retry later if terrain prevented valid spawn positions.
                     player.getPersistentData().putLong("ZombieApocalypseNextHordeTick", now + 2400L);
