@@ -1,0 +1,3 @@
+package com.kiriknirik.zombieapocalypsepm.item;
+import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.player.Player;import net.minecraft.world.phys.Vec3;
+public final class WeaponAccuracy {private WeaponAccuracy(){} public static Vec3 apply(ServerLevel l,Player p,Vec3 d,int a){double s=.10D*(1.0D-Math.max(0,Math.min(100,a))/100.0D);if(!p.onGround())s*=1.35D;else if(p.getDeltaMovement().horizontalDistanceSqr()>.0025D)s*=1.8D;if(p.isCrouching())s*=.65D;if(s<=.0001D)return d.normalize();Vec3 r=d.cross(new Vec3(0,1,0));if(r.lengthSqr()<1.0E-6D)r=new Vec3(1,0,0);r=r.normalize();Vec3 u=r.cross(d).normalize();return d.add(r.scale((l.random.nextDouble()-.5D)*s)).add(u.scale((l.random.nextDouble()-.5D)*s)).normalize();}}
