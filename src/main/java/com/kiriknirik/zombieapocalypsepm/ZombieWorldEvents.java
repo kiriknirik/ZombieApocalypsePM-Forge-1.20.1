@@ -3,6 +3,9 @@ package com.kiriknirik.zombieapocalypsepm;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +26,21 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID)
 public final class ZombieWorldEvents {
     private ZombieWorldEvents() {}
+
+    /**
+     * Zombie-apocalypse rule: reject newly-created non-zombie mobs.
+     * Entities already stored in existing chunks are left untouched.
+     */
+    @SubscribeEvent
+    public static void allowOnlyZombiesToJoinWorld(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide || event.loadedFromDisk()) {
+            return;
+        }
+
+        if (event.getEntity() instanceof Mob mob && mob.getType() != EntityType.ZOMBIE) {
+            event.setCanceled(true);
+        }
+    }
 
     /** Keep zombies from remaining on fire in daylight. */
     @SubscribeEvent
