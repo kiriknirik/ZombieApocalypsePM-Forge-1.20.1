@@ -12,6 +12,6 @@ public final class ZombieApocalypsePM {
  public ZombieApocalypsePM(){IEventBus b=FMLJavaModLoadingContext.get().getModEventBus();ModItems.register(b);ModNetwork.register();b.addListener(this::addCreative);}
  private void addCreative(BuildCreativeModeTabContentsEvent e){if(e.getTabKey()==CreativeModeTabs.COMBAT){
   e.accept(ModItems.PM);e.accept(ModItems.PM_AMMO);e.accept(ModItems.DOUBLE_BARREL);e.accept(ModItems.SHOTGUN_SHELL);e.accept(ModItems.AK47);e.accept(ModItems.AK47_AMMO);
-  e.accept(ModItems.MP5);e.accept(ModItems.MP5_AMMO);e.accept(ModItems.MOSBERG_500);e.accept(ModItems.GLOCK_17);e.accept(ModItems.GLOCK_AMMO);
+  e.accept(ModItems.MP5);e.accept(ModItems.MP5_AMMO);e.accept(ModItems.AKSU_74U);e.accept(ModItems.AKSU_AMMO);e.accept(ModItems.MOSBERG_500);e.accept(ModItems.GLOCK_17);e.accept(ModItems.GLOCK_AMMO);
  }}
 }
