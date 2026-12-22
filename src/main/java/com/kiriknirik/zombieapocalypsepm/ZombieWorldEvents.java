@@ -188,6 +188,9 @@ public final class ZombieWorldEvents {
             return;
         }
 
+        // Keep only vanilla rotten flesh; remove every other natural zombie drop.
+        event.getDrops().removeIf(drop -> !drop.getItem().is(Items.ROTTEN_FLESH));
+
         ItemEntity drop = new ItemEntity(
                 zombie.level(),
                 zombie.getX(),
