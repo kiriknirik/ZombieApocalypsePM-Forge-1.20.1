@@ -41,7 +41,7 @@ public final class SurvivorCommands {
         long salt = miniTown ? 0x5DEECE66DL : 0L;
 
         // Search outward. For mini-towns, verify (and if needed generate) the actual structure.
-        for (int radius = 0; radius <= 128; radius++) {
+        for (int radius = 0; radius <= 256; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
@@ -117,7 +117,7 @@ public final class SurvivorCommands {
 
         if (bestChunk == null) {
             player.sendSystemMessage(Component.literal(
-                    "Военная база в радиусе 128 чанков не найдена. Попробуй поискать дальше."));
+                    "Военная база в радиусе 256 чанков не найдена. Попробуй поискать дальше."));
             return 0;
         }
 
