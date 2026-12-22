@@ -432,17 +432,11 @@ public final class ZombieWorldEvents {
             buildSurvivorSettlement(level, chunk);
         }
 
-        // Older settlements may already have the bell marker but predate the guards.
-        // Count existing guards in this chunk and restore only the missing ones.
+        // Existing settlements are repaired by restoring any missing armed villagers.
         if (hasSurvivorSettlement(level, chunk)) {
             int x = chunk.getMinBlockX() + 8;
             int z = chunk.getMinBlockZ() + 8;
             int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-            int existing = level.getEntitiesOfClass(SettlementGuard.class,
-                    new net.minecraft.world.phys.AABB(
-                            chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
-                            chunk.getMinBlockX() + 16, level.getMaxBuildHeight(), chunk.getMinBlockZ() + 16))
-                    .size();
             int existing = level.getEntitiesOfClass(Villager.class,
                     new net.minecraft.world.phys.AABB(
                             chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
