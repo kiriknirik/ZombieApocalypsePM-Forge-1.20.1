@@ -6,6 +6,7 @@ import com.kiriknirik.zombieapocalypsepm.network.ModNetwork;
 import com.kiriknirik.zombieapocalypsepm.network.ReloadPMPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
@@ -41,9 +42,16 @@ public final class PMClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.screen != null
                 || !(minecraft.player.getMainHandItem().getItem() instanceof PMItem)) return;
-        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+
+        // Hold right mouse to aim; left mouse fires the pistol.
+        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             aiming = event.getAction() != GLFW.GLFW_RELEASE;
             event.setCanceled(true);
+        } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            event.setCanceled(true);
+            if (event.getAction() == GLFW.GLFW_PRESS && minecraft.gameMode != null) {
+                minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
+            }
         }
     }
 
@@ -52,7 +60,7 @@ public final class PMClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         if (aiming && minecraft.player != null
                 && minecraft.player.getMainHandItem().getItem() instanceof PMItem) {
-            event.setFOV(event.getFOV() * 0.72D);
+            event.setFOV(event.getFOV() * 0.58D);
         }
     }
 
@@ -62,8 +70,20 @@ public final class PMClientEvents {
         if (minecraft.player == null || !(minecraft.player.getMainHandItem().getItem() instanceof PMItem)) return;
         int ammo = PMItem.getAmmo(minecraft.player.getMainHandItem());
         String label = "ПМ  |  " + ammo + "/5";
-        int x = (event.getWindow().getGuiScaledWidth() - minecraft.font.width(label)) / 2;
-        int y = event.getWindow().getGuiScaledHeight() - 59;
+        int width = event.getWindow().getGuiScaledWidth();
+        int height = event.getWindow().getGuiScaledHeight();
+        int x = (width - minecraft.font.width(label)) / 2;
+        int y = height - 59;
         event.getGuiGraphics().drawString(minecraft.font, Component.literal(label), x, y, 0xFFFFFF, true);
+
+        if (aiming) {
+            int cx = width / 2;
+            int cy = height / 2;
+            // Small, unobtrusive pixel reticle.
+            event.getGuiGraphics().fill(cx - 5, cy, cx - 2, cy + 1, 0xFFE8E2D0);
+            event.getGuiGraphics().fill(cx + 2, cy, cx + 5, cy + 1, 0xFFE8E2D0);
+            event.getGuiGraphics().fill(cx, cy - 5, cx + 1, cy - 2, 0xFFE8E2D0);
+            event.getGuiGraphics().fill(cx, cy + 2, cx + 1, cy + 5, 0xFFE8E2D0);
+        }
     }
 }
