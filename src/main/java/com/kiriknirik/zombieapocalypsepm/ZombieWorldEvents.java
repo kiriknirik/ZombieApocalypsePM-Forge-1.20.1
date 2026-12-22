@@ -9,6 +9,10 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import java.util.Comparator;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,6 +31,9 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID)
 public final class ZombieWorldEvents {
+    private static final ConcurrentLinkedQueue<PendingOutpost> OUTPOST_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_OUTPOSTS = ConcurrentHashMap.newKeySet();
+    private record PendingOutpost(ServerLevel level, ChunkPos pos) {}
     private ZombieWorldEvents() {}
 
     /**
@@ -193,22 +200,41 @@ public final class ZombieWorldEvents {
             return;
         }
 
-        // The chunk is identified deterministically from the world seed and chunk position.
-        // Avoid Forge-internal persistent-data APIs that are not available on LevelChunk.
-        long seed = level.getSeed() ^ chunk.getPos().toLong() * 341873128712L;
+        ChunkPos pos = chunk.getPos();
+        long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
-        // Rare enough to keep exploration meaningful: roughly one outpost per 40 chunks.
-        if (random.nextInt(40) != 0) {
-            return;
-        }
+        if (random.nextInt(40) != 0) return;
 
-        int count = 2 + random.nextInt(2);
-        int baseX = chunk.getPos().getMinBlockX();
-        int baseZ = chunk.getPos().getMinBlockZ();
-        for (int i = 0; i < count; i++) {
-            int x = baseX + 2 + random.nextInt(8);
-            int z = baseZ + 2 + random.nextInt(8);
-            buildSurvivorHouse(level, new BlockPos(x, 0, z), random);
+        String key = level.dimension().location() + ":" + pos.toLong();
+        if (QUEUED_OUTPOSTS.add(key)) {
+            OUTPOST_QUEUE.add(new PendingOutpost(level, pos));
+        }
+    }
+
+    // Build at most one outpost per server tick, never inside the chunk-load callback.
+    @SubscribeEvent
+    public static void processOutpostQueue(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        PendingOutpost pending = OUTPOST_QUEUE.poll();
+        if (pending == null) return;
+        ServerLevel level = pending.level();
+        ChunkPos pos = pending.pos();
+        String key = level.dimension().location() + ":" + pos.toLong();
+        try {
+            if (!level.hasChunkAt(new BlockPos(pos.getMinBlockX(), 64, pos.getMinBlockZ()))) return;
+            long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
+            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
+            if (random.nextInt(40) != 0) return;
+            int count = 1 + random.nextInt(2);
+            int baseX = pos.getMinBlockX();
+            int baseZ = pos.getMinBlockZ();
+            for (int i = 0; i < count; i++) {
+                int x = baseX + 2 + random.nextInt(8);
+                int z = baseZ + 2 + random.nextInt(8);
+                buildSurvivorHouse(level, new BlockPos(x, 0, z), random);
+            }
+        } finally {
+            QUEUED_OUTPOSTS.remove(key);
         }
     }
 
