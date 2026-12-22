@@ -218,6 +218,39 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /** Ensures that a seed-selected mini-town really exists before a locate command uses it. */
+    public static boolean ensureMiniTown(ServerLevel level, ChunkPos pos) {
+        long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed ^ 0x5DEECE66DL);
+        if (random.nextInt(5000) != 0) return false;
+
+        // Loading the target chunk makes terrain and height checks available.
+        level.getChunk(pos.x, pos.z);
+        if (hasMiniTown(level, pos)) return true;
+
+        buildMiniTown(level, pos, random);
+        return hasMiniTown(level, pos);
+    }
+
+    private static boolean hasMiniTown(ServerLevel level, ChunkPos chunk) {
+        int baseX = chunk.getMinBlockX();
+        int baseZ = chunk.getMinBlockZ();
+        int[] houseX = {1, 10};
+        int[] houseZ = {1, 6, 11};
+        for (int x : houseX) {
+            for (int z : houseZ) {
+                int chestX = baseX + x + 3;
+                int chestZ = baseZ + z + 2;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, chestX, chestZ);
+                if (level.getBlockState(new BlockPos(chestX, y - 1, chestZ))
+                        .is(net.minecraft.world.level.block.Blocks.CHEST)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     // Build at most one outpost per server tick, never inside the chunk-load callback.
     @SubscribeEvent
     public static void processOutpostQueue(TickEvent.ServerTickEvent event) {
@@ -233,7 +266,7 @@ public final class ZombieWorldEvents {
             net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                     pending.miniTown() ? seed ^ 0x5DEECE66DL : seed);
             if (pending.miniTown()) {
-                if (random.nextInt(5000) != 0) return;
+                if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)) return;
                 buildMiniTown(level, pos, random);
             } else {
                 if (random.nextInt(200) != 0) return;
