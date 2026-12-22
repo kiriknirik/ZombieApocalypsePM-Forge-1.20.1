@@ -438,11 +438,8 @@ public final class ZombieWorldEvents {
                             chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
                             chunk.getMinBlockX() + 16, level.getMaxBuildHeight(), chunk.getMinBlockZ() + 16))
                     .size();
-            if (existing < 2) {
+            if (existing == 0) {
                 spawnSettlementGuard(level, x - 0.5D, ground + 1, z - 0.5D);
-            }
-            if (existing < 1) {
-                // The first spawn above brings the count to one; add the second guard.
                 spawnSettlementGuard(level, x + 1.5D, ground + 1, z + 0.5D);
             } else if (existing == 1) {
                 spawnSettlementGuard(level, x + 1.5D, ground + 1, z + 0.5D);
