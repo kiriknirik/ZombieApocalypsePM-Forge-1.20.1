@@ -99,11 +99,14 @@ public final class PMClientEvents {
         float recoil = (float) Math.sin((1.0F - cooldown) * Math.PI);
         if (recoil <= 0.0F) return;
         if (gun.getKind() == AdditionalGunItem.Kind.WINCHESTER) {
-            float lever = (float) Math.sin((1.0F - cooldown) * Math.PI * 2.0F);
-            pose.translate(0.0F, -0.035F * recoil, 0.10F * recoil);
-            pose.mulPose(Axis.XP.rotationDegrees(-7.0F * recoil));
-            pose.mulPose(Axis.ZP.rotationDegrees(-3.0F * lever));
-            pose.mulPose(Axis.YP.rotationDegrees(2.0F * lever));
+            // Distinct, exaggerated lever-action cycle after every shot.
+            float cycle = 1.0F - cooldown;
+            float lever = (float) Math.sin(cycle * Math.PI);
+            float rack = (float) Math.sin(cycle * Math.PI * 2.0F);
+            pose.translate(0.015F * lever, -0.075F * lever, 0.16F * lever);
+            pose.mulPose(Axis.XP.rotationDegrees(-12.0F * lever));
+            pose.mulPose(Axis.ZP.rotationDegrees(13.0F * rack));
+            pose.mulPose(Axis.YP.rotationDegrees(-9.0F * rack));
             return;
         }
         float back = gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? 0.13F
