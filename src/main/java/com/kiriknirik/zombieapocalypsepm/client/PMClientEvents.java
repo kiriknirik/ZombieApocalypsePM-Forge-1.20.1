@@ -124,9 +124,11 @@ public final class PMClientEvents {
         if (recoil <= 0.0F) return;
 
         float back = gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? 0.13F
-                : gun.getKind() == AdditionalGunItem.Kind.MP5 ? 0.075F : 0.055F;
+                : gun.getKind() == AdditionalGunItem.Kind.MP5 ? 0.075F
+                : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? 0.085F : 0.055F;
         float kick = gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? 9.0F
-                : gun.getKind() == AdditionalGunItem.Kind.MP5 ? 5.5F : 4.0F;
+                : gun.getKind() == AdditionalGunItem.Kind.MP5 ? 5.5F
+                : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? 6.0F : 4.0F;
         pose.translate(0.0F, -0.025F * recoil, back * recoil);
         pose.mulPose(Axis.XP.rotationDegrees(-kick * recoil));
         pose.mulPose(Axis.ZP.rotationDegrees((gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? -2.5F : -1.2F) * recoil));
@@ -176,7 +178,8 @@ public final class PMClientEvents {
                     : gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? "Mossberg 500"
                     : gun.getKind() == AdditionalGunItem.Kind.AKSU ? "АКС-74У"
                     : gun.getKind() == AdditionalGunItem.Kind.P90 ? "P90"
-                    : gun.getKind() == AdditionalGunItem.Kind.VSS ? "ВСС Винторез" : "Glock 17";
+                    : gun.getKind() == AdditionalGunItem.Kind.VSS ? "ВСС Винторез"
+                    : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? "Карабин M1" : "Glock 17";
             label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity()
                     + " | " + gun.accuracy() + "%";
             if (gun.getKind() == AdditionalGunItem.Kind.GLOCK) {

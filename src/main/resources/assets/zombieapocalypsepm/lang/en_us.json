@@ -18,5 +18,7 @@
   "item.zombieapocalypsepm.p90": "P90",
   "item.zombieapocalypsepm.p90_ammo": "P90 5.7×28mm Ammunition",
   "item.zombieapocalypsepm.vss": "VSS Vintorez",
-  "item.zombieapocalypsepm.vss_ammo": "9×39mm VSS Ammunition"
+  "item.zombieapocalypsepm.vss_ammo": "9×39mm VSS Ammunition",
+  "item.zombieapocalypsepm.m1_carbine": "M1 Carbine",
+  "item.zombieapocalypsepm.m1_carbine_ammo": ".30 Carbine Cartridge"
 }

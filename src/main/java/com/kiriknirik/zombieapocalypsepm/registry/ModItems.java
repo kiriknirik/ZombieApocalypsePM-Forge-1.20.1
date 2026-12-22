@@ -19,6 +19,8 @@ public final class ModItems {
  public static final RegistryObject<Item> P90_AMMO=ITEMS.register("p90_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> VSS=ITEMS.register("vss",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.VSS));
  public static final RegistryObject<Item> VSS_AMMO=ITEMS.register("vss_ammo",()->new Item(new Item.Properties()));
+ public static final RegistryObject<Item> M1_CARBINE=ITEMS.register("m1_carbine",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.M1_CARBINE));
+ public static final RegistryObject<Item> M1_CARBINE_AMMO=ITEMS.register("m1_carbine_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> MP5=ITEMS.register("mp5",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.MP5));
  public static final RegistryObject<Item> MP5_AMMO=ITEMS.register("mp5_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> MOSBERG_500=ITEMS.register("mosberg_500",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.MOSBERG));
