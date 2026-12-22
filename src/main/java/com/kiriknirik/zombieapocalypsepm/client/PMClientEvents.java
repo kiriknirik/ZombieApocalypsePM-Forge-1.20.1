@@ -51,7 +51,7 @@ public final class PMClientEvents {
         }
 
         ItemStack heldForRecoil = minecraft.player.getMainHandItem();
-        if (!ItemStack.isSameItemSameTags(trackedWeapon, heldForRecoil)) {
+        if (trackedWeapon.getItem() != heldForRecoil.getItem()) {
             trackedWeapon = heldForRecoil.copy();
             previousCooldown = 0.0F;
         }
