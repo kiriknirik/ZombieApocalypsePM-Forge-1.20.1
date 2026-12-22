@@ -180,4 +180,125 @@ public final class ZombieWorldEvents {
             }
         }
     }
+    /**
+     * Small survivor outposts are generated once when a fresh chunk is first loaded.
+     * Each outpost contains a few compact houses and loot chests. AK-47 is deliberately
+     * excluded from the loot table; it remains craft-only.
+     */
+    @SubscribeEvent
+    public static void generateSurvivorOutposts(net.minecraftforge.event.level.ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || !(event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)
+                || level.dimension() != Level.OVERWORLD) {
+            return;
+        }
+
+        net.minecraft.nbt.CompoundTag data = chunk.getPersistentData();
+        if (data.getBoolean("zombieapocalypsepm_survivor_outpost_checked")) {
+            return;
+        }
+        data.putBoolean("zombieapocalypsepm_survivor_outpost_checked", true);
+        chunk.setUnsaved(true);
+
+        long seed = level.getSeed() ^ chunk.getPos().toLong() * 341873128712L;
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
+        // Rare enough to keep exploration meaningful: roughly one outpost per 40 chunks.
+        if (random.nextInt(40) != 0) {
+            return;
+        }
+
+        int count = 2 + random.nextInt(2);
+        int baseX = chunk.getPos().getMinBlockX();
+        int baseZ = chunk.getPos().getMinBlockZ();
+        for (int i = 0; i < count; i++) {
+            int x = baseX + 2 + random.nextInt(8);
+            int z = baseZ + 2 + random.nextInt(8);
+            buildSurvivorHouse(level, new BlockPos(x, 0, z), random);
+        }
+    }
+
+    private static void buildSurvivorHouse(ServerLevel level, BlockPos corner, net.minecraft.util.RandomSource random) {
+        int x = corner.getX();
+        int z = corner.getZ();
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2) - 1;
+        // Reject water and very uneven sites rather than burying houses or building on cliffs.
+        for (int dx = 0; dx < 5; dx++) {
+            for (int dz = 0; dz < 5; dz++) {
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                if (Math.abs(y - ground) > 1 || !level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) {
+                    return;
+                }
+            }
+        }
+
+        var floor = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
+        var wall = random.nextBoolean()
+                ? net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState()
+                : net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState();
+        var log = net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState();
+        var roof = net.minecraft.world.level.block.Blocks.SPRUCE_SLAB.defaultBlockState();
+        for (int dx = 0; dx < 5; dx++) {
+            for (int dz = 0; dz < 5; dz++) {
+                level.setBlock(new BlockPos(x + dx, ground, z + dz), floor, 3);
+                for (int dy = 1; dy <= 3; dy++) {
+                    boolean edge = dx == 0 || dx == 4 || dz == 0 || dz == 4;
+                    if (!edge) continue;
+                    // Leave a doorway in the front wall and two simple window openings.
+                    if (dz == 0 && dx == 2 && dy <= 2) continue;
+                    if ((dx == 0 || dx == 4) && dz == 2 && dy == 2) continue;
+                    boolean cornerPost = (dx == 0 || dx == 4) && (dz == 0 || dz == 4);
+                    level.setBlock(new BlockPos(x + dx, ground + dy, z + dz),
+                            cornerPost ? log : wall, 3);
+                }
+                level.setBlock(new BlockPos(x + dx, ground + 4, z + dz), roof, 3);
+            }
+        }
+
+        BlockPos chestPos = new BlockPos(x + 3, ground + 1, z + 3);
+        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+        if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            fillSurvivorChest(chest, random);
+        }
+    }
+
+    private static void fillSurvivorChest(net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+                                           net.minecraft.util.RandomSource random) {
+        // A small, varied stash: a little ammunition, gunpowder, and only occasionally a weapon.
+        int rolls = 3 + random.nextInt(3);
+        for (int i = 0; i < rolls; i++) {
+            int slot = random.nextInt(chest.getContainerSize());
+            int choice = random.nextInt(100);
+            ItemStack stack;
+            if (choice < 28) {
+                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(),
+                        1 + random.nextInt(4));
+            } else if (choice < 48) {
+                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(),
+                        1 + random.nextInt(3));
+            } else if (choice < 72) {
+                stack = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(4));
+            } else if (choice < 86) {
+                stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+            } else if (choice < 94) {
+                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM.get());
+            } else {
+                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.DOUBLE_BARREL.get());
+            }
+            if (chest.getItem(slot).isEmpty()) {
+                chest.setItem(slot, stack);
+            } else {
+                // Find another free slot if the random slot was already occupied.
+                for (int attempt = 0; attempt < chest.getContainerSize(); attempt++) {
+                    int free = (slot + attempt) % chest.getContainerSize();
+                    if (chest.getItem(free).isEmpty()) {
+                        chest.setItem(free, stack);
+                        break;
+                    }
+                }
+            }
+        }
+        chest.setChanged();
+    }
+
 }
