@@ -105,7 +105,7 @@ public final class SurvivorCommands {
                     long seed = (level.getSeed() ^ candidate.toLong() * 341873128712L)
                             ^ 0x6A09E667F3BCC909L;
                     RandomSource random = RandomSource.create(seed);
-                    if (random.nextInt(1200) != 0) continue;
+                    if (random.nextInt(12000) != 0) continue;
 
                     if (ZombieWorldEvents.ensureMilitaryBase(level, candidate)) {
                         bestChunk = candidate;
