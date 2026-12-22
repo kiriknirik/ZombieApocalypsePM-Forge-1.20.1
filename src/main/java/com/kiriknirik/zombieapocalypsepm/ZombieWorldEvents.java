@@ -131,8 +131,6 @@ public final class ZombieWorldEvents {
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.34D);
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 2.5D);
         zombie.setHealth(10.0F);
-        zombie.setCustomName(net.minecraft.network.chat.Component.literal("§eЗомби-бегун"));
-        zombie.setCustomNameVisible(false);
     }
 
     private static void applyArmoredZombieVariant(Zombie zombie) {
@@ -143,8 +141,6 @@ public final class ZombieWorldEvents {
         zombie.setHealth(30.0F);
         equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
                 Items.CHAINMAIL_LEGGINGS, Items.IRON_BOOTS);
-        zombie.setCustomName(net.minecraft.network.chat.Component.literal("§7Бронированный зомби"));
-        zombie.setCustomNameVisible(false);
     }
 
     private static void applyHeavyZombieVariant(Zombie zombie) {
@@ -156,8 +152,6 @@ public final class ZombieWorldEvents {
         zombie.setHealth(52.0F);
         equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
                 Items.IRON_LEGGINGS, Items.CHAINMAIL_BOOTS);
-        zombie.setCustomName(net.minecraft.network.chat.Component.literal("§4Тяжеловес"));
-        zombie.setCustomNameVisible(false);
     }
 
     private static void setZombieAttribute(Zombie zombie,
