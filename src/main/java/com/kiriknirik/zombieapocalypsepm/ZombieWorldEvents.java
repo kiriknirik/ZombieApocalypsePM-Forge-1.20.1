@@ -94,6 +94,12 @@ public final class ZombieWorldEvents {
             return;
         }
 
+        // Heavy zombies are reserved for scripted nighttime hordes.
+        if (zombie.getPersistentData().getBoolean("ZombieApocalypseHordeHeavy")) {
+            applyHeavyZombieVariant(zombie);
+            return;
+        }
+
         int roll = zombie.getRandom().nextInt(100);
         if (roll < 15) {
             zombie.getPersistentData().putBoolean(RUNNER_ZOMBIE_TAG, true);
@@ -113,18 +119,20 @@ public final class ZombieWorldEvents {
                     Items.CHAINMAIL_LEGGINGS, Items.IRON_BOOTS);
             zombie.setCustomName(net.minecraft.network.chat.Component.literal("§7Бронированный зомби"));
             zombie.setCustomNameVisible(false);
-        } else if (roll < 32) {
-            zombie.getPersistentData().putBoolean(HEAVY_ZOMBIE_TAG, true);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 52.0D);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.16D);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 9.0D);
-            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 6.0D);
-            zombie.setHealth(52.0F);
-            equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
-                    Items.IRON_LEGGINGS, Items.CHAINMAIL_BOOTS);
-            zombie.setCustomName(net.minecraft.network.chat.Component.literal("§4Тяжеловес"));
-            zombie.setCustomNameVisible(false);
         }
+    }
+
+    private static void applyHeavyZombieVariant(Zombie zombie) {
+        zombie.getPersistentData().putBoolean(HEAVY_ZOMBIE_TAG, true);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 52.0D);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.16D);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 9.0D);
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 6.0D);
+        zombie.setHealth(52.0F);
+        equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
+                Items.IRON_LEGGINGS, Items.CHAINMAIL_BOOTS);
+        zombie.setCustomName(net.minecraft.network.chat.Component.literal("§4Тяжеловес"));
+        zombie.setCustomNameVisible(false);
     }
 
     private static void setZombieAttribute(Zombie zombie,
@@ -253,6 +261,10 @@ public final class ZombieWorldEvents {
                         }
                         zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(pos),
                                 MobSpawnType.EVENT, null, null);
+                        // Exactly one heavy zombie accompanies each successful nighttime horde.
+                        if (i == 0) {
+                            zombie.getPersistentData().putBoolean("ZombieApocalypseHordeHeavy", true);
+                        }
                         // Hordes spawn around the area but must still detect targets naturally.
                         if (level.addFreshEntity(zombie)) {
                             spawned++;
