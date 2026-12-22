@@ -50,6 +50,10 @@ public final class ZombieWorldEvents {
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
     private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
+    private static final String RUNNER_ZOMBIE_TAG = "ZombieApocalypseRunner";
+    private static final String ARMORED_ZOMBIE_TAG = "ZombieApocalypseArmored";
+    private static final String HEAVY_ZOMBIE_TAG = "ZombieApocalypseHeavy";
+
     private static final String SETTLEMENT_NPC_TAG = "ZombieApocalypseSettlementNPC";
     private static final String SETTLEMENT_TRADE_TAG = "ZombieApocalypseSettlementTrade";
     private ZombieWorldEvents() {}
@@ -72,6 +76,73 @@ public final class ZombieWorldEvents {
         }
 
         // Zombies do not receive the player's position just because they spawned.
+    }
+
+
+    /**
+     * Give a portion of newly spawned ordinary zombies a specialized role.
+     * Existing military zombies and entities loaded from disk keep their identity.
+     */
+    @SubscribeEvent
+    public static void assignZombieVariants(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide || event.loadedFromDisk()
+                || !(event.getEntity() instanceof Zombie zombie)
+                || zombie.getPersistentData().getBoolean(MILITARY_ZOMBIE_TAG)
+                || zombie.getPersistentData().getBoolean(RUNNER_ZOMBIE_TAG)
+                || zombie.getPersistentData().getBoolean(ARMORED_ZOMBIE_TAG)
+                || zombie.getPersistentData().getBoolean(HEAVY_ZOMBIE_TAG)) {
+            return;
+        }
+
+        int roll = zombie.getRandom().nextInt(100);
+        if (roll < 15) {
+            zombie.getPersistentData().putBoolean(RUNNER_ZOMBIE_TAG, true);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 10.0D);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.34D);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 2.5D);
+            zombie.setHealth(10.0F);
+            zombie.setCustomName(net.minecraft.network.chat.Component.literal("§eЗомби-бегун"));
+            zombie.setCustomNameVisible(false);
+        } else if (roll < 27) {
+            zombie.getPersistentData().putBoolean(ARMORED_ZOMBIE_TAG, true);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 30.0D);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 10.0D);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 3.5D);
+            zombie.setHealth(30.0F);
+            equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
+                    Items.CHAINMAIL_LEGGINGS, Items.IRON_BOOTS);
+            zombie.setCustomName(net.minecraft.network.chat.Component.literal("§7Бронированный зомби"));
+            zombie.setCustomNameVisible(false);
+        } else if (roll < 32) {
+            zombie.getPersistentData().putBoolean(HEAVY_ZOMBIE_TAG, true);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 52.0D);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.16D);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 9.0D);
+            setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 6.0D);
+            zombie.setHealth(52.0F);
+            equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
+                    Items.IRON_LEGGINGS, Items.CHAINMAIL_BOOTS);
+            zombie.setCustomName(net.minecraft.network.chat.Component.literal("§4Тяжеловес"));
+            zombie.setCustomNameVisible(false);
+        }
+    }
+
+    private static void setZombieAttribute(Zombie zombie,
+            net.minecraft.world.entity.ai.attributes.Attribute attribute, double value) {
+        var instance = zombie.getAttribute(attribute);
+        if (instance != null) instance.setBaseValue(value);
+    }
+
+    private static void equipVariantArmor(Zombie zombie, Item helmet, Item chest,
+                                          Item legs, Item boots) {
+        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet));
+        zombie.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chest));
+        zombie.setItemSlot(EquipmentSlot.LEGS, new ItemStack(legs));
+        zombie.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        zombie.setDropChance(EquipmentSlot.HEAD, 0.0F);
+        zombie.setDropChance(EquipmentSlot.CHEST, 0.0F);
+        zombie.setDropChance(EquipmentSlot.LEGS, 0.0F);
+        zombie.setDropChance(EquipmentSlot.FEET, 0.0F);
     }
 
     private static final String NOISE_X = "ZombieApocalypseNoiseX";
@@ -233,6 +304,9 @@ public final class ZombieWorldEvents {
             }
 
             if (zombie.level() instanceof ServerLevel serverLevel) {
+                if (zombie.getPersistentData().getBoolean(HEAVY_ZOMBIE_TAG)) {
+                    heavyZombieBreakBarricade(zombie, serverLevel);
+                }
                 var data = zombie.getPersistentData();
                 long noiseUntil = data.getLong(NOISE_UNTIL);
                 if (noiseUntil > serverLevel.getGameTime()) {
@@ -267,6 +341,52 @@ public final class ZombieWorldEvents {
         }
     }
 
+
+    /**
+     * Heavy zombies smash nearby wooden barricade pieces when they are close to
+     * their current target. This is deliberately limited to common wooden
+     * barricade blocks, rather than allowing them to destroy arbitrary terrain.
+     */
+    private static void heavyZombieBreakBarricade(Zombie zombie, ServerLevel level) {
+        if (zombie.tickCount % 20 != 0) return;
+        var target = zombie.getTarget();
+        if (target == null || !target.isAlive() || zombie.distanceToSqr(target) > 25.0D) return;
+
+        double dx = target.getX() - zombie.getX();
+        double dz = target.getZ() - zombie.getZ();
+        double length = Math.sqrt(dx * dx + dz * dz);
+        if (length < 0.001D) return;
+        dx /= length;
+        dz /= length;
+
+        BlockPos front = BlockPos.containing(zombie.getX() + dx * 1.15D,
+                zombie.getY() + 0.6D, zombie.getZ() + dz * 1.15D);
+        for (int yOffset = 0; yOffset <= 1; yOffset++) {
+            BlockPos pos = front.above(yOffset);
+            var state = level.getBlockState(pos);
+            var block = state.getBlock();
+            boolean barricade = state.is(net.minecraft.tags.BlockTags.PLANKS)
+                    || state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)
+                    || state.is(net.minecraft.tags.BlockTags.FENCE_GATES)
+                    || state.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS)
+                    || state.is(net.minecraft.tags.BlockTags.WOODEN_FENCES);
+            if (barricade && state.getDestroySpeed(level, pos) >= 0.0F) {
+                level.destroyBlock(pos, true, zombie);
+                // A single heavy strike tears down the whole two-block door.
+                if (state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)) {
+                    var otherHalf = state.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
+                            == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
+                            ? pos.above() : pos.below();
+                    var otherState = level.getBlockState(otherHalf);
+                    if (otherState.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)) {
+                        level.destroyBlock(otherHalf, true, zombie);
+                    }
+                }
+                break;
+            }
+        }
+    }
+
     /** Safety net: fire damage is ignored even if a fire tick slips through. */
     @SubscribeEvent
     public static void blockZombieFireDamage(LivingDamageEvent event) {
@@ -275,6 +395,14 @@ public final class ZombieWorldEvents {
                 && event.getSource().getEntity() instanceof Player) {
             // Military armor reduces both firearm and melee hits without making the zombie immune.
             event.setAmount(event.getAmount() * 0.68F);
+        }
+        if (event.getEntity() instanceof Zombie zombie
+                && zombie.getPersistentData().getBoolean(ARMORED_ZOMBIE_TAG)) {
+            event.setAmount(event.getAmount() * 0.62F);
+        }
+        if (event.getEntity() instanceof Zombie zombie
+                && zombie.getPersistentData().getBoolean(HEAVY_ZOMBIE_TAG)) {
+            event.setAmount(event.getAmount() * 0.78F);
         }
         if (event.getEntity() instanceof Zombie && event.getSource().is(DamageTypeTags.IS_FIRE)) {
             event.setCanceled(true);
