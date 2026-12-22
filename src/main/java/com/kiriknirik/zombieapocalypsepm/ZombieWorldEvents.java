@@ -249,7 +249,7 @@ public final class ZombieWorldEvents {
         }
     }
 
-    /** Six compact, decorated wooden houses arranged as a rare mini-town. */
+    /** Six separate houses with yards and connected paths form a small abandoned settlement. */
     private static void buildMiniTown(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
@@ -261,22 +261,62 @@ public final class ZombieWorldEvents {
                 : ItemStack.EMPTY;
         int weaponHouse = random.nextInt(6);
 
-        // Six houses: two columns and three rows, with small yards between them.
-        for (int i = 0; i < 6; i++) {
-            int x = baseX + (i % 2) * 8;
-            int z = baseZ + (i / 2) * 5;
-            boolean built = buildWoodTownHouse(level, x, z, random,
-                    i == weaponHouse ? weapon : ItemStack.EMPTY);
-            if (built && i == weaponHouse) weapon = ItemStack.EMPTY;
+        // Compact 5x4 houses are deliberately spaced apart: two columns, three rows.
+        // The gaps leave room for yards and paths instead of merging the buildings together.
+        int[] houseX = {1, 10};
+        int[] houseZ = {1, 6, 11};
+        int index = 0;
+        for (int row = 0; row < houseZ.length; row++) {
+            for (int col = 0; col < houseX.length; col++) {
+                boolean built = buildWoodTownHouse(level, baseX + houseX[col], baseZ + houseZ[row],
+                        random, index == weaponHouse ? weapon : ItemStack.EMPTY);
+                if (built && index == weaponHouse) weapon = ItemStack.EMPTY;
+                index++;
+            }
+        }
+
+        // Main footpaths and short branches to each front door.
+        for (int z = 0; z < 16; z++) {
+            placeTownPath(level, baseX + 7, baseZ + z);
+        }
+        for (int z : new int[] {0, 5, 10}) {
+            for (int x = 3; x <= 12; x++) {
+                placeTownPath(level, baseX + x, baseZ + z);
+            }
+        }
+        for (int x : new int[] {3, 12}) {
+            for (int z : new int[] {0, 5, 10}) {
+                placeTownPath(level, baseX + x, baseZ + z);
+            }
+        }
+
+        // Small details make the place read as a former village: lamps, garden edges and rubble.
+        for (int z : new int[] {4, 9, 14}) {
+            BlockPos fence = new BlockPos(baseX + 0, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, baseX, baseZ + z) - 1, baseZ + z);
+            level.setBlock(fence, net.minecraft.world.level.block.Blocks.SPRUCE_FENCE.defaultBlockState(), 3);
+            BlockPos rubble = new BlockPos(baseX + 15, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, baseX + 15, baseZ + z) - 1, baseZ + z);
+            level.setBlock(rubble, random.nextBoolean()
+                    ? net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE.defaultBlockState()
+                    : net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+        }
+    }
+
+    private static void placeTownPath(ServerLevel level, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        BlockPos pos = new BlockPos(x, y, z);
+        if (level.getFluidState(pos).isEmpty()
+                && level.getBlockState(pos.above()).isAir()
+                && level.getBlockState(pos).getDestroySpeed(level, pos) >= 0.0F) {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.DIRT_PATH.defaultBlockState(), 3);
         }
     }
 
     private static boolean buildWoodTownHouse(ServerLevel level, int x, int z,
                                                net.minecraft.util.RandomSource random, ItemStack weapon) {
-        // Larger abandoned houses: 6x5 footprint, taller walls and a damaged pitched roof.
+        // Separate 5x4 cottage footprint with a neat roof and light weathering.
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2) - 1;
-        for (int dx = 0; dx < 6; dx++) {
-            for (int dz = 0; dz < 5; dz++) {
+        for (int dx = 0; dx < 5; dx++) {
+            for (int dz = 0; dz < 4; dz++) {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
                 if (Math.abs(y - ground) > 1
                         || !level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) {
@@ -292,52 +332,45 @@ public final class ZombieWorldEvents {
                 : net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS).defaultBlockState();
         var log = net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState();
         var mossy = net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE.defaultBlockState();
-        var cobble = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
         var glass = net.minecraft.world.level.block.Blocks.GLASS_PANE.defaultBlockState();
 
-        // Cracked, overgrown foundation and an uneven floor.
-        for (int dx = 0; dx < 6; dx++) {
-            for (int dz = 0; dz < 5; dz++) {
-                var base = random.nextInt(5) == 0 ? mossy : floor;
-                level.setBlock(new BlockPos(x + dx, ground, z + dz), base, 3);
+        for (int dx = 0; dx < 5; dx++) {
+            for (int dz = 0; dz < 4; dz++) {
+                level.setBlock(new BlockPos(x + dx, ground, z + dz),
+                        random.nextInt(7) == 0 ? mossy : floor, 3);
             }
         }
 
-        // Four-block-high walls, exposed corner beams and a few missing boards.
-        for (int dx = 0; dx < 6; dx++) {
-            for (int dz = 0; dz < 5; dz++) {
-                boolean edge = dx == 0 || dx == 5 || dz == 0 || dz == 4;
+        // Three-block walls, framed corners, a proper doorway and bright window openings.
+        for (int dx = 0; dx < 5; dx++) {
+            for (int dz = 0; dz < 4; dz++) {
+                boolean edge = dx == 0 || dx == 4 || dz == 0 || dz == 3;
                 if (!edge) continue;
-                boolean corner = (dx == 0 || dx == 5) && (dz == 0 || dz == 4);
-                for (int dy = 1; dy <= 4; dy++) {
-                    if (dz == 0 && dx == 2 && dy <= 2) continue; // doorway
-                    if (dy == 3 && ((dx == 0 || dx == 5) && dz == 2)) continue; // windows
-                    if (dy == 2 && random.nextInt(18) == 0) continue; // rotten missing plank
+                boolean corner = (dx == 0 || dx == 4) && (dz == 0 || dz == 3);
+                for (int dy = 1; dy <= 3; dy++) {
+                    if (dz == 0 && dx == 2 && dy <= 2) continue;
+                    if ((dx == 0 || dx == 4) && dz == 1 && dy == 2) continue;
+                    if (dy == 2 && random.nextInt(24) == 0) continue;
                     level.setBlock(new BlockPos(x + dx, ground + dy, z + dz),
-                            corner ? log : (random.nextInt(7) == 0 ? net.minecraft.world.level.block.Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState() : wall), 3);
+                            corner ? log : wall, 3);
                 }
             }
         }
 
-        // Tall gable roof: stair slopes on both sides and a slab ridge.
+        // A tidy pitched roof, with only a couple of missing pieces from age and neglect.
         var stair = net.minecraft.world.level.block.Blocks.SPRUCE_STAIRS.defaultBlockState();
         var slab = net.minecraft.world.level.block.Blocks.SPRUCE_SLAB.defaultBlockState();
-        for (int dx = 0; dx < 6; dx++) {
-            level.setBlock(new BlockPos(x + dx, ground + 5, z), stair
+        for (int dx = 0; dx < 5; dx++) {
+            level.setBlock(new BlockPos(x + dx, ground + 4, z), stair
                     .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
-            level.setBlock(new BlockPos(x + dx, ground + 5, z + 4), stair
+            level.setBlock(new BlockPos(x + dx, ground + 4, z + 3), stair
                     .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
-            level.setBlock(new BlockPos(x + dx, ground + 6, z + 2), slab, 3);
-            if (random.nextInt(7) != 0) {
-                level.setBlock(new BlockPos(x + dx, ground + 6, z + 1), slab, 3);
-                level.setBlock(new BlockPos(x + dx, ground + 6, z + 3), slab, 3);
-            }
+            level.setBlock(new BlockPos(x + dx, ground + 5, z + 1), slab, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 5, z + 2), slab, 3);
         }
-        // A few holes make the roof look weather-beaten rather than freshly built.
-        for (int i = 0; i < 3; i++) {
-            int rx = x + 1 + random.nextInt(4);
-            int rz = z + 1 + random.nextInt(3);
-            level.setBlock(new BlockPos(rx, ground + 6, rz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        if (random.nextBoolean()) {
+            level.setBlock(new BlockPos(x + 1 + random.nextInt(3), ground + 5, z + 1 + random.nextInt(2)),
+                    net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }
 
         BlockPos door = new BlockPos(x + 2, ground + 1, z);
@@ -349,40 +382,29 @@ public final class ZombieWorldEvents {
         level.setBlock(door.above(), lowerDoor.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
                 net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
 
-        // Broken-looking windows: glass mixed with dark oak trapdoor boards.
-        level.setBlock(new BlockPos(x, ground + 3, z + 2), glass, 3);
-        level.setBlock(new BlockPos(x + 5, ground + 3, z + 2), glass, 3);
-        level.setBlock(new BlockPos(x + 1, ground + 3, z), glass, 3);
-        level.setBlock(new BlockPos(x + 4, ground + 3, z), glass, 3);
-        var trapdoor = net.minecraft.world.level.block.Blocks.SPRUCE_TRAPDOOR.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN, false);
-        if (random.nextBoolean()) level.setBlock(new BlockPos(x, ground + 3, z + 1), trapdoor, 3);
-        if (random.nextBoolean()) level.setBlock(new BlockPos(x + 5, ground + 3, z + 3), trapdoor, 3);
+        level.setBlock(new BlockPos(x, ground + 2, z + 1), glass, 3);
+        level.setBlock(new BlockPos(x + 4, ground + 2, z + 1), glass, 3);
+        level.setBlock(new BlockPos(x + 1, ground + 2, z + 3), glass, 3);
+        level.setBlock(new BlockPos(x + 3, ground + 2, z + 3), glass, 3);
 
-        // Interior clutter and signs of abandonment.
-        level.setBlock(new BlockPos(x + 1, ground + 1, z + 3),
+        // Furniture, a little greenery and restrained signs of abandonment.
+        level.setBlock(new BlockPos(x + 1, ground + 1, z + 2),
                 net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
         if (random.nextBoolean()) {
-            level.setBlock(new BlockPos(x + 4, ground + 1, z + 1),
+            level.setBlock(new BlockPos(x + 3, ground + 1, z + 2),
                     net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
         }
         if (random.nextBoolean()) {
-            level.setBlock(new BlockPos(x + 1, ground + 2, z + 1),
-                    net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
-        }
-
-        // Exterior decay: vines, mossy rubble and coarse dirt around the entrance.
-        if (random.nextBoolean()) {
-            level.setBlock(new BlockPos(x, ground + 1, z + 3),
+            level.setBlock(new BlockPos(x, ground + 1, z + 2),
                     net.minecraft.world.level.block.Blocks.VINE.defaultBlockState()
                             .setValue(net.minecraft.world.level.block.VineBlock.EAST, true), 3);
         }
         level.setBlock(new BlockPos(x + 2, ground, z - 1),
                 net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 3, ground, z - 1),
-                random.nextBoolean() ? mossy : cobble, 3);
+                random.nextBoolean() ? mossy : net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(), 3);
 
-        BlockPos chestPos = new BlockPos(x + 3, ground + 1, z + 3);
+        BlockPos chestPos = new BlockPos(x + 3, ground + 1, z + 2);
         if (level.getBlockState(chestPos).is(net.minecraft.world.level.block.Blocks.CHEST)) return false;
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
