@@ -23,7 +23,6 @@ import org.lwjgl.glfw.GLFW;
 public final class PMClientEvents {
     private static boolean aiming;
     private static int reloadAnimationTicks;
-    private static int pumpAnimationTicks;
 
     private PMClientEvents() {}
 
@@ -40,20 +39,13 @@ public final class PMClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
 
         if (reloadAnimationTicks > 0) reloadAnimationTicks--;
-        if (pumpAnimationTicks > 0) pumpAnimationTicks--;
         if (!weapon(minecraft)) aiming = false;
 
         while (PMClientModEvents.RELOAD.consumeClick()) {
             if (minecraft.player == null || minecraft.screen != null || !weapon(minecraft)) continue;
             ItemStack held = minecraft.player.getMainHandItem();
             if (held.getItem() instanceof AdditionalGunItem gun
-                    && gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
-                // Start the pump-action animation on every R press. The client-side
-                // NBT can briefly lag behind the server after firing, so do not gate
-                // the visual animation on the synchronized "pumped" flag.
-                pumpAnimationTicks = 16;
-                reloadAnimationTicks = 0;
-            } else if (held.getItem() instanceof AdditionalGunItem) {
+                    && gun.getKind() != AdditionalGunItem.Kind.MOSBERG) {
                 reloadAnimationTicks = 14;
             }
             ModNetwork.CHANNEL.sendToServer(new ReloadPMPacket());
@@ -107,23 +99,10 @@ public final class PMClientEvents {
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof AdditionalGunItem gun)) return;
 
+        if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG) return;
+
         var pose = event.getPoseStack();
         float partial = event.getPartialTick();
-
-        if (pumpAnimationTicks > 0 && gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
-            // Visible two-stage pump stroke: pull the weapon back, then drive it
-            // forward to its ready position. This is intentionally stronger than
-            // ordinary recoil so the shotgun action is easy to see in first person.
-            float progress = 1.0F - (pumpAnimationTicks - partial) / 16.0F;
-            progress = Math.max(0.0F, Math.min(1.0F, progress));
-            float stroke = progress < 0.5F ? progress * 2.0F : (1.0F - progress) * 2.0F;
-            float direction = progress < 0.5F ? 1.0F : -1.0F;
-            pose.translate(-0.18F * stroke, -0.12F * stroke, 0.14F * stroke);
-            pose.mulPose(Axis.ZP.rotationDegrees(-30.0F * stroke * direction));
-            pose.mulPose(Axis.XP.rotationDegrees(22.0F * stroke));
-            pose.mulPose(Axis.YP.rotationDegrees(12.0F * stroke * direction));
-            return;
-        }
 
         if (reloadAnimationTicks > 0) {
             float duration = 14.0F;
