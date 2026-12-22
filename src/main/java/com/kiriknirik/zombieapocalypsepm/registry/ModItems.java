@@ -7,6 +7,9 @@ import net.minecraftforge.registries.*;
 public final class ModItems {
  private ModItems(){}
  public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,ZombieApocalypsePM.MOD_ID);
+ public static final RegistryObject<Item> PISTOL_SILENCER=ITEMS.register("pistol_silencer",()->new SilencerItem(new Item.Properties().stacksTo(16),SilencerItem.Type.PISTOL));
+ public static final RegistryObject<Item> AUTOMATIC_SILENCER=ITEMS.register("automatic_silencer",()->new SilencerItem(new Item.Properties().stacksTo(16),SilencerItem.Type.AUTOMATIC));
+ public static final RegistryObject<Item> RIFLE_SILENCER=ITEMS.register("rifle_silencer",()->new SilencerItem(new Item.Properties().stacksTo(16),SilencerItem.Type.RIFLE));
  public static final RegistryObject<Item> PM=ITEMS.register("pm",()->new PMItem(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> PM_AMMO=ITEMS.register("pm_ammo",()->new PMAmmoItem(new Item.Properties()));
  public static final RegistryObject<Item> DOUBLE_BARREL=ITEMS.register("double_barrel",()->new DoubleBarrelItem(new Item.Properties().stacksTo(1)));
