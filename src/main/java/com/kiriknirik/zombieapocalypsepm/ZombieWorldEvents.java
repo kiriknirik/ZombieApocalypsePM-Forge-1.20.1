@@ -150,8 +150,29 @@ public final class ZombieWorldEvents {
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 9.0D);
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 6.0D);
         zombie.setHealth(52.0F);
-        equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
-                Items.IRON_LEGGINGS, Items.CHAINMAIL_BOOTS);
+        // Bright red dyed armor makes the heavy variant immediately recognizable.
+        // Its defensive stats are still supplied by the zombie's armor attribute above.
+        equipHeavyRedArmor(zombie);
+    }
+
+    private static void equipHeavyRedArmor(Zombie zombie) {
+        ItemStack helmet = new ItemStack(Items.LEATHER_HELMET);
+        ItemStack chest = new ItemStack(Items.LEATHER_CHESTPLATE);
+        ItemStack legs = new ItemStack(Items.LEATHER_LEGGINGS);
+        ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
+        int deepRed = 0xA51F28;
+        ((net.minecraft.world.item.DyeableLeatherItem) helmet.getItem()).setColor(helmet, deepRed);
+        ((net.minecraft.world.item.DyeableLeatherItem) chest.getItem()).setColor(chest, deepRed);
+        ((net.minecraft.world.item.DyeableLeatherItem) legs.getItem()).setColor(legs, deepRed);
+        ((net.minecraft.world.item.DyeableLeatherItem) boots.getItem()).setColor(boots, deepRed);
+        zombie.setItemSlot(EquipmentSlot.HEAD, helmet);
+        zombie.setItemSlot(EquipmentSlot.CHEST, chest);
+        zombie.setItemSlot(EquipmentSlot.LEGS, legs);
+        zombie.setItemSlot(EquipmentSlot.FEET, boots);
+        zombie.setDropChance(EquipmentSlot.HEAD, 0.0F);
+        zombie.setDropChance(EquipmentSlot.CHEST, 0.0F);
+        zombie.setDropChance(EquipmentSlot.LEGS, 0.0F);
+        zombie.setDropChance(EquipmentSlot.FEET, 0.0F);
     }
 
     private static void setZombieAttribute(Zombie zombie,
@@ -396,11 +417,19 @@ public final class ZombieWorldEvents {
             BlockPos pos = front.above(yOffset);
             var state = level.getBlockState(pos);
             var block = state.getBlock();
+            // Heavy zombies can smash common player-built barricades and
+            // fragile obstacles, but never chew through solid natural terrain.
             boolean barricade = state.is(net.minecraft.tags.BlockTags.PLANKS)
                     || state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)
                     || state.is(net.minecraft.tags.BlockTags.FENCE_GATES)
                     || state.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS)
-                    || state.is(net.minecraft.tags.BlockTags.WOODEN_FENCES);
+                    || state.is(net.minecraft.tags.BlockTags.WOODEN_FENCES)
+                    || state.is(net.minecraft.tags.BlockTags.WOOL)
+                    || state.is(net.minecraft.tags.BlockTags.LEAVES)
+                    || state.is(net.minecraft.world.level.block.Blocks.GLASS)
+                    || state.is(net.minecraft.world.level.block.Blocks.GLASS_PANE)
+                    || state.is(net.minecraft.world.level.block.Blocks.IRON_BARS)
+                    || state.is(net.minecraft.world.level.block.Blocks.COBWEB);
             if (barricade && state.getDestroySpeed(level, pos) >= 0.0F) {
                 level.destroyBlock(pos, true, zombie);
                 // A single heavy strike tears down the whole two-block door.
