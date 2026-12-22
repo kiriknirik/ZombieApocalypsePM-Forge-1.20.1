@@ -1,6 +1,8 @@
 {
   "item.zombieapocalypsepm.pm": "Makarov PM",
   "item.zombieapocalypsepm.pm_ammo": "PM Cartridge",
-  "key.zombieapocalypsepm.reload": "Reload PM",
-  "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM"
+  "key.zombieapocalypsepm.reload": "Reload weapon",
+  "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM",
+  "item.zombieapocalypsepm.double_barrel": "Double-barrel shotgun",
+  "item.zombieapocalypsepm.shotgun_shell": "Shotgun shell"
 }
