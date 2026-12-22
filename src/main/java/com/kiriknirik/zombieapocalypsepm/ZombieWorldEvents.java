@@ -108,10 +108,13 @@ public final class ZombieWorldEvents {
         }
     }
 
-    /** Nighttime hordes arrive in small groups around active players. */
+    /**
+     * Rare, large nighttime hordes spawn outside the player's immediate view and
+     * pathfind toward either the player or a nearby survivor-settlement guard.
+     */
     @SubscribeEvent
     public static void spawnNightHordes(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 240 != 0) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 1200 != 0) {
             return;
         }
 
@@ -126,17 +129,37 @@ public final class ZombieWorldEvents {
 
             for (Player player : level.players()) {
                 if (player.isSpectator()) continue;
-                AABB area = player.getBoundingBox().inflate(64.0D);
-                if (level.getEntitiesOfClass(Zombie.class, area).size() >= 45) continue;
 
-                int groupSize = 4 + level.random.nextInt(3);
+                // One major outbreak per player roughly every 20-30 in-game minutes.
+                long now = event.getServer().getTickCount();
+                long nextHorde = player.getPersistentData().getLong("ZombieApocalypseNextHordeTick");
+                if (now < nextHorde) continue;
+
+                AABB area = player.getBoundingBox().inflate(96.0D);
+                if (level.getEntitiesOfClass(Zombie.class, area).size() >= 60) {
+                    player.getPersistentData().putLong("ZombieApocalypseNextHordeTick", now + 2400L);
+                    continue;
+                }
+
+                // If an armed settlement guard is nearby, the horde attacks the settlement;
+                // otherwise it converges on the player.
+                Villager settlementTarget = level.getEntitiesOfClass(Villager.class, area,
+                                villager -> villager.isAlive()
+                                        && villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG))
+                        .stream()
+                        .min(Comparator.comparingDouble(villager -> villager.distanceToSqr(player)))
+                        .orElse(null);
+                net.minecraft.world.entity.LivingEntity target =
+                        settlementTarget != null ? settlementTarget : player;
+
+                int groupSize = 12 + level.random.nextInt(7); // 12-18 zombies
                 int spawned = 0;
                 for (int i = 0; i < groupSize; i++) {
-                    for (int attempt = 0; attempt < 24; attempt++) {
+                    for (int attempt = 0; attempt < 32; attempt++) {
                         double angle = level.random.nextDouble() * Math.PI * 2.0D;
-                        int distance = 22 + level.random.nextInt(13);
-                        int x = player.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
-                        int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
+                        int distance = 30 + level.random.nextInt(19);
+                        int x = target.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
+                        int z = target.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
                         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                         BlockPos pos = new BlockPos(x, y, z);
                         if (!level.hasChunkAt(pos)
@@ -157,12 +180,24 @@ public final class ZombieWorldEvents {
                         }
                         zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(pos),
                                 MobSpawnType.EVENT, null, null);
-                        zombie.setTarget(player);
+                        zombie.setTarget(target);
                         if (level.addFreshEntity(zombie)) {
                             spawned++;
                         }
                         break;
                     }
+                }
+
+                if (spawned > 0) {
+                    player.getPersistentData().putLong("ZombieApocalypseNextHordeTick",
+                            now + 24000L + level.random.nextInt(12001));
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            settlementTarget != null
+                                    ? "§4ВНИМАНИЕ! Орда зомби движется к поселению!"
+                                    : "§4ВНИМАНИЕ! Большая орда зомби приближается!"));
+                } else {
+                    // Retry later if terrain prevented valid spawn positions.
+                    player.getPersistentData().putLong("ZombieApocalypseNextHordeTick", now + 2400L);
                 }
             }
         }
