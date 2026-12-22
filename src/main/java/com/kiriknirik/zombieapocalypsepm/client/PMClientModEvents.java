@@ -1,0 +1,22 @@
+package com.kiriknirik.zombieapocalypsepm.client;
+
+import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
+import net.minecraft.client.KeyMapping;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+
+@Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class PMClientModEvents {
+    public static final KeyMapping RELOAD = new KeyMapping(
+            "key.zombieapocalypsepm.reload", GLFW.GLFW_KEY_R, "key.categories.zombieapocalypsepm");
+
+    private PMClientModEvents() {}
+
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(RELOAD);
+    }
+}
