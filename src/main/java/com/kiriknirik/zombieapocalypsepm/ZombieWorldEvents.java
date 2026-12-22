@@ -384,6 +384,19 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /** Locate command helper: generate the seed-selected military base if its chunk has not built it yet. */
+    public static boolean ensureMilitaryBase(ServerLevel level, ChunkPos chunk) {
+        long seed = level.getSeed() ^ chunk.toLong() * 341873128712L;
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                seed ^ 0x6A09E667F3BCC909L);
+        if (random.nextInt(1200) != 0) return false;
+
+        level.getChunk(chunk.x, chunk.z);
+        if (hasMilitaryBase(level, chunk)) return true;
+        buildMilitaryBase(level, chunk);
+        return hasMilitaryBase(level, chunk);
+    }
+
     private static boolean hasMilitaryBase(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX() + 12;
         int z = chunk.getMinBlockZ() + 12;
