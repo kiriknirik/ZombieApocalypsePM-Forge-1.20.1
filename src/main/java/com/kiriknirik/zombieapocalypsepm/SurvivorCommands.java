@@ -24,7 +24,9 @@ public final class SurvivorCommands {
                 .then(Commands.literal("city")
                         .executes(context -> locate(context.getSource().getPlayerOrException(), true)))
                 .then(Commands.literal("military")
-                        .executes(context -> locateMilitaryBase(context.getSource().getPlayerOrException()))));
+                        .executes(context -> locateMilitaryBase(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("settlement")
+                        .executes(context -> locateSurvivorSettlement(context.getSource().getPlayerOrException()))));
     }
 
     private static int locate(ServerPlayer player, boolean miniTown) {
@@ -81,6 +83,47 @@ public final class SurvivorCommands {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, targetX, targetZ) + 1;
         player.teleportTo(level, targetX + 0.5D, y, targetZ + 0.5D, player.getYRot(), player.getXRot());
         player.sendSystemMessage(Component.literal((miniTown ? "Телепортация к мини-городу: " : "Телепортация к поселению: ")
+                + targetX + " " + y + " " + targetZ));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int locateSurvivorSettlement(ServerPlayer player) {
+        if (player.level().dimension() != Level.OVERWORLD) {
+            player.sendSystemMessage(Component.literal("Поселение с вооружёнными жителями находится только в обычном мире."));
+            return 0;
+        }
+
+        var level = player.serverLevel();
+        ChunkPos origin = player.chunkPosition();
+        ChunkPos bestChunk = null;
+
+        // Search outward and verify each candidate against the exact settlement-generation seed.
+        search:
+        for (int radius = 0; radius <= 256; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    ChunkPos candidate = new ChunkPos(origin.x + dx, origin.z + dz);
+                    if (ZombieWorldEvents.ensureSurvivorSettlement(level, candidate)) {
+                        bestChunk = candidate;
+                        break search;
+                    }
+                }
+            }
+        }
+
+        if (bestChunk == null) {
+            player.sendSystemMessage(Component.literal(
+                    "Поселение с двумя вооружёнными жителями не найдено в радиусе 256 чанков."));
+            return 0;
+        }
+
+        int targetX = bestChunk.getMinBlockX() + 8;
+        int targetZ = bestChunk.getMinBlockZ() + 8;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, targetX, targetZ) + 1;
+        player.teleportTo(level, targetX + 0.5D, y, targetZ + 0.5D,
+                player.getYRot(), player.getXRot());
+        player.sendSystemMessage(Component.literal("Телепортация к поселению с вооружёнными жителями: "
                 + targetX + " " + y + " " + targetZ));
         return Command.SINGLE_SUCCESS;
     }
