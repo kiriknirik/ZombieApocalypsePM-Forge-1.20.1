@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "zombieapocalypsepm:ak47"
+    },
+    {
+      "item": "zombieapocalypsepm:automatic_silencer"
+    }
+  ],
+  "result": {
+    "item": "zombieapocalypsepm:ak47",
+    "count": 1
+  }
+}
