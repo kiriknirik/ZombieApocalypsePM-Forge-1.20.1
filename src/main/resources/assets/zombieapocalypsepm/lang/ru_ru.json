@@ -1,3 +1,6 @@
 {
-  "item.zombieapocalypsepm.pm": "Пистолет ПМ"
+  "item.zombieapocalypsepm.pm": "Пистолет ПМ",
+  "item.zombieapocalypsepm.pm_ammo": "Патрон ПМ",
+  "key.zombieapocalypsepm.reload": "Перезарядить ПМ",
+  "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM"
 }
