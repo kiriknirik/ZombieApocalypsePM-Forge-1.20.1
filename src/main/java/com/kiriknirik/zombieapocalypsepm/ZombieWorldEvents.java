@@ -95,7 +95,7 @@ public final class ZombieWorldEvents {
     /** Nighttime hordes arrive in small groups around active players. */
     @SubscribeEvent
     public static void spawnNightHordes(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 400 != 0) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 240 != 0) {
             return;
         }
 
@@ -111,14 +111,14 @@ public final class ZombieWorldEvents {
             for (Player player : level.players()) {
                 if (player.isSpectator()) continue;
                 AABB area = player.getBoundingBox().inflate(64.0D);
-                if (level.getEntitiesOfClass(Zombie.class, area).size() >= 35) continue;
+                if (level.getEntitiesOfClass(Zombie.class, area).size() >= 45) continue;
 
-                int groupSize = 3 + level.random.nextInt(3);
+                int groupSize = 4 + level.random.nextInt(3);
                 int spawned = 0;
                 for (int i = 0; i < groupSize; i++) {
                     for (int attempt = 0; attempt < 24; attempt++) {
                         double angle = level.random.nextDouble() * Math.PI * 2.0D;
-                        int distance = 24 + level.random.nextInt(13);
+                        int distance = 22 + level.random.nextInt(13);
                         int x = player.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
                         int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
                         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -206,7 +206,7 @@ public final class ZombieWorldEvents {
      */
     @SubscribeEvent
     public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 120 != 0) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 60 != 0) {
             return;
         }
 
@@ -225,13 +225,13 @@ public final class ZombieWorldEvents {
 
                 // Keep the outbreak noticeable without allowing an unlimited pile-up.
                 AABB nearby = player.getBoundingBox().inflate(40.0D);
-                if (level.getEntitiesOfClass(Zombie.class, nearby).size() >= 15) {
+                if (level.getEntitiesOfClass(Zombie.class, nearby).size() >= 22) {
                     continue;
                 }
 
-                int groupSize = 1 + level.random.nextInt(3); // one, two, or three
+                int groupSize = 2 + level.random.nextInt(3); // two, three, or four
                 int centerX = player.blockPosition().getX()
-                        + (level.random.nextBoolean() ? 1 : -1) * (18 + level.random.nextInt(13));
+                        + (level.random.nextBoolean() ? 1 : -1) * (16 + level.random.nextInt(13));
                 int centerZ = player.blockPosition().getZ()
                         + (level.random.nextBoolean() ? 1 : -1) * (18 + level.random.nextInt(13));
 
