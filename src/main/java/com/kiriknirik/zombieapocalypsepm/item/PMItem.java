@@ -129,7 +129,8 @@ public final class PMItem extends Item {
                     1, 0.008D, 0.008D, 0.008D, 0.0D);
         }
         level.playSound(null, shooter.blockPosition(), SoundEvents.ENDER_DRAGON_SHOOT,
-                SoundSource.PLAYERS, 0.42F, 1.8F);
-        com.kiriknirik.zombieapocalypsepm.ZombieWorldEvents.reportGunshot(level, shooter, 48.0D);
+                SoundSource.PLAYERS, SilencerItem.adjustVolume(shooter.getMainHandItem(), 0.42F), 1.8F);
+        com.kiriknirik.zombieapocalypsepm.ZombieWorldEvents.reportGunshot(level, shooter,
+                SilencerItem.adjustRadius(shooter.getMainHandItem(), 48.0D));
     }
 }
