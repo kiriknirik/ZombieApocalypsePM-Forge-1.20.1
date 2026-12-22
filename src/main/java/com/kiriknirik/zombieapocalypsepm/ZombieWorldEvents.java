@@ -425,7 +425,6 @@ public final class ZombieWorldEvents {
 
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 x + size / 2, z + size / 2) - 1;
-        var blocks = net.minecraft.world.level.block.Blocks.class;
         var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
         var crackedConcrete = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
         var floor = net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState();
@@ -701,7 +700,6 @@ public final class ZombieWorldEvents {
             }
         }
 
-        var blocks = net.minecraft.world.level.block.Blocks.class;
         var floor = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
         var wall = (random.nextBoolean()
                 ? net.minecraft.world.level.block.Blocks.OAK_PLANKS
