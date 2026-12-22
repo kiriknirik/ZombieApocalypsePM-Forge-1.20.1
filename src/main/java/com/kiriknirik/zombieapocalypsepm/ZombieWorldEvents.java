@@ -241,10 +241,11 @@ public final class ZombieWorldEvents {
             for (int z : houseZ) {
                 int chestX = baseX + x + 3;
                 int chestZ = baseZ + z + 2;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, chestX, chestZ);
-                if (level.getBlockState(new BlockPos(chestX, y - 1, chestZ))
-                        .is(net.minecraft.world.level.block.Blocks.CHEST)) {
-                    return true;
+                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                    if (level.getBlockState(new BlockPos(chestX, y, chestZ))
+                            .is(net.minecraft.world.level.block.Blocks.CHEST)) {
+                        return true;
+                    }
                 }
             }
         }
