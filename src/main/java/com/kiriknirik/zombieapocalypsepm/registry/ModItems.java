@@ -31,6 +31,7 @@ public final class ModItems {
  public static final RegistryObject<Item> WINCHESTER_AMMO=ITEMS.register("winchester_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> MP5=ITEMS.register("mp5",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.MP5));
  public static final RegistryObject<Item> MP5_AMMO=ITEMS.register("mp5_ammo",()->new Item(new Item.Properties()));
+ public static final RegistryObject<Item> MP5_ARMOR_PIERCING_AMMO=ITEMS.register("mp5_armor_piercing_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> MOSBERG_500=ITEMS.register("mosberg_500",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.MOSBERG));
  public static final RegistryObject<Item> GLOCK_17=ITEMS.register("glock_17",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.GLOCK));
  public static final RegistryObject<Item> GLOCK_AMMO=ITEMS.register("glock_ammo",()->new Item(new Item.Properties()));

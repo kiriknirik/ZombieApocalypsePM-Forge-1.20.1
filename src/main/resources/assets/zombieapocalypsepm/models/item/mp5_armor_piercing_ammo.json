@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zombieapocalypsepm:item/mp5_armor_piercing_ammo"
+  }
+}
