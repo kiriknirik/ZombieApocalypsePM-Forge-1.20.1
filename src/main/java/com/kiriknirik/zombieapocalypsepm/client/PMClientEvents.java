@@ -167,6 +167,17 @@ public final class PMClientEvents {
     }
 
     @SubscribeEvent
+    public static void hideVanillaItemName(RenderGuiOverlayEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (weapon(minecraft)
+                && event.getOverlay().id().equals(VanillaGuiOverlay.ITEM_NAME.id())) {
+            // The vanilla selected-item title lingers above the hotbar for a few
+            // seconds and overlaps the custom weapon ammo/accuracy HUD.
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void overlay(RenderGuiOverlayEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (!weapon(minecraft)) return;
