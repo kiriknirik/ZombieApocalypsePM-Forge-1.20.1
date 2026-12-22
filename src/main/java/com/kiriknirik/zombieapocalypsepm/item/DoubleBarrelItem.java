@@ -109,7 +109,9 @@ public final class DoubleBarrelItem extends Item {
         // Every zombie beyond six blocks is protected from a one-shot by a strict damage cap.
         if (centerHit != null && centerHit.entity instanceof Zombie zombie) {
             double distance = horizontalDistance(shooter, zombie);
-            applyZombieDistanceDamage(level, shooter, zombie, distance);
+            boolean headshot = WeaponDamage.isHeadshot(zombie, centerHit.point);
+            applyZombieDistanceDamage(level, shooter, zombie, distance, headshot);
+            if (headshot) WeaponDamage.showHeadshot(level, shooter, centerHit.point);
             speciallyHandledCenterTarget = zombie;
         }
 
@@ -130,8 +132,9 @@ public final class DoubleBarrelItem extends Item {
             spawnLightTracer(level, start, tracerEnd);
 
             if (hit != null && hit.entity != speciallyHandledCenterTarget) {
+                boolean headshot = WeaponDamage.isHeadshot(hit.entity, hit.point);
                 pelletHits.computeIfAbsent(hit.entity, ignored -> new PelletHits())
-                        .add(hit.distance, hit.entity);
+                        .add(hit.distance, headshot, hit.point);
             }
         }
 
@@ -140,12 +143,16 @@ public final class DoubleBarrelItem extends Item {
             PelletHits hits = entry.getValue();
 
             if (target instanceof Zombie zombie) {
-                applyZombieDistanceDamage(level, shooter, zombie, horizontalDistance(shooter, zombie));
+                applyZombieDistanceDamage(level, shooter, zombie,
+                        horizontalDistance(shooter, zombie), hits.headshotCount > 0);
             } else {
-                float damage = hits.count * PELLET_DAMAGE;
+                float damage = (hits.count + hits.headshotCount) * PELLET_DAMAGE;
                 if (damage > 0.0F) {
                     target.hurt(level.damageSources().playerAttack(shooter), damage);
                 }
+            }
+            if (hits.headshotCount > 0 && hits.firstHeadshotPoint != null) {
+                WeaponDamage.showHeadshot(level, shooter, hits.firstHeadshotPoint);
             }
 
             level.sendParticles(ParticleTypes.CRIT,
@@ -163,11 +170,12 @@ public final class DoubleBarrelItem extends Item {
         com.kiriknirik.zombieapocalypsepm.ZombieWorldEvents.reportGunshot(level, shooter, 64.0D);
     }
 
-    private static void applyZombieDistanceDamage(ServerLevel level, Player shooter, Zombie zombie, double distance) {
+    private static void applyZombieDistanceDamage(ServerLevel level, Player shooter, Zombie zombie,
+                                                  double distance, boolean headshot) {
         if (!zombie.isAlive()) return;
 
         if (distance <= POINT_BLANK_RANGE) {
-            zombie.hurt(level.damageSources().playerAttack(shooter), 100.0F);
+            zombie.hurt(level.damageSources().playerAttack(shooter), headshot ? 200.0F : 100.0F);
             return;
         }
 
@@ -181,7 +189,8 @@ public final class DoubleBarrelItem extends Item {
         }
 
         // Never let a single shotgun blast kill a zombie beyond the six-block one-shot zone.
-        float nonLethalDamage = Math.min(cap, Math.max(0.0F, zombie.getHealth() - 1.0F));
+        float criticalCap = headshot ? cap * 2.0F : cap;
+        float nonLethalDamage = Math.min(criticalCap, Math.max(0.0F, zombie.getHealth() - 1.0F));
         if (nonLethalDamage > 0.0F) {
             zombie.hurt(level.damageSources().playerAttack(shooter), nonLethalDamage);
         }
@@ -246,11 +255,15 @@ public final class DoubleBarrelItem extends Item {
 
     private static final class PelletHits {
         private int count;
-        private double nearestDistance = Double.MAX_VALUE;
+        private int headshotCount;
+        private Vec3 firstHeadshotPoint;
 
-        private void add(double distance, LivingEntity ignored) {
+        private void add(double distance, boolean headshot, Vec3 point) {
             count++;
-            nearestDistance = Math.min(nearestDistance, distance);
+            if (headshot) {
+                headshotCount++;
+                if (firstHeadshotPoint == null) firstHeadshotPoint = point;
+            }
         }
     }
 }

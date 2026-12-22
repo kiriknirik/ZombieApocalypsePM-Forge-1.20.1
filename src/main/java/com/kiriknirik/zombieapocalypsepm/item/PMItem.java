@@ -27,7 +27,6 @@ public final class PMItem extends Item {
     private static final int COOLDOWN_TICKS = 8;
     private static final int RELOAD_DELAY_TICKS = 12;
     private static final float BODY_DAMAGE = 10.0F;
-    private static final float UPPER_ZONE_DAMAGE = 20.0F;
 
     public PMItem(Properties properties) { super(properties); }
 
@@ -112,9 +111,9 @@ public final class PMItem extends Item {
         }
 
         if (nearestEntity instanceof LivingEntity target && nearestPoint != null) {
-            double height = (nearestPoint.y - target.getBoundingBox().minY)
-                    / Math.max(0.001D, target.getBbHeight());
-            float damage = height >= 0.75D ? UPPER_ZONE_DAMAGE : BODY_DAMAGE;
+            boolean headshot = WeaponDamage.isHeadshot(target, nearestPoint);
+            float damage = headshot ? BODY_DAMAGE * 2.0F : BODY_DAMAGE;
+            if (headshot) WeaponDamage.showHeadshot(level, shooter, nearestPoint);
             target.hurt(level.damageSources().playerAttack(shooter), damage);
             end = nearestPoint;
             level.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z,
