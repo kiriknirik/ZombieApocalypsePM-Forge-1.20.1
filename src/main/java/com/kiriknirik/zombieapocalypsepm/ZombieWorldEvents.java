@@ -78,6 +78,76 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /** Gunshots attract every nearby zombie to the shooter. */
+    public static void reportGunshot(ServerLevel level, Player shooter, double radius) {
+        AABB soundArea = shooter.getBoundingBox().inflate(radius);
+        for (Zombie zombie : level.getEntitiesOfClass(Zombie.class, soundArea)) {
+            if (zombie.isAlive() && !zombie.isNoAi()) {
+                zombie.setTarget(shooter);
+            }
+        }
+    }
+
+    /** Nighttime hordes arrive in small groups around active players. */
+    @SubscribeEvent
+    public static void spawnNightHordes(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 400 != 0) {
+            return;
+        }
+
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            long time = level.getDayTime() % 24000L;
+            if (level.dimension() != Level.OVERWORLD
+                    || level.getDifficulty() == Difficulty.PEACEFUL
+                    || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
+                    || time < 13000L || time >= 23000L) {
+                continue;
+            }
+
+            for (Player player : level.players()) {
+                if (player.isSpectator()) continue;
+                AABB area = player.getBoundingBox().inflate(64.0D);
+                if (level.getEntitiesOfClass(Zombie.class, area).size() >= 35) continue;
+
+                int groupSize = 3 + level.random.nextInt(3);
+                int spawned = 0;
+                for (int i = 0; i < groupSize; i++) {
+                    for (int attempt = 0; attempt < 24; attempt++) {
+                        double angle = level.random.nextDouble() * Math.PI * 2.0D;
+                        int distance = 24 + level.random.nextInt(13);
+                        int x = player.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
+                        int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
+                        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                        BlockPos pos = new BlockPos(x, y, z);
+                        if (!level.hasChunkAt(pos)
+                                || !level.getBlockState(pos).isAir()
+                                || !level.getBlockState(pos.above()).isAir()
+                                || !level.getFluidState(pos).isEmpty()
+                                || !level.getBlockState(pos.below()).isSolid()) {
+                            continue;
+                        }
+
+                        Zombie zombie = EntityType.ZOMBIE.create(level);
+                        if (zombie == null) break;
+                        zombie.moveTo(x + 0.5D, y, z + 0.5D,
+                                level.random.nextFloat() * 360.0F, 0.0F);
+                        if (!level.noCollision(zombie)) {
+                            zombie.discard();
+                            continue;
+                        }
+                        zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(pos),
+                                MobSpawnType.EVENT, null, null);
+                        zombie.setTarget(player);
+                        if (level.addFreshEntity(zombie)) {
+                            spawned++;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     /** Keep zombies from remaining on fire in daylight. */
     @SubscribeEvent
     public static void extinguishZombies(LivingEvent.LivingTickEvent event) {
