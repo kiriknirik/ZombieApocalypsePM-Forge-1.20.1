@@ -423,10 +423,37 @@ public final class ZombieWorldEvents {
         if (random.nextInt(9000) != 0) return false;
 
         level.getChunk(chunk.x, chunk.z);
-        if (hasSurvivorSettlement(level, chunk)) return true;
+        if (!hasSurvivorSettlement(level, chunk)) {
+            buildSurvivorSettlement(level, chunk);
+        }
 
-        buildSurvivorSettlement(level, chunk);
-        return hasSurvivorSettlement(level, chunk);
+        // Older settlements may already have the bell marker but predate the guards.
+        // Count existing guards in this chunk and restore only the missing ones.
+        if (hasSurvivorSettlement(level, chunk)) {
+            int x = chunk.getMinBlockX() + 8;
+            int z = chunk.getMinBlockZ() + 8;
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            int existing = level.getEntitiesOfClass(SettlementGuard.class,
+                    new net.minecraft.world.phys.AABB(
+                            chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
+                            chunk.getMinBlockX() + 16, level.getMaxBuildHeight(), chunk.getMinBlockZ() + 16))
+                    .size();
+            if (existing < 2) {
+                spawnSettlementGuard(level, x - 0.5D, ground + 1, z - 0.5D);
+            }
+            if (existing < 1) {
+                // The first spawn above brings the count to one; add the second guard.
+                spawnSettlementGuard(level, x + 1.5D, ground + 1, z + 0.5D);
+            } else if (existing == 1) {
+                spawnSettlementGuard(level, x + 1.5D, ground + 1, z + 0.5D);
+            }
+        }
+        return hasSurvivorSettlement(level, chunk)
+                && level.getEntitiesOfClass(SettlementGuard.class,
+                    new net.minecraft.world.phys.AABB(
+                            chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
+                            chunk.getMinBlockX() + 16, level.getMaxBuildHeight(), chunk.getMinBlockZ() + 16))
+                    .size() >= 2;
     }
 
     private static boolean hasSurvivorSettlement(ServerLevel level, ChunkPos chunk) {
