@@ -1,4 +1,7 @@
 {
+  "item.zombieapocalypsepm.pistol_silencer": "Пистолетный глушитель",
+  "item.zombieapocalypsepm.automatic_silencer": "Автоматный глушитель",
+  "item.zombieapocalypsepm.rifle_silencer": "Винтовочный глушитель",
   "item.zombieapocalypsepm.pm": "Пистолет ПМ",
   "item.zombieapocalypsepm.pm_ammo": "Патрон ПМ",
   "key.zombieapocalypsepm.reload": "Перезарядить / передёрнуть цевьё",
