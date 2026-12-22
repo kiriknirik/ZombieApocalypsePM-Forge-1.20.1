@@ -22,5 +22,8 @@
   "item.zombieapocalypsepm.m1_carbine": "M1 Carbine",
   "item.zombieapocalypsepm.m1_carbine_ammo": ".30 Carbine Cartridge",
   "item.zombieapocalypsepm.winchester_1894": "Winchester 1894",
-  "item.zombieapocalypsepm.winchester_ammo": ".30-30 Winchester Cartridge"
+  "item.zombieapocalypsepm.winchester_ammo": ".30-30 Winchester Cartridge",
+  "item.zombieapocalypsepm.runner_zombie_spawn_egg": "Runner Zombie Spawn Egg",
+  "item.zombieapocalypsepm.armored_zombie_spawn_egg": "Armored Zombie Spawn Egg",
+  "item.zombieapocalypsepm.heavy_zombie_spawn_egg": "Heavy Zombie Spawn Egg"
 }
