@@ -45,10 +45,11 @@ public final class SurvivorCommands {
                     ChunkPos pos = new ChunkPos(origin.x + dx, origin.z + dz);
                     long seed = worldSeed ^ pos.toLong() * 341873128712L;
                     RandomSource random = RandomSource.create(seed);
-                    if (random.nextInt(40) != 0) continue;
-                    random.nextInt(2); // The generator chooses one or two houses before its first position.
-                    int x = pos.getMinBlockX() + 2 + random.nextInt(8);
-                    int z = pos.getMinBlockZ() + 2 + random.nextInt(8);
+                    if (random.nextInt(120) != 0) continue;
+                    random.nextInt(100); // One city-wide weapon roll.
+                    random.nextInt(4);   // Which of the four houses may contain it.
+                    int x = pos.getMinBlockX() + 1;
+                    int z = pos.getMinBlockZ() + 1;
                     long distance = (long) dx * dx + (long) dz * dz;
                     if (distance < bestDistance) {
                         bestDistance = distance;
