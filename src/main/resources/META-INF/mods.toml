@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="zombieapocalypsepm"
+version="1.0.0"
+displayName="Zombie Apocalypse PM"
+authors="kiriknirik"
+description='''Adds a server-authoritative Makarov PM pistol.'''
+[[dependencies.zombieapocalypsepm]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.zombieapocalypsepm]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
