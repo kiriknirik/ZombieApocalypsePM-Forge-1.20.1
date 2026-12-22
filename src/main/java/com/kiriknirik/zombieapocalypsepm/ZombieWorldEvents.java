@@ -206,13 +206,13 @@ public final class ZombieWorldEvents {
         String baseKey = level.dimension().location() + ":" + pos.toLong();
 
         // The original survivor settlement remains more common than the rare mini-town.
-        if (random.nextInt(40) == 0) {
+        if (random.nextInt(200) == 0) {
             String key = baseKey + ":outpost";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, false));
         }
 
         net.minecraft.util.RandomSource cityRandom = net.minecraft.util.RandomSource.create(seed ^ 0x5DEECE66DL);
-        if (cityRandom.nextInt(200) == 0) {
+        if (cityRandom.nextInt(5000) == 0) {
             String key = baseKey + ":city";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, true));
         }
@@ -233,10 +233,10 @@ public final class ZombieWorldEvents {
             net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                     pending.miniTown() ? seed ^ 0x5DEECE66DL : seed);
             if (pending.miniTown()) {
-                if (random.nextInt(200) != 0) return;
+                if (random.nextInt(5000) != 0) return;
                 buildMiniTown(level, pos, random);
             } else {
-                if (random.nextInt(40) != 0) return;
+                if (random.nextInt(200) != 0) return;
                 int count = 1 + random.nextInt(2);
                 for (int i = 0; i < count; i++) {
                     int x = pos.getMinBlockX() + 2 + random.nextInt(8);
@@ -249,7 +249,7 @@ public final class ZombieWorldEvents {
         }
     }
 
-    /** Eight compact stone-brick houses arranged as a tiny town inside one chunk. */
+    /** Ten detailed stone-brick houses arranged as a rare mini-town inside one chunk. */
     private static void buildMiniTown(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
@@ -259,12 +259,12 @@ public final class ZombieWorldEvents {
                 : weaponRoll < 26
                 ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.DOUBLE_BARREL.get())
                 : ItemStack.EMPTY;
-        int weaponHouse = random.nextInt(8);
+        int weaponHouse = random.nextInt(10);
 
-        // Four small houses per row, two rows; each footprint is 3x3 with a narrow lane.
-        for (int i = 0; i < 8; i++) {
-            int x = baseX + (i % 4) * 4;
-            int z = baseZ + 2 + (i / 4) * 7;
+        // Ten 3x4 houses, five per row, with a little space between the rows.
+        for (int i = 0; i < 10; i++) {
+            int x = baseX + (i % 5) * 3;
+            int z = baseZ + 1 + (i / 5) * 7;
             boolean built = buildStoneTownHouse(level, x, z, random,
                     i == weaponHouse ? weapon : ItemStack.EMPTY);
             if (built && i == weaponHouse) weapon = ItemStack.EMPTY;
@@ -273,9 +273,9 @@ public final class ZombieWorldEvents {
 
     private static boolean buildStoneTownHouse(ServerLevel level, int x, int z,
                                                 net.minecraft.util.RandomSource random, ItemStack weapon) {
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 1, z + 1) - 1;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 1, z + 2) - 1;
         for (int dx = 0; dx < 3; dx++) {
-            for (int dz = 0; dz < 3; dz++) {
+            for (int dz = 0; dz < 4; dz++) {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
                 if (Math.abs(y - ground) > 1 || !level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) {
                     return false;
@@ -283,32 +283,45 @@ public final class ZombieWorldEvents {
             }
         }
 
-        var stone = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
-        var accent = random.nextBoolean()
-                ? net.minecraft.world.level.block.Blocks.CRACKED_STONE_BRICKS.defaultBlockState()
-                : net.minecraft.world.level.block.Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
-        var roof = net.minecraft.world.level.block.Blocks.STONE_BRICK_SLAB.defaultBlockState();
+        var blocks = net.minecraft.world.level.block.Blocks;
+        var stone = blocks.STONE_BRICKS.defaultBlockState();
+        var accent = random.nextBoolean() ? blocks.CRACKED_STONE_BRICKS.defaultBlockState()
+                : blocks.MOSSY_STONE_BRICKS.defaultBlockState();
+        var roof = blocks.STONE_BRICK_SLAB.defaultBlockState();
+        var glass = blocks.GLASS_PANE.defaultBlockState();
+
         for (int dx = 0; dx < 3; dx++) {
-            for (int dz = 0; dz < 3; dz++) {
-                level.setBlock(new BlockPos(x + dx, ground, z + dz),
-                        net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
-                for (int dy = 1; dy <= 3; dy++) {
-                    boolean edge = dx == 0 || dx == 2 || dz == 0 || dz == 2;
+            for (int dz = 0; dz < 4; dz++) {
+                level.setBlock(new BlockPos(x + dx, ground, z + dz), blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                for (int dy = 1; dy <= 4; dy++) {
+                    boolean edge = dx == 0 || dx == 2 || dz == 0 || dz == 3;
                     if (!edge) continue;
-                    // One-block doorway and small window openings.
+                    // Front entrance and a side window.
                     if (dz == 0 && dx == 1 && dy <= 2) continue;
-                    if (dx == 2 && dz == 1 && dy == 2) continue;
-                    boolean corner = (dx == 0 || dx == 2) && (dz == 0 || dz == 2);
+                    if (dx == 2 && dz == 2 && (dy == 2 || dy == 3)) continue;
+                    boolean corner = (dx == 0 || dx == 2) && (dz == 0 || dz == 3);
                     level.setBlock(new BlockPos(x + dx, ground + dy, z + dz),
                             corner && dy == 1 ? accent : stone, 3);
                 }
-                level.setBlock(new BlockPos(x + dx, ground + 4, z + dz), roof, 3);
+                level.setBlock(new BlockPos(x + dx, ground + 5, z + dz), roof, 3);
             }
         }
 
-        BlockPos chestPos = new BlockPos(x + 1, ground + 1, z + 1);
-        if (level.getBlockState(chestPos).is(net.minecraft.world.level.block.Blocks.CHEST)) return false;
-        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
+        // A proper two-block spruce door and glazed window make the houses feel finished.
+        BlockPos door = new BlockPos(x + 1, ground + 1, z);
+        var lowerDoor = blocks.SPRUCE_DOOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH)
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+        var upperDoor = lowerDoor.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+        level.setBlock(door, lowerDoor, 3);
+        level.setBlock(door.above(), upperDoor, 3);
+        level.setBlock(new BlockPos(x + 2, ground + 2, z + 2), glass, 3);
+        level.setBlock(new BlockPos(x + 2, ground + 3, z + 2), glass, 3);
+
+        BlockPos chestPos = new BlockPos(x + 1, ground + 1, z + 2);
+        if (level.getBlockState(chestPos).is(blocks.CHEST)) return false;
+        level.setBlock(chestPos, blocks.CHEST.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             fillSurvivorChest(chest, random, weapon);
