@@ -95,9 +95,13 @@ public final class ZombieWorldEvents {
             return;
         }
 
-        // Heavy zombies are reserved for scripted nighttime hordes.
+        // Heavy and armored variants are guaranteed members of scripted nighttime hordes.
         if (zombie.getPersistentData().getBoolean("ZombieApocalypseHordeHeavy")) {
             applyHeavyZombieVariant(zombie);
+            return;
+        }
+        if (zombie.getPersistentData().getBoolean("ZombieApocalypseHordeArmored")) {
+            applyArmoredZombieVariant(zombie);
             return;
         }
 
@@ -120,7 +124,9 @@ public final class ZombieWorldEvents {
         int roll = zombie.getRandom().nextInt(100);
         if (roll < 15) {
             applyRunnerZombieVariant(zombie);
-        } else if (roll < 27) {
+        } else if (roll < 45) {
+            // 30% of naturally spawned zombies become armored; the remaining
+            // ordinary spawn attempts still produce a zombie as usual.
             applyArmoredZombieVariant(zombie);
         }
     }
@@ -135,10 +141,11 @@ public final class ZombieWorldEvents {
 
     private static void applyArmoredZombieVariant(Zombie zombie) {
         zombie.getPersistentData().putBoolean(ARMORED_ZOMBIE_TAG, true);
-        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 30.0D);
+        // Twice the vanilla zombie's 20 health.
+        setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 40.0D);
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 10.0D);
         setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 3.5D);
-        zombie.setHealth(30.0F);
+        zombie.setHealth(40.0F);
         equipVariantArmor(zombie, Items.IRON_HELMET, Items.IRON_CHESTPLATE,
                 Items.CHAINMAIL_LEGGINGS, Items.IRON_BOOTS);
     }
@@ -301,9 +308,12 @@ public final class ZombieWorldEvents {
                         }
                         zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(pos),
                                 MobSpawnType.EVENT, null, null);
-                        // Exactly one heavy zombie accompanies each successful nighttime horde.
-                        if (i == 0) {
+                        // The first two successfully spawned horde members are guaranteed
+                        // to be one heavy and one armored zombie, regardless of the random roll.
+                        if (spawned == 0) {
                             zombie.getPersistentData().putBoolean("ZombieApocalypseHordeHeavy", true);
+                        } else if (spawned == 1) {
+                            zombie.getPersistentData().putBoolean("ZombieApocalypseHordeArmored", true);
                         }
                         // Hordes spawn around the area but must still detect targets naturally.
                         if (level.addFreshEntity(zombie)) {
