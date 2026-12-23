@@ -1188,7 +1188,7 @@ public final class ZombieWorldEvents {
                                                        net.minecraft.util.RandomSource random) {
         int x = chunk.getMinBlockX() + 2;
         int z = chunk.getMinBlockZ() + 2;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 6, z + 6) - 1;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 6) - 1;
 
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         var black = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
@@ -1196,12 +1196,10 @@ public final class ZombieWorldEvents {
         var olive = net.minecraft.world.level.block.Blocks.GREEN_TERRACOTTA.defaultBlockState();
         var metal = net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState();
         var glass = net.minecraft.world.level.block.Blocks.GRAY_STAINED_GLASS.defaultBlockState();
-        var darkGlass = net.minecraft.world.level.block.Blocks.BLACK_STAINED_GLASS.defaultBlockState();
         var gravel = net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState();
         var dirt = net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState();
-        var planks = net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState();
 
-        // Validate the full footprint first: never leave a partial truck on uneven terrain.
+        // Keep the simple truck inside a level, clear 12x12 patch.
         for (int dx = 0; dx < 12; dx++) {
             for (int dz = 0; dz < 12; dz++) {
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
@@ -1216,122 +1214,86 @@ public final class ZombieWorldEvents {
                 for (int y = surface + 1; y < ground; y++)
                     level.setBlock(new BlockPos(x + dx, y, z + dz),
                             net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
-                level.setBlock(new BlockPos(x + dx, ground, z + dz),
-                        random.nextInt(5) == 0 ? gravel : dirt, 3);
+                level.setBlock(new BlockPos(x + dx, ground, z + dz), random.nextInt(4) == 0 ? gravel : dirt, 3);
             }
         }
 
-        // The truck is lying on its long side: a long, low rectangular silhouette, not a standing box.
-        // The broad side panel is now the upward-facing surface; the chassis remains close to the ground.
-        for (int dz = 2; dz <= 9; dz++) {
-            for (int dx = 3; dx <= 8; dx++) {
-                level.setBlock(new BlockPos(x + dx, ground + 1, z + dz),
-                        (dx == 3 || dx == 8 || dz == 2 || dz == 9) ? black : green, 3);
-            }
-        }
-        // Long side wall and lower chassis edge make the vehicle read as a truck from ground level.
-        for (int dz = 2; dz <= 9; dz++) {
-            level.setBlock(new BlockPos(x + 3, ground + 2, z + dz), green, 3);
-            level.setBlock(new BlockPos(x + 3, ground + 3, z + dz), olive, 3);
-            level.setBlock(new BlockPos(x + 8, ground + 2, z + dz), black, 3);
-        }
-        for (int dz : new int[]{3, 6, 8}) {
-            level.setBlock(new BlockPos(x + 3, ground + 4, z + dz), metal, 3);
-            level.setBlock(new BlockPos(x + 8, ground + 3, z + dz), metal, 3);
-        }
-
-        // Cargo bed: enclosed side rails, floor and a visibly torn rear gate.
-        for (int dz = 3; dz <= 8; dz++) {
-            level.setBlock(new BlockPos(x + 4, ground + 2, z + dz), green, 3);
-            level.setBlock(new BlockPos(x + 5, ground + 2, z + dz), olive, 3);
-            level.setBlock(new BlockPos(x + 6, ground + 2, z + dz), olive, 3);
-            level.setBlock(new BlockPos(x + 7, ground + 2, z + dz), green, 3);
-        }
-        for (int dx = 4; dx <= 7; dx++) {
-            level.setBlock(new BlockPos(x + dx, ground + 2, z + 2), black, 3);
-            if (dx != 5 && dx != 6)
-                level.setBlock(new BlockPos(x + dx, ground + 2, z + 9), green, 3);
-        }
-        level.setBlock(new BlockPos(x + 5, ground + 2, z + 9), air, 3);
-        level.setBlock(new BlockPos(x + 6, ground + 2, z + 9), air, 3);
-        level.setBlock(new BlockPos(x + 4, ground + 3, z + 9), metal, 3);
-        level.setBlock(new BlockPos(x + 7, ground + 3, z + 9), metal, 3);
-
-        // Only the two wheels on the upward-facing side are exposed. Each is a flat circular tyre,
-        // with a single metal hub; no tall black pillars that look like insect legs.
-        for (int[] wheel : new int[][]{{5,3},{5,8}}) {
-            int wx = wheel[0], wz = wheel[1];
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    if (dx * dx + dz * dz <= 2)
-                        level.setBlock(new BlockPos(x + wx + dx, ground + 3, z + wz + dz), black, 3);
+        // A familiar, uncomplicated military cargo truck: long body, square cab and cargo bed.
+        // It is resting on its left side, so the broad left side is against the ground.
+        // The exposed right side is a clear vertical face; wheels are circles in that face.
+        for (int dz = 2; dz <= 10; dz++) {
+            for (int dx = 3; dx <= 5; dx++) {
+                for (int dy = 1; dy <= 3; dy++) {
+                    boolean cab = dz >= 8;
+                    var block = cab ? green : (dy == 3 ? olive : green);
+                    if (dy == 1 || dx == 3) block = black;
+                    level.setBlock(new BlockPos(x + dx, ground + dy, z + dz), block, 3);
                 }
             }
-            level.setBlock(new BlockPos(x + wx, ground + 4, z + wz), metal, 3);
         }
-        // Axle fragments and the two lower wheels partly trapped beneath the overturned body.
-        level.setBlock(new BlockPos(x + 2, ground + 1, z + 4), black, 3);
-        level.setBlock(new BlockPos(x + 2, ground + 1, z + 7), black, 3);
 
-        // Cab is shorter and narrower than the cargo bed, with a clear windshield and side windows.
-        for (int dx = 4; dx <= 7; dx++) {
-            level.setBlock(new BlockPos(x + dx, ground + 1, z + 10), black, 3);
-            level.setBlock(new BlockPos(x + dx, ground + 2, z + 10), green, 3);
-            level.setBlock(new BlockPos(x + dx, ground + 2, z + 11), green, 3);
+        // Flat cargo box behind the cab, with a simple top rim and open rear.
+        for (int dz = 2; dz <= 7; dz++) {
+            level.setBlock(new BlockPos(x + 4, ground + 3, z + dz), olive, 3);
+            level.setBlock(new BlockPos(x + 5, ground + 3, z + dz), green, 3);
         }
-        level.setBlock(new BlockPos(x + 5, ground + 3, z + 10), glass, 3);
-        level.setBlock(new BlockPos(x + 6, ground + 3, z + 10), darkGlass, 3);
-        level.setBlock(new BlockPos(x + 4, ground + 2, z + 11), glass, 3);
-        level.setBlock(new BlockPos(x + 7, ground + 2, z + 11), air, 3);
-        level.setBlock(new BlockPos(x + 4, ground + 1, z + 12), metal, 3);
-        level.setBlock(new BlockPos(x + 7, ground + 1, z + 12), metal, 3);
-        level.setBlock(new BlockPos(x + 5, ground + 1, z + 12), black, 3);
-        level.setBlock(new BlockPos(x + 6, ground + 1, z + 12), black, 3);
+        for (int dz : new int[]{2, 7}) {
+            for (int dx = 4; dx <= 5; dx++)
+                level.setBlock(new BlockPos(x + dx, ground + 4, z + dz), green, 3);
+        }
+        // Cab roof, windshield and front bumper make the front unmistakable.
+        for (int dx = 4; dx <= 5; dx++) {
+            level.setBlock(new BlockPos(x + dx, ground + 4, z + 8), green, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 4, z + 9), green, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 3, z + 10), glass, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 1, z + 11), metal, 3);
+        }
+        level.setBlock(new BlockPos(x + 4, ground + 2, z + 10), green, 3);
+        level.setBlock(new BlockPos(x + 5, ground + 2, z + 10), green, 3);
 
-        // Broken panels, bent frame and debris indicate that the truck rolled onto its side.
-        level.setBlock(new BlockPos(x + 9, ground + 1, z + 5), metal, 3);
-        level.setBlock(new BlockPos(x + 9, ground + 2, z + 6), metal, 3);
-        level.setBlock(new BlockPos(x + 2, ground + 1, z + 5),
-                net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 9, ground + 1, z + 8),
-                net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 2, ground + 1, z + 9),
-                net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState(), 3);
+        // Two proper side-facing tyres. Their circular shape is drawn vertically on the exposed side,
+        // not as flat pads or upright posts, so they read as wheels on a truck lying on its side.
+        for (int wheelZ : new int[]{3, 9}) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dy * dy + dz * dz <= 2)
+                        level.setBlock(new BlockPos(x + 6, ground + 2 + dy, z + wheelZ + dz), black, 3);
+                }
+            }
+            level.setBlock(new BlockPos(x + 7, ground + 2, z + wheelZ), metal, 3);
+        }
 
-        // A trail of cargo has spilled from the open rear: crates, barrels and a loot chest.
-        level.setBlock(new BlockPos(x + 1, ground + 1, z + 4), planks, 3);
-        level.setBlock(new BlockPos(x + 1, ground + 2, z + 4), planks, 3);
-        level.setBlock(new BlockPos(x + 1, ground + 1, z + 5),
+        // A few plain supplies scattered beside the truck; no extra wreckage or decorative clutter.
+        level.setBlock(new BlockPos(x + 8, ground + 1, z + 4),
                 net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 10, ground + 1, z + 7),
+        level.setBlock(new BlockPos(x + 8, ground + 1, z + 5),
                 net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 10, ground + 1, z + 8), planks, 3);
-        level.setBlock(new BlockPos(x + 9, ground + 1, z + 10), planks, 3);
-        BlockPos chestPos = new BlockPos(x + 1, ground + 1, z + 7);
-        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+        level.setBlock(new BlockPos(x + 9, ground + 1, z + 7),
+                net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+        BlockPos chestPos = new BlockPos(x + 9, ground + 1, z + 7);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             int rolls = 6 + random.nextInt(4);
             for (int i = 0; i < rolls; i++) {
                 int slot = random.nextInt(chest.getContainerSize());
-                ItemStack loot;
                 int roll = random.nextInt(100);
-                if (roll < 30) loot = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(), 2 + random.nextInt(5));
-                else if (roll < 55) loot = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(4));
-                else if (roll < 78) loot = new ItemStack(Items.IRON_INGOT, 2 + random.nextInt(5));
-                else loot = new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(5));
+                ItemStack loot = roll < 35
+                        ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(), 2 + random.nextInt(5))
+                        : roll < 60
+                        ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(4))
+                        : roll < 80
+                        ? new ItemStack(Items.IRON_INGOT, 2 + random.nextInt(5))
+                        : new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(5));
                 if (chest.getItem(slot).isEmpty()) chest.setItem(slot, loot);
             }
             chest.setChanged();
         }
+        level.setBlock(new BlockPos(x + 8, ground + 1, z + 8),
+                net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 9, ground + 1, z + 8),
+                net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
 
-        for (int[] debris : new int[][]{{0,5},{1,9},{10,2},{11,7},{8,11},{4,11}}) {
-            level.setBlock(new BlockPos(x + debris[0], ground + 1, z + debris[1]),
-                    random.nextBoolean() ? gravel : dirt, 3);
-        }
-        level.setBlock(new BlockPos(x + 10, ground + 1, z + 2),
-                net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState()
-                        .setValue(net.minecraft.world.level.block.CampfireBlock.LIT, true), 3);
+        // Structure marker used to prevent duplicate generation.
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground, chunk.getMinBlockZ() + 15),
                 net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
     }
