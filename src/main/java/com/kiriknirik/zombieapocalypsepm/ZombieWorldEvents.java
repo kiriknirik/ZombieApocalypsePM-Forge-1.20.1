@@ -627,9 +627,25 @@ public final class ZombieWorldEvents {
         // Loading the target chunk makes terrain and height checks available.
         level.getChunk(pos.x, pos.z);
         if (hasMiniTown(level, pos)) return true;
+        if (hasSurvivorHouse(level, pos) || hasSurvivorSettlement(level, pos)
+                || isInsideMilitaryBaseFootprint(level, pos)) return false;
 
         buildMiniTown(level, pos, random);
         return hasMiniTown(level, pos);
+    }
+
+    /**
+     * Ordinary survivor houses are placed at chunk offset (5, 5), with their
+     * loot chest at offset (8, 8). The chest is a stable marker for that house.
+     */
+    private static boolean hasSurvivorHouse(ServerLevel level, ChunkPos chunk) {
+        int chestX = chunk.getMinBlockX() + 8;
+        int chestZ = chunk.getMinBlockZ() + 8;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(chestX, y, chestZ))
+                    .is(net.minecraft.world.level.block.Blocks.CHEST)) return true;
+        }
+        return false;
     }
 
     private static boolean hasMiniTown(ServerLevel level, ChunkPos chunk) {
@@ -693,7 +709,9 @@ public final class ZombieWorldEvents {
             net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                     pending.miniTown() ? seed ^ 0x5DEECE66DL : seed);
             if (pending.miniTown()) {
-                if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)) return;
+                if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)
+                        || hasSurvivorHouse(level, pos) || hasSurvivorSettlement(level, pos)
+                        || isInsideMilitaryBaseFootprint(level, pos)) return;
                 buildMiniTown(level, pos, random);
             } else {
                 // One small house at most per chunk. Keep its complete 5x5 footprint
@@ -1109,6 +1127,12 @@ public final class ZombieWorldEvents {
 
     /** Six separate houses with yards and connected paths form a small abandoned settlement. */
     private static void buildMiniTown(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
+        // Mini-towns and single survivor houses share a chunk-sized footprint.
+        // Never overwrite a house, settlement, or an existing military compound.
+        if (hasMiniTown(level, chunk) || hasSurvivorHouse(level, chunk)
+                || hasSurvivorSettlement(level, chunk)
+                || isInsideMilitaryBaseFootprint(level, chunk)) return;
+
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
         int weaponRoll = random.nextInt(100);
