@@ -42,5 +42,12 @@
   "item.zombieapocalypsepm.noise_lure": "Шумовая приманка",
   "item.zombieapocalypsepm.dosimeter": "Дозиметр",
   "item.zombieapocalypsepm.chemical_suit": "Химический костюм",
-  "item.zombieapocalypsepm.antirad": "Антирадиационный препарат"
+  "item.zombieapocalypsepm.antirad": "Антирадиационный препарат",
+  "item.zombieapocalypsepm.blue_keycard": "Синяя ключ-карта — технический доступ",
+  "item.zombieapocalypsepm.yellow_keycard": "Жёлтая ключ-карта — служебный доступ",
+  "item.zombieapocalypsepm.red_keycard": "Красная ключ-карта — высший доступ",
+  "block.zombieapocalypsepm.blue_access_door": "Дверь с синим считывателем",
+  "block.zombieapocalypsepm.yellow_access_door": "Дверь с жёлтым считывателем",
+  "block.zombieapocalypsepm.red_access_door": "Дверь с красным считывателем",
+  "message.zombieapocalypsepm.keycard_denied": "Доступ запрещён. Нужна соответствующая ключ-карта.",
 }
