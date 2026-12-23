@@ -3,6 +3,7 @@ package com.kiriknirik.zombieapocalypsepm;
 import com.kiriknirik.zombieapocalypsepm.network.ModNetwork;
 import com.kiriknirik.zombieapocalypsepm.registry.ModCreativeTabs;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
+import com.kiriknirik.zombieapocalypsepm.registry.ModBlocks;
 import com.kiriknirik.zombieapocalypsepm.registry.ModEntities;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -16,6 +17,7 @@ public final class ZombieApocalypsePM {
 
     public ZombieApocalypsePM() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModBlocks.register(bus);
         ModItems.register(bus);
         ModEntities.register(bus);
         ModCreativeTabs.register(bus);
