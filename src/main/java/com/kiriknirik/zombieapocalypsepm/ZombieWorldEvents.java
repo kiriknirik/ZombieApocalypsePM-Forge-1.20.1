@@ -1159,6 +1159,87 @@ public final class ZombieWorldEvents {
         level.addFreshEntity(villager);
     }
 
+    private static final String CAMP_GUARD_TAG = "ZombieApocalypseCampGuard";
+    private static final String CAMP_HOME_X = "ZombieApocalypseCampHomeX";
+    private static final String CAMP_HOME_Y = "ZombieApocalypseCampHomeY";
+    private static final String CAMP_HOME_Z = "ZombieApocalypseCampHomeZ";
+    private static final String CAMP_CENTER_X = "ZombieApocalypseCampCenterX";
+    private static final String CAMP_CENTER_Z = "ZombieApocalypseCampCenterZ";
+    private static final double CAMP_GUARD_RADIUS = 15.0D;
+
+    private static void spawnCampGuard(ServerLevel level, double x, double y, double z,
+                                       double centerX, double centerY, double centerZ) {
+        Villager villager = EntityType.VILLAGER.create(level);
+        if (villager == null) return;
+        villager.getPersistentData().putBoolean(SETTLEMENT_NPC_TAG, true);
+        villager.getPersistentData().putBoolean(CAMP_GUARD_TAG, true);
+        villager.getPersistentData().putDouble(CAMP_HOME_X, x);
+        villager.getPersistentData().putDouble(CAMP_HOME_Y, centerY);
+        villager.getPersistentData().putDouble(CAMP_HOME_Z, z);
+        villager.getPersistentData().putDouble(CAMP_CENTER_X, centerX);
+        villager.getPersistentData().putDouble(CAMP_CENTER_Z, centerZ);
+        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
+        villager.setVillagerXp(1);
+        villager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.MP5.get()));
+        villager.setPersistenceRequired();
+        ensureSettlementVillagerTrade(villager);
+        villager.moveTo(x, y, z, level.random.nextFloat() * 360.0F, 0.0F);
+        level.addFreshEntity(villager);
+    }
+
+    /** Camp guards patrol locally, engage zombies only inside 15 blocks, and return to their post. */
+    @SubscribeEvent
+    public static void patrolSurvivorCampGuards(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Villager guard)
+                || !guard.getPersistentData().getBoolean(CAMP_GUARD_TAG)
+                || guard.level().isClientSide || !(guard.level() instanceof ServerLevel level)
+                || guard.tickCount % 20 != 0) return;
+
+        var data = guard.getPersistentData();
+        double centerX = data.getDouble(CAMP_CENTER_X);
+        double centerZ = data.getDouble(CAMP_CENTER_Z);
+        double dx = guard.getX() - centerX;
+        double dz = guard.getZ() - centerZ;
+        double centerDistanceSqr = dx * dx + dz * dz;
+
+        Zombie target = level.getEntitiesOfClass(Zombie.class,
+                        new AABB(centerX - CAMP_GUARD_RADIUS, guard.getY() - 8.0D,
+                                centerZ - CAMP_GUARD_RADIUS, centerX + CAMP_GUARD_RADIUS,
+                                guard.getY() + 8.0D, centerZ + CAMP_GUARD_RADIUS),
+                        zombie -> zombie.isAlive()
+                                && !zombie.isNoAi()
+                                && Math.pow(zombie.getX() - centerX, 2)
+                                   + Math.pow(zombie.getZ() - centerZ, 2)
+                                   <= CAMP_GUARD_RADIUS * CAMP_GUARD_RADIUS)
+                .stream().min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
+
+        if (centerDistanceSqr > CAMP_GUARD_RADIUS * CAMP_GUARD_RADIUS) {
+            guard.getNavigation().moveTo(data.getDouble(CAMP_HOME_X),
+                    data.getDouble(CAMP_HOME_Y), data.getDouble(CAMP_HOME_Z), 1.1D);
+            return;
+        }
+
+        if (target != null) {
+            // Approach only to a point inside the camp perimeter; never follow a zombie out.
+            double tx = target.getX() - centerX;
+            double tz = target.getZ() - centerZ;
+            double distance = Math.sqrt(tx * tx + tz * tz);
+            double stopDistance = Math.min(10.0D, Math.max(0.0D, distance - 2.0D));
+            double approachX = centerX + (distance > 0.0D ? tx / distance * stopDistance : 0.0D);
+            double approachZ = centerZ + (distance > 0.0D ? tz / distance * stopDistance : 0.0D);
+            guard.getNavigation().moveTo(approachX, target.getY(), approachZ, 1.0D);
+        } else if (guard.distanceToSqr(data.getDouble(CAMP_HOME_X), data.getDouble(CAMP_HOME_Y),
+                data.getDouble(CAMP_HOME_Z)) > 9.0D) {
+            guard.getNavigation().moveTo(data.getDouble(CAMP_HOME_X),
+                    data.getDouble(CAMP_HOME_Y), data.getDouble(CAMP_HOME_Z), 1.0D);
+        } else if (guard.getRandom().nextInt(4) == 0) {
+            double angle = guard.getRandom().nextDouble() * Math.PI * 2.0D;
+            double patrolX = centerX + Math.cos(angle) * (2.0D + guard.getRandom().nextDouble() * 5.0D);
+            double patrolZ = centerZ + Math.sin(angle) * (2.0D + guard.getRandom().nextDouble() * 5.0D);
+            guard.getNavigation().moveTo(patrolX, guard.getY(), patrolZ, 0.75D);
+        }
+    }
+
     private static void ensureSettlementVillagerTrade(Villager villager) {
         if (villager.getVillagerData().getProfession() != VillagerProfession.FLETCHER) {
             villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FLETCHER));
@@ -1226,8 +1307,13 @@ public final class ZombieWorldEvents {
                 || villager.level().isClientSide || !(villager.level() instanceof ServerLevel level)
                 || villager.tickCount % 6 != 0) return;
 
-        Zombie target = level.getEntitiesOfClass(Zombie.class, villager.getBoundingBox().inflate(24.0D),
-                zombie -> zombie.isAlive() && !zombie.isNoAi())
+        Zombie target = level.getEntitiesOfClass(Zombie.class, villager.getBoundingBox().inflate(
+                        villager.getPersistentData().getBoolean(CAMP_GUARD_TAG) ? CAMP_GUARD_RADIUS : 24.0D),
+                zombie -> zombie.isAlive() && !zombie.isNoAi()
+                        && (!villager.getPersistentData().getBoolean(CAMP_GUARD_TAG)
+                            || Math.pow(zombie.getX() - villager.getPersistentData().getDouble(CAMP_CENTER_X), 2)
+                             + Math.pow(zombie.getZ() - villager.getPersistentData().getDouble(CAMP_CENTER_Z), 2)
+                             <= CAMP_GUARD_RADIUS * CAMP_GUARD_RADIUS))
                 .stream().min(Comparator.comparingDouble(villager::distanceToSqr)).orElse(null);
         if (target == null || !villager.hasLineOfSight(target)) return;
 
@@ -1352,34 +1438,46 @@ public final class ZombieWorldEvents {
                 chunk.getMinBlockZ() + 15), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
 
         // Existing survivor villagers already carry MP5s, defend the camp and offer trades.
-        spawnSettlementVillager(level, x + 4.5D, ground + 1, z + 6.5D);
-        spawnSettlementVillager(level, x + 7.5D, ground + 1, z + 5.5D);
+        double campCenterX = x + 6.0D;
+        double campCenterZ = z + 6.0D;
+        spawnCampGuard(level, x + 4.5D, ground + 1, z + 6.5D, campCenterX, ground + 1, campCenterZ);
+        spawnCampGuard(level, x + 7.5D, ground + 1, z + 5.5D, campCenterX, ground + 1, campCenterZ);
         if (level.random.nextBoolean()) {
-            spawnSettlementVillager(level, x + 6.5D, ground + 1, z + 8.5D);
+            spawnCampGuard(level, x + 6.5D, ground + 1, z + 8.5D, campCenterX, ground + 1, campCenterZ);
         }
     }
 
-    /** Builds a 5x5 canvas shelter with a walk-in, two-block-high interior. */
+    /** Recreates the user's reference tent: open front, wooden interior, olive canvas and striped ridge. */
     private static void buildCampTent(ServerLevel level, int x, int ground, int z,
                                       net.minecraft.world.level.block.state.BlockState spruce,
                                       net.minecraft.world.level.block.state.BlockState mainCanvas,
                                       net.minecraft.world.level.block.state.BlockState trimCanvas) {
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+
+        // Wooden sleeping floor and solid wooden rear wall, while the front stays open.
         for (int dx = 1; dx <= 3; dx++) {
             for (int dz = 1; dz <= 3; dz++) {
                 level.setBlock(new BlockPos(x + dx, ground + 1, z + dz), spruce, 3);
-                level.setBlock(new BlockPos(x + dx, ground + 2, z + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             }
+            level.setBlock(new BlockPos(x + dx, ground + 1, z), spruce, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 2, z), spruce, 3);
         }
+
+        // Olive side canvas rises above the wooden lower panels; leave a clear walk-in entrance.
         for (int dz = 1; dz <= 3; dz++) {
-            // Hanging wooden side panels beneath the raised canvas.
-            level.setBlock(new BlockPos(x, ground + 2, z + dz), spruce, 3);
-            level.setBlock(new BlockPos(x + 4, ground + 2, z + dz), spruce, 3);
-            level.setBlock(new BlockPos(x, ground + 3, z + dz), mainCanvas, 3);
-            level.setBlock(new BlockPos(x + 4, ground + 3, z + dz), mainCanvas, 3);
-            // Raise the ridge and sloped canvas by one full block.
-            level.setBlock(new BlockPos(x + 1, ground + 4, z + dz), trimCanvas, 3);
-            level.setBlock(new BlockPos(x + 2, ground + 4, z + dz), mainCanvas, 3);
-            level.setBlock(new BlockPos(x + 3, ground + 4, z + dz), trimCanvas, 3);
+            level.setBlock(new BlockPos(x, ground + 1, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 4, ground + 1, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x, ground + 2, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 4, ground + 2, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 1, ground + 3, z + dz), trimCanvas, 3);
+            level.setBlock(new BlockPos(x + 2, ground + 3, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 3, ground + 3, z + dz), trimCanvas, 3);
+        }
+
+        // Keep the entrance headroom clear and avoid leftover blocks from earlier tent layouts.
+        for (int dx = 1; dx <= 3; dx++) {
+            level.setBlock(new BlockPos(x + dx, ground + 2, z + 4), air, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 3, z + 4), air, 3);
         }
     }
 
