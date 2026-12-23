@@ -213,14 +213,7 @@ public final class MetroWorldEvents {
         fill(level,x+7,surface+1,z+8,x+7,surface+4,z+12,wall);
         fill(level,x+4,surface+1,z+8,x+6,surface+4,z+8,wall);
         fill(level,x+4,surface+1,z+12,x+6,surface+4,z+12,wall);
-        // Single two-block iron door on the outside face, with pressure plates on both sides.
-        level.setBlock(new BlockPos(x+5,surface+1,z+8),Blocks.IRON_DOOR.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.DoorBlock.FACING,Direction.SOUTH),3);
-        level.setBlock(new BlockPos(x+5,surface+2,z+8),Blocks.IRON_DOOR.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.DoorBlock.FACING,Direction.SOUTH)
-                .setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),3);
-        level.setBlock(new BlockPos(x+5,surface+1,z+7),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+5,surface+1,z+9),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
+        // Entrance is left open; no iron door blocks or pressure plates at the surface.
         // Clear a safe, roofed landing inside the vestibule before the stairs begin.
         fill(level,x+4,surface+1,z+9,x+6,surface+4,z+11,air);
         // Continuous sloped roof above the full stair flight: closes the exposed stair opening
@@ -229,8 +222,13 @@ public final class MetroWorldEvents {
             int sy=surface-1-step,sz=z+10+step;
             fill(level,x+3,sy+5,sz,x+7,sy+5,sz,Blocks.DEEPSLATE_BRICKS.defaultBlockState());
         }
-        // Clear a walkable landing at the foot of the stairs.
-        fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+34,air);
+        // Keep the full three-block doorway open from the stairwell into the station hall.
+        fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+35,air);
+        // Add the missing final three-wide step at the foot of the descent for a smoother transition.
+        for(int stairX=x+4;stairX<=x+6;stairX++) {
+            level.setBlock(new BlockPos(stairX,floorY,z+35),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING,Direction.NORTH),3);
+        }
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+5,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+6,floorY+1,z+15),Blocks.LANTERN.defaultBlockState(),3);
