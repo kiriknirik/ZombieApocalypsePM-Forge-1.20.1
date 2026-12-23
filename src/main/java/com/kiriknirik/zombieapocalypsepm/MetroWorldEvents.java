@@ -95,7 +95,7 @@ public final class MetroWorldEvents {
     }
     private static boolean isUpdatedMetro(ServerLevel level, ChunkPos chunk) {
         int markerY = findMetroFloor(level, chunk);
-        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 4, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
+        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 5, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
     }
 
     private static int findMetroFloor(ServerLevel level, ChunkPos chunk) {
@@ -150,7 +150,10 @@ public final class MetroWorldEvents {
         // Room doorways are deliberately left open so every side room can be explored.
         buildRoom(level,x+5,floorY,z+36,x+18,floorY+5,z+44);
         buildRoom(level,x+20,floorY,z+36,x+31,floorY+5,z+44);
-        // Fully clear wide, walkable doorways through the station wall and room fronts.
+        // Seal the gap between the station and side rooms; retain only the two intended entrances.
+        fill(level,x+5,floorY+1,z+35,x+31,floorY+5,z+35,wall);
+        fill(level,x+32,floorY+1,z+35,x+44,floorY+5,z+35,wall);
+        // Fully clear wide, walkable doorways through the station wall, sealed connector, and room fronts.
         fill(level,x+9,floorY+1,z+34,x+12,floorY+4,z+37,air);
         fill(level,x+24,floorY+1,z+34,x+27,floorY+4,z+37,air);
         level.setBlock(new BlockPos(x+10,floorY+1,z+39),Blocks.CHEST.defaultBlockState(),3);
@@ -180,7 +183,8 @@ public final class MetroWorldEvents {
             level.setBlock(new BlockPos(px,floorY+5,z+6),Blocks.REDSTONE_LAMP.defaultBlockState(),3);
             level.setBlock(new BlockPos(px,floorY+4,z+6),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
         }
-        // Open a broad passage from the redstone-lit entrance room into the main station hall.
+        // Seal the one-block gap between the entrance room and the main hall, leaving only a proper doorway.
+        fill(level,x+5,floorY+1,z+11,x+42,floorY+6,z+11,wall);
         fill(level,x+23,floorY+1,z+11,x+28,floorY+4,z+13,air);
 
         // A continuous 25-step stair links the surface pavilion to the platform and works in both directions.
@@ -199,20 +203,27 @@ public final class MetroWorldEvents {
             fill(level,x+3,sy,sz,x+3,sy+4,sz,wall);
             fill(level,x+7,sy,sz,x+7,sy+4,sz,wall);
         }
-        // Keep the stairwell covered and shield the metro from surface water.
+        // Build a fully roofed, enclosed entrance vestibule. Players enter through a door,
+        // then descend the clear stairwell; the roof and side walls stop surface water.
         fill(level,x+3,surface+5,z+8,x+7,surface+5,z+12,Blocks.DEEPSLATE_BRICKS.defaultBlockState());
-        fill(level,x+3,surface+1,z+10,x+3,surface+4,z+12,wall);
-        fill(level,x+7,surface+1,z+10,x+7,surface+4,z+12,wall);
-        fill(level,x+4,surface+1,z+10,x+6,surface+4,z+10,air);
-        // A normally closed iron door seals the stairwell against flowing water.
-        level.setBlock(new BlockPos(x+5,surface+1,z+10),Blocks.IRON_DOOR.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+5,surface+2,z+10),Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),3);
-        level.setBlock(new BlockPos(x+4,surface+1,z+9),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+6,surface+1,z+11),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
+        fill(level,x+3,surface+1,z+8,x+3,surface+4,z+12,wall);
+        fill(level,x+7,surface+1,z+8,x+7,surface+4,z+12,wall);
+        fill(level,x+4,surface+1,z+8,x+6,surface+4,z+8,wall);
+        fill(level,x+4,surface+1,z+12,x+6,surface+4,z+12,wall);
+        // Single two-block iron door on the outside face, with pressure plates on both sides.
+        level.setBlock(new BlockPos(x+5,surface+1,z+8),Blocks.IRON_DOOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.FACING,Direction.SOUTH),3);
+        level.setBlock(new BlockPos(x+5,surface+2,z+8),Blocks.IRON_DOOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.FACING,Direction.SOUTH)
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),3);
+        level.setBlock(new BlockPos(x+5,surface+1,z+7),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+5,surface+1,z+9),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
+        // Clear a safe, roofed landing inside the vestibule before the stairs begin.
+        fill(level,x+4,surface+1,z+9,x+6,surface+4,z+11,air);
         // Clear a walkable landing at the foot of the stairs.
         fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+34,air);
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+4,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+5,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+6,floorY+1,z+15),Blocks.LANTERN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+40,floorY+1,z+15),Blocks.COBWEB.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+18,floorY+1,z+31),Blocks.COBWEB.defaultBlockState(),3);
