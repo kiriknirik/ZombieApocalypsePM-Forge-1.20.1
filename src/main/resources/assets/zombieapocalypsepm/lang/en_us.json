@@ -36,5 +36,8 @@
   "item.zombieapocalypsepm.sks": "SKS Semi-Automatic Rifle",
   "item.zombieapocalypsepm.sks_ammo": "SKS 7.62×39mm Ammunition",
   "item.zombieapocalypsepm.signal_flare": "Signal Flare",
-  "item.zombieapocalypsepm.noise_lure": "Noise Lure"
+  "item.zombieapocalypsepm.noise_lure": "Noise Lure",
+  "item.zombieapocalypsepm.dosimeter": "Dosimeter",
+  "item.zombieapocalypsepm.chemical_suit": "Chemical protective suit",
+  "item.zombieapocalypsepm.antirad": "Anti-radiation medicine"
 }

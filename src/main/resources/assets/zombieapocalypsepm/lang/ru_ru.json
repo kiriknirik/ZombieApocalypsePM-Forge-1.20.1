@@ -39,5 +39,8 @@
   "item.zombieapocalypsepm.sks": "Самозарядный карабин СКС",
   "item.zombieapocalypsepm.sks_ammo": "Патроны 7,62×39 мм для СКС",
   "item.zombieapocalypsepm.signal_flare": "Сигнальная ракета",
-  "item.zombieapocalypsepm.noise_lure": "Шумовая приманка"
+  "item.zombieapocalypsepm.noise_lure": "Шумовая приманка",
+  "item.zombieapocalypsepm.dosimeter": "Дозиметр",
+  "item.zombieapocalypsepm.chemical_suit": "Химический костюм",
+  "item.zombieapocalypsepm.antirad": "Антирадиационный препарат"
 }

@@ -41,5 +41,8 @@ public final class ModItems {
  public static final RegistryObject<Item> NOISE_LURE=ITEMS.register("noise_lure",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.NOISE_LURE));
  public static final RegistryObject<Item> BANDAGE=ITEMS.register("bandage",()->new MedicalSupplyItem(new Item.Properties().stacksTo(16),MedicalSupplyItem.Type.BANDAGE));
  public static final RegistryObject<Item> MEDKIT=ITEMS.register("medkit",()->new MedicalSupplyItem(new Item.Properties().stacksTo(8),MedicalSupplyItem.Type.MEDKIT));
+ public static final RegistryObject<Item> DOSIMETER=ITEMS.register("dosimeter",()->new MetroGearItems.Dosimeter(new Item.Properties()));
+ public static final RegistryObject<Item> CHEMICAL_SUIT=ITEMS.register("chemical_suit",()->new MetroGearItems.ChemicalSuit(new Item.Properties()));
+ public static final RegistryObject<Item> ANTIRAD=ITEMS.register("antirad",()->new MetroGearItems.Antirad(new Item.Properties()));
  public static void register(IEventBus bus){ITEMS.register(bus);}
 }
