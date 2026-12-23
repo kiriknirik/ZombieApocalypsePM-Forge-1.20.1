@@ -17,7 +17,8 @@ public final class WeaponDamage {
     /** Applies player-attributed damage while restoring half the target's vanilla armor reduction. */
     public static void hurtWithHalfArmorPenetration(LivingEntity target, Player shooter, float damage) {
         float armor = target.getArmorValue();
-        float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+        var toughnessAttribute = target.getAttribute(Attributes.ARMOR_TOUGHNESS);
+        float toughness = toughnessAttribute == null ? 0.0F : (float) toughnessAttribute.getValue();
         float effectiveArmor = Math.max(armor / 5.0F,
                 armor - damage / (2.0F + toughness / 4.0F));
         effectiveArmor = Math.min(20.0F, effectiveArmor);
