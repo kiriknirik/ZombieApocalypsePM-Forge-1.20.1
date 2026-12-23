@@ -178,9 +178,11 @@ public final class PMClientEvents {
         }
         float back = gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? 0.13F
                 : gun.getKind() == AdditionalGunItem.Kind.MP5 ? 0.075F
+                : gun.getKind() == AdditionalGunItem.Kind.SKS ? 0.095F
                 : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? 0.085F : 0.055F;
         float kick = gun.getKind() == AdditionalGunItem.Kind.MOSBERG ? 9.0F
                 : gun.getKind() == AdditionalGunItem.Kind.MP5 ? 5.5F
+                : gun.getKind() == AdditionalGunItem.Kind.SKS ? 6.8F
                 : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? 6.0F : 4.0F;
         pose.translate(0.0F, -0.025F * recoil, back * recoil);
         pose.mulPose(Axis.XP.rotationDegrees(-kick * recoil));
@@ -201,6 +203,7 @@ public final class PMClientEvents {
                 case P90 -> new float[]{0.30F, 0.22F};
                 case VSS -> new float[]{0.72F, 0.38F};
                 case M1_CARBINE -> new float[]{0.78F, 0.48F};
+                case SKS -> new float[]{0.92F, 0.56F};
                 case WINCHESTER -> new float[]{1.12F, 0.62F};
             };
         }
