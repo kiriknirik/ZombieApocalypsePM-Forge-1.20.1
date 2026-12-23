@@ -1262,29 +1262,36 @@ public final class ZombieWorldEvents {
             }
         }
 
-        // Compact cab at the front, with a windshield, side windows and roof.
+        // Squared military cab: broad two-block windshield, proper side windows,
+        // solid lower body and a continuous flat roof.
         for (int dx = 4; dx <= 7; dx++) {
             for (int dz = 7; dz <= 10; dz++) {
                 for (int dy = 2; dy <= 4; dy++) {
-                    boolean windshield = dz == 10 && dy == 3;
-                    boolean sideWindow = (dx == 4 || dx == 7) && dz == 8 && dy == 3;
-                    if (!windshield && !sideWindow) {
+                    boolean windshield = dz == 10 && dy >= 3 && dx >= 5 && dx <= 6;
+                    boolean leftWindow = dx == 4 && dz >= 8 && dz <= 9 && dy == 3;
+                    boolean rightWindow = dx == 7 && dz >= 8 && dz <= 9 && dy == 3;
+                    if (!windshield && !leftWindow && !rightWindow) {
                         level.setBlock(new BlockPos(x + dx, deck + dy, z + dz), green, 3);
                     }
                 }
             }
         }
-        // Full, closed cab roof: cover the entire cab footprint, not just its center.
+        // Full, closed, flat roof over the whole cab.
         for (int dx = 4; dx <= 7; dx++) {
             for (int dz = 7; dz <= 10; dz++) {
                 level.setBlock(new BlockPos(x + dx, deck + 5, z + dz), olive, 3);
             }
         }
+        // Wide front windshield and paired side windows.
         for (int dx = 5; dx <= 6; dx++) {
             level.setBlock(new BlockPos(x + dx, deck + 3, z + 10), glass, 3);
+            level.setBlock(new BlockPos(x + dx, deck + 4, z + 10), glass, 3);
         }
-        level.setBlock(new BlockPos(x + 4, deck + 3, z + 8), glass, 3);
-        level.setBlock(new BlockPos(x + 7, deck + 3, z + 8), glass, 3);
+        for (int dz = 8; dz <= 9; dz++) {
+            level.setBlock(new BlockPos(x + 4, deck + 3, z + dz), glass, 3);
+            level.setBlock(new BlockPos(x + 7, deck + 3, z + dz), glass, 3);
+        }
+        // Front bumper, grille and headlights.
         for (int dx = 4; dx <= 7; dx++) {
             level.setBlock(new BlockPos(x + dx, deck + 2, z + 11), metal, 3);
         }
