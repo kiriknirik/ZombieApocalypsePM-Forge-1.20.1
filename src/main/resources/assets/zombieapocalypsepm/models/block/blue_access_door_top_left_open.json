@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_top_left_open",
+  "textures": {
+    "bottom": "zombieapocalypsepm:block/blue_access_door_bottom",
+    "top": "zombieapocalypsepm:block/blue_access_door_top",
+    "particle": "zombieapocalypsepm:block/blue_access_door_top"
+  }
+}
