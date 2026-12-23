@@ -48,6 +48,8 @@ public final class ZombieWorldEvents {
     private static final Set<String> QUEUED_OUTPOSTS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentLinkedQueue<PendingMilitaryBase> MILITARY_BASE_QUEUE = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<PendingSurvivorSettlement> SETTLEMENT_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<PendingSurvivorCamp> SURVIVOR_CAMP_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_SURVIVOR_CAMPS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_SETTLEMENTS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentLinkedQueue<PendingGasStation> GAS_STATION_QUEUE = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<PendingCheckpoint> CHECKPOINT_QUEUE = new ConcurrentLinkedQueue<>();
@@ -59,6 +61,7 @@ public final class ZombieWorldEvents {
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
+    private record PendingSurvivorCamp(ServerLevel level, ChunkPos pos) {}
     private record PendingGasStation(ServerLevel level, ChunkPos pos) {}
     private record PendingCheckpoint(ServerLevel level, ChunkPos pos) {}
     private record PendingMilitaryWreck(ServerLevel level, ChunkPos pos) {}
@@ -643,6 +646,13 @@ public final class ZombieWorldEvents {
             if (QUEUED_MILITARY_WRECKS.add(key)) MILITARY_WRECK_QUEUE.add(new PendingMilitaryWreck(level, pos));
         }
 
+        // Small survivor camps are more common than the large three-house settlement.
+        net.minecraft.util.RandomSource campRandom = net.minecraft.util.RandomSource.create(seed ^ 0xA54FF53A5F1D36F1L);
+        if (campRandom.nextInt(1400) == 0) {
+            String key = baseKey + ":survivor_camp";
+            if (QUEUED_SURVIVOR_CAMPS.add(key)) SURVIVOR_CAMP_QUEUE.add(new PendingSurvivorCamp(level, pos));
+        }
+
         net.minecraft.util.RandomSource settlementRandom = net.minecraft.util.RandomSource.create(seed ^ 0x3C6EF372FE94F82AL);
         if (settlementRandom.nextInt(9000) == 0) {
             String key = baseKey + ":settlement";
@@ -876,6 +886,20 @@ public final class ZombieWorldEvents {
     @SubscribeEvent
     public static void processOutpostQueue(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        PendingSurvivorCamp camp = SURVIVOR_CAMP_QUEUE.poll();
+        if (camp != null) {
+            String campKey = camp.level().dimension().location() + ":" + camp.pos().toLong() + ":survivor_camp";
+            try {
+                if (camp.level().hasChunkAt(new BlockPos(camp.pos().getMinBlockX(), 64, camp.pos().getMinBlockZ()))
+                        && !hasAnyStructureInChunk(camp.level(), camp.pos())) {
+                    buildSurvivorCamp(camp.level(), camp.pos());
+                }
+            } finally {
+                QUEUED_SURVIVOR_CAMPS.remove(campKey);
+            }
+            return;
+        }
+
         PendingSurvivorSettlement settlement = SETTLEMENT_QUEUE.poll();
         if (settlement != null) {
             String settlementKey = settlement.level().dimension().location() + ":" + settlement.pos().toLong() + ":settlement";
@@ -1158,10 +1182,91 @@ public final class ZombieWorldEvents {
         return false;
     }
 
+    private static boolean hasSurvivorCamp(ServerLevel level, ChunkPos chunk) {
+        int markerX = chunk.getMinBlockX() + 15;
+        int markerZ = chunk.getMinBlockZ() + 15;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(markerX, y, markerZ))
+                    .is(net.minecraft.world.level.block.Blocks.LANTERN)) return true;
+        }
+        return false;
+    }
+
     private static boolean hasAnyStructureInChunk(ServerLevel level, ChunkPos chunk) {
         return hasCheckpoint(level, chunk) || hasMilitaryWreck(level, chunk) || hasGasStation(level, chunk)
                 || hasSurvivorHouse(level, chunk) || hasMiniTown(level, chunk)
-                || hasSurvivorSettlement(level, chunk) || isInsideMilitaryBaseFootprint(level, chunk);
+                || hasSurvivorSettlement(level, chunk) || hasSurvivorCamp(level, chunk)
+                || isInsideMilitaryBaseFootprint(level, chunk);
+    }
+
+    /** Compact improvised camp with tents, a fire, supply crates and the existing armed trader NPCs. */
+    private static void buildSurvivorCamp(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX() + 2;
+        int z = chunk.getMinBlockZ() + 2;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 5) - 1;
+
+        // Avoid placing a camp on water or sharply uneven terrain.
+        for (int dx = 0; dx < 12; dx++) {
+            for (int dz = 0; dz < 12; dz++) {
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                if (Math.abs(surface - ground) > 2
+                        || !level.getFluidState(new BlockPos(x + dx, surface, z + dz)).isEmpty()) return;
+            }
+        }
+
+        var blocks = net.minecraft.world.level.block.Blocks;
+        var air = blocks.AIR.defaultBlockState();
+        var dirt = blocks.DIRT.defaultBlockState();
+        var spruce = blocks.SPRUCE_PLANKS.defaultBlockState();
+        var fence = blocks.SPRUCE_FENCE.defaultBlockState();
+        var wool = blocks.GREEN_WOOL.defaultBlockState();
+        var whiteWool = blocks.WHITE_WOOL.defaultBlockState();
+        var log = blocks.SPRUCE_LOG.defaultBlockState();
+
+        for (int dx = 0; dx < 12; dx++) {
+            for (int dz = 0; dz < 12; dz++) {
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                for (int y = ground + 1; y <= ground + 5; y++) {
+                    level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
+                }
+                if (surface < ground) {
+                    for (int y = surface + 1; y <= ground; y++) level.setBlock(new BlockPos(x + dx, y, z + dz), dirt, 3);
+                }
+            }
+        }
+
+        // Scrappy perimeter with a deliberate entrance.
+        for (int i = 1; i < 11; i++) {
+            if (i != 5 && i != 6) {
+                level.setBlock(new BlockPos(x + i, ground + 1, z + 1), fence, 3);
+                level.setBlock(new BlockPos(x + i, ground + 1, z + 10), fence, 3);
+                level.setBlock(new BlockPos(x + 1, ground + 1, z + i), fence, 3);
+                level.setBlock(new BlockPos(x + 10, ground + 1, z + i), fence, 3);
+            }
+        }
+        // Two low canvas tents, built as recognizable A-frame shelters.
+        for (int i = 0; i < 4; i++) {
+            level.setBlock(new BlockPos(x + 2 + i, ground + 1, z + 3), spruce, 3);
+            level.setBlock(new BlockPos(x + 2 + i, ground + 2, z + 3), i % 2 == 0 ? wool : whiteWool, 3);
+            level.setBlock(new BlockPos(x + 2 + i, ground + 1, z + 5), spruce, 3);
+            level.setBlock(new BlockPos(x + 2 + i, ground + 2, z + 5), i % 2 == 0 ? whiteWool : wool, 3);
+            level.setBlock(new BlockPos(x + 6 + i, ground + 1, z + 7), spruce, 3);
+            level.setBlock(new BlockPos(x + 6 + i, ground + 2, z + 7), i % 2 == 0 ? wool : whiteWool, 3);
+        }
+        level.setBlock(new BlockPos(x + 5, ground + 1, z + 5), blocks.CAMPFIRE.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 3, ground + 1, z + 8), blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 4, ground + 1, z + 8), blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 8, ground + 1, z + 3), log, 3);
+        level.setBlock(new BlockPos(x + 8, ground + 2, z + 3), blocks.LANTERN.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground + 1,
+                chunk.getMinBlockZ() + 15), blocks.LANTERN.defaultBlockState(), 3);
+
+        // Existing survivor villagers already carry MP5s, defend the camp and offer trades.
+        spawnSettlementVillager(level, x + 4.5D, ground + 1, z + 6.5D);
+        spawnSettlementVillager(level, x + 7.5D, ground + 1, z + 5.5D);
+        if (level.random.nextBoolean()) {
+            spawnSettlementVillager(level, x + 6.5D, ground + 1, z + 8.5D);
+        }
     }
 
     /**
