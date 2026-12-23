@@ -39,5 +39,12 @@
   "item.zombieapocalypsepm.noise_lure": "Noise Lure",
   "item.zombieapocalypsepm.dosimeter": "Dosimeter",
   "item.zombieapocalypsepm.chemical_suit": "Chemical protective suit",
-  "item.zombieapocalypsepm.antirad": "Anti-radiation medicine"
+  "item.zombieapocalypsepm.antirad": "Anti-radiation medicine",
+  "item.zombieapocalypsepm.blue_keycard": "Blue Keycard — Maintenance Access",
+  "item.zombieapocalypsepm.yellow_keycard": "Yellow Keycard — Staff Access",
+  "item.zombieapocalypsepm.red_keycard": "Red Keycard — High Security Access",
+  "block.zombieapocalypsepm.blue_access_door": "Blue Access Door",
+  "block.zombieapocalypsepm.yellow_access_door": "Yellow Access Door",
+  "block.zombieapocalypsepm.red_access_door": "Red Access Door",
+  "message.zombieapocalypsepm.keycard_denied": "Access denied. The matching keycard is required.",
 }
