@@ -1186,81 +1186,119 @@ public final class ZombieWorldEvents {
      */
     private static void buildOverturnedMilitaryTruck(ServerLevel level, ChunkPos chunk,
                                                        net.minecraft.util.RandomSource random) {
-        int x = chunk.getMinBlockX() + 3;
-        int z = chunk.getMinBlockZ() + 3;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 4, z + 4) - 1;
+        int x = chunk.getMinBlockX() + 2;
+        int z = chunk.getMinBlockZ() + 2;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 6, z + 6) - 1;
+
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-        var dark = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
+        var black = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
         var green = net.minecraft.world.level.block.Blocks.GREEN_CONCRETE.defaultBlockState();
         var olive = net.minecraft.world.level.block.Blocks.GREEN_TERRACOTTA.defaultBlockState();
         var metal = net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState();
         var glass = net.minecraft.world.level.block.Blocks.GRAY_STAINED_GLASS.defaultBlockState();
+        var darkGlass = net.minecraft.world.level.block.Blocks.BLACK_STAINED_GLASS.defaultBlockState();
+        var gravel = net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState();
         var dirt = net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState();
+        var planks = net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState();
 
-        // Flatten only the compact crash footprint and leave the surrounding terrain intact.
-        for (int dx = 0; dx < 10; dx++) {
-            for (int dz = 0; dz < 10; dz++) {
+        // Check the entire footprint before changing any blocks, so rough terrain never leaves a half-built wreck.
+        for (int dx = 0; dx < 12; dx++) {
+            for (int dz = 0; dz < 12; dz++) {
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
                 if (Math.abs(surface - ground) > 2) return;
-                for (int y = ground + 1; y <= Math.max(surface, ground) + 5; y++)
+            }
+        }
+        for (int dx = 0; dx < 12; dx++) {
+            for (int dz = 0; dz < 12; dz++) {
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++)
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
-                if (surface < ground) {
-                    for (int y = surface + 1; y < ground; y++)
-                        level.setBlock(new BlockPos(x + dx, y, z + dz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
-                }
+                for (int y = surface + 1; y < ground; y++)
+                    level.setBlock(new BlockPos(x + dx, y, z + dz),
+                            net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x + dx, ground, z + dz),
+                        (random.nextInt(5) == 0 ? gravel : dirt), 3);
             }
         }
 
-        // Impact gouge and scattered gravel around the vehicle.
-        for (int dx = 1; dx <= 8; dx++) {
-            for (int dz = 1; dz <= 8; dz++) {
-                if (random.nextInt(4) == 0)
-                    level.setBlock(new BlockPos(x + dx, ground, z + dz),
-                            random.nextBoolean() ? dirt : net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(), 3);
+        // Main overturned chassis: a solid underside, visible side panels and a deep cargo compartment.
+        for (int dz = 2; dz <= 9; dz++) {
+            for (int dx = 3; dx <= 8; dx++) {
+                level.setBlock(new BlockPos(x + dx, ground + 2, z + dz),
+                        (dx == 3 || dx == 8 || dz == 2 || dz == 9) ? black : green, 3);
+                if (dx >= 4 && dx <= 7 && dz >= 3 && dz <= 8)
+                    level.setBlock(new BlockPos(x + dx, ground + 3, z + dz), olive, 3);
             }
         }
-
-        // The cargo bed and chassis are upside down: the wheels point into the sky.
-        for (int dz = 1; dz <= 8; dz++) {
-            for (int dx = 2; dx <= 6; dx++) {
-                level.setBlock(new BlockPos(x + dx, ground + 3, z + dz),
-                        (dx == 2 || dx == 6 || dz == 1 || dz == 8) ? dark : green, 3);
-                if (dz >= 3 && dz <= 7 && dx >= 3 && dx <= 5)
-                    level.setBlock(new BlockPos(x + dx, ground + 4, z + dz), olive, 3);
+        // Tall, continuous cargo-bed walls. Missing panels and exposed framing make the damage readable.
+        for (int dz = 3; dz <= 8; dz++) {
+            for (int h = 3; h <= 4; h++) {
+                if (!(dz == 5 && h == 4)) level.setBlock(new BlockPos(x + 3, ground + h, z + dz), green, 3);
+                if (!(dz == 7 && h == 3)) level.setBlock(new BlockPos(x + 8, ground + h, z + dz), green, 3);
             }
+            level.setBlock(new BlockPos(x + 3, ground + 5, z + dz), black, 3);
+            level.setBlock(new BlockPos(x + 8, ground + 5, z + dz), black, 3);
         }
-        // Four clearly visible raised wheels on the upper side of the overturned truck.
-        for (int[] wheel : new int[][]{{2,2},{6,2},{2,7},{6,7}}) {
-            level.setBlock(new BlockPos(x + wheel[0], ground + 4, z + wheel[1]), dark, 3);
-            level.setBlock(new BlockPos(x + wheel[0], ground + 5, z + wheel[1]), dark, 3);
-            level.setBlock(new BlockPos(x + wheel[0], ground + 6, z + wheel[1]), dark, 3);
-            level.setBlock(new BlockPos(x + wheel[0], ground + 5, z + wheel[1] + 0), metal, 3);
+        for (int dx = 4; dx <= 7; dx++) {
+            level.setBlock(new BlockPos(x + dx, ground + 4, z + 2), green, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 4, z + 9), green, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 5, z + 2), black, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 5, z + 9), black, 3);
+        }
+        // Reinforced ribs and torn metal edges on the cargo body.
+        for (int dz : new int[]{3, 6, 8}) {
+            level.setBlock(new BlockPos(x + 2, ground + 3, z + dz), metal, 3);
+            level.setBlock(new BlockPos(x + 9, ground + 3, z + dz), metal, 3);
         }
 
-        // Cab is crushed and offset, with broken windows and a bent bumper.
-        for (int dz = 0; dz <= 2; dz++) {
-            for (int dx = 2; dx <= 6; dx++) {
-                level.setBlock(new BlockPos(x + dx, ground + 2, z + dz), green, 3);
-            }
+        // The upside-down cab is a separate, recognizable enclosed section with a windshield and side windows.
+        for (int dx = 4; dx <= 7; dx++) {
+            level.setBlock(new BlockPos(x + dx, ground + 2, z + 10), black, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 3, z + 10), green, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 4, z + 10), green, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 3, z + 11), green, 3);
+            level.setBlock(new BlockPos(x + dx, ground + 4, z + 11), green, 3);
         }
-        level.setBlock(new BlockPos(x + 3, ground + 1, z), metal, 3);
-        level.setBlock(new BlockPos(x + 5, ground + 1, z), metal, 3);
-        level.setBlock(new BlockPos(x + 3, ground + 3, z + 1), glass, 3);
-        level.setBlock(new BlockPos(x + 5, ground + 3, z + 1), air, 3);
-        level.setBlock(new BlockPos(x + 4, ground + 2, z + 2), dark, 3);
-        level.setBlock(new BlockPos(x + 1, ground + 2, z + 4), metal, 3);
-        level.setBlock(new BlockPos(x + 7, ground + 2, z + 6), metal, 3);
+        level.setBlock(new BlockPos(x + 5, ground + 4, z + 10), glass, 3);
+        level.setBlock(new BlockPos(x + 6, ground + 4, z + 10), darkGlass, 3);
+        level.setBlock(new BlockPos(x + 4, ground + 3, z + 11), glass, 3);
+        level.setBlock(new BlockPos(x + 7, ground + 3, z + 11), air, 3);
+        level.setBlock(new BlockPos(x + 4, ground + 2, z + 12), metal, 3);
+        level.setBlock(new BlockPos(x + 7, ground + 2, z + 12), metal, 3);
+        level.setBlock(new BlockPos(x + 5, ground + 2, z + 12), black, 3);
+        level.setBlock(new BlockPos(x + 6, ground + 2, z + 12), black, 3);
 
-        // Broken cargo crates and a recoverable military supply chest.
-        level.setBlock(new BlockPos(x + 8, ground + 1, z + 5),
+        // Four large exposed wheels rise above the overturned body; iron hubs distinguish them from the chassis.
+        for (int[] wheel : new int[][]{{3,3},{8,3},{3,8},{8,8}}) {
+            for (int h = 5; h <= 7; h++)
+                level.setBlock(new BlockPos(x + wheel[0], ground + h, z + wheel[1]), black, 3);
+            level.setBlock(new BlockPos(x + wheel[0], ground + 6, z + wheel[1]), metal, 3);
+            level.setBlock(new BlockPos(x + wheel[0] - 1, ground + 6, z + wheel[1]), black, 3);
+            level.setBlock(new BlockPos(x + wheel[0] + 1, ground + 6, z + wheel[1]), black, 3);
+        }
+
+        // Torn cargo door, bent supports and scattered wreckage.
+        level.setBlock(new BlockPos(x + 9, ground + 2, z + 5), metal, 3);
+        level.setBlock(new BlockPos(x + 9, ground + 3, z + 6), metal, 3);
+        level.setBlock(new BlockPos(x + 2, ground + 1, z + 4), net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 10, ground + 1, z + 8), net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 2, ground + 1, z + 9), net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState(), 3);
+
+        // Supplies visibly spilled out around the wreck instead of being hidden only in a single container.
+        level.setBlock(new BlockPos(x + 1, ground + 1, z + 3), planks, 3);
+        level.setBlock(new BlockPos(x + 1, ground + 2, z + 3), planks, 3);
+        level.setBlock(new BlockPos(x + 10, ground + 1, z + 4),
                 net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 8, ground + 1, z + 6),
-                net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 10, ground + 1, z + 5),
+                net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 9, ground + 1, z + 10), planks, 3);
+        level.setBlock(new BlockPos(x + 10, ground + 1, z + 10),
+                net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
         BlockPos chestPos = new BlockPos(x + 1, ground + 1, z + 7);
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.EAST), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-            int rolls = 5 + random.nextInt(4);
+            int rolls = 6 + random.nextInt(4);
             for (int i = 0; i < rolls; i++) {
                 int slot = random.nextInt(chest.getContainerSize());
                 ItemStack loot;
@@ -1274,12 +1312,12 @@ public final class ZombieWorldEvents {
             chest.setChanged();
         }
 
-        // Debris, torn fencing and a dark smoke plume sell the crash site.
-        level.setBlock(new BlockPos(x + 1, ground + 1, z + 3),
-                net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 8, ground + 1, z + 2),
-                net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 7, ground + 1, z + 8),
+        // Impact debris and a small smoke source finish the crash scene.
+        for (int[] debris : new int[][]{{0,5},{1,9},{10,2},{11,7},{8,11},{4,11}}) {
+            level.setBlock(new BlockPos(x + debris[0], ground + 1, z + debris[1]),
+                    random.nextBoolean() ? gravel : dirt, 3);
+        }
+        level.setBlock(new BlockPos(x + 10, ground + 1, z + 2),
                 net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState()
                         .setValue(net.minecraft.world.level.block.CampfireBlock.LIT, true), 3);
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground, chunk.getMinBlockZ() + 15),
