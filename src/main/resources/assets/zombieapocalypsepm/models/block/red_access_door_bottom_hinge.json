@@ -2,6 +2,7 @@
   "parent": "minecraft:block/iron_door_bottom_hinge",
   "textures": {
     "bottom": "zombieapocalypsepm:block/red_access_door",
+    "top": "zombieapocalypsepm:block/red_access_door",
     "particle": "zombieapocalypsepm:block/red_access_door"
   }
 }

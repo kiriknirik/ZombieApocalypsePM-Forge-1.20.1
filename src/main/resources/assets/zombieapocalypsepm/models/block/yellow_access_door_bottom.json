@@ -2,6 +2,7 @@
   "parent": "minecraft:block/iron_door_bottom",
   "textures": {
     "bottom": "zombieapocalypsepm:block/yellow_access_door",
+    "top": "zombieapocalypsepm:block/yellow_access_door",
     "particle": "zombieapocalypsepm:block/yellow_access_door"
   }
 }
