@@ -750,14 +750,16 @@ public final class ZombieWorldEvents {
                     }
 
                     level.getChunk(destination.x, destination.z);
-                    int x = destination.getMinBlockX() + 8;
-                    int z = destination.getMinBlockZ() + 8;
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+                    // Land on the clear front section of the truck's cargo bed,
+                    // not at the chunk center (which can be outside the vehicle).
+                    int x = destination.getMinBlockX() + 6;
+                    int z = destination.getMinBlockZ() + 5;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
                     final boolean createdWreck = created;
                     context.getSource().sendSuccess(() -> Component.literal(createdWreck
-                            ? "Телепортация к месту крушения военного грузовика!"
-                            : "Телепортация к найденному военному грузовику!"), false);
+                            ? "Телепортация на военный грузовик с припасами!"
+                            : "Телепортация на найденный военный грузовик с припасами!"), false);
                     return 1;
                 }));
     }
