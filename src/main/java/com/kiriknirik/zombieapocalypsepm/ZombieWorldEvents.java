@@ -660,6 +660,77 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /** Finds a generated survivor camp nearby, or builds one on suitable terrain and teleports there. */
+    @SubscribeEvent
+    public static void registerSurvivorCampCommand(RegisterCommandsEvent event) {
+        var command = Commands.literal("survivorcamp")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    if (level.dimension() != Level.OVERWORLD) {
+                        context.getSource().sendFailure(Component.literal("Команда работает только в обычном мире."));
+                        return 0;
+                    }
+
+                    ChunkPos origin = player.chunkPosition();
+                    ChunkPos destination = null;
+                    // First look for a camp that has already generated in loaded chunks.
+                    for (int radius = 0; radius <= 32 && destination == null; radius++) {
+                        for (int dx = -radius; dx <= radius && destination == null; dx++) {
+                            for (int dz = -radius; dz <= radius; dz++) {
+                                if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                                ChunkPos candidate = new ChunkPos(origin.x + dx, origin.z + dz);
+                                BlockPos probe = new BlockPos(candidate.getMinBlockX(), 64, candidate.getMinBlockZ());
+                                if (level.hasChunkAt(probe) && hasSurvivorCamp(level, candidate)) {
+                                    destination = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    boolean created = false;
+                    // If no camp exists nearby, create one in a free chunk a short distance away.
+                    if (destination == null) {
+                        int[][] offsets = {{4,0},{-4,0},{0,4},{0,-4},{4,4},{-4,4},{4,-4},{-4,-4},
+                                {6,1},{-6,1},{1,6},{1,-6},{7,0},{-7,0},{0,7},{0,-7},
+                                {8,3},{-8,3},{3,8},{3,-8}};
+                        for (int[] offset : offsets) {
+                            ChunkPos candidate = new ChunkPos(origin.x + offset[0], origin.z + offset[1]);
+                            level.getChunk(candidate.x, candidate.z);
+                            if (hasAnyStructureInChunk(level, candidate)) continue;
+                            buildSurvivorCamp(level, candidate);
+                            if (hasSurvivorCamp(level, candidate)) {
+                                destination = candidate;
+                                created = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (destination == null) {
+                        context.getSource().sendFailure(Component.literal(
+                                "Не удалось найти подходящее место для лагеря выживших поблизости."));
+                        return 0;
+                    }
+
+                    int x = destination.getMinBlockX() + 8;
+                    int z = destination.getMinBlockZ() + 8;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+                    player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
+                    final boolean createdCamp = created;
+                    context.getSource().sendSuccess(() -> Component.literal(createdCamp
+                            ? "Телепортация к новому лагерю выживших!"
+                            : "Телепортация к найденному лагерю выживших!"), false);
+                    return 1;
+                });
+        event.getDispatcher().register(command);
+        event.getDispatcher().register(Commands.literal("survivor_camp")
+                .requires(source -> source.hasPermission(2))
+                .executes(command.getCommand()));
+    }
+
     /** Teleports to a nearby existing checkpoint or creates a new one on safe terrain. */
     @SubscribeEvent
     public static void registerCheckpointCommand(RegisterCommandsEvent event) {
