@@ -37,6 +37,9 @@ import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID)
@@ -626,6 +629,70 @@ public final class ZombieWorldEvents {
             String key = baseKey + ":settlement";
             if (QUEUED_SETTLEMENTS.add(key)) SETTLEMENT_QUEUE.add(new PendingSurvivorSettlement(level, pos));
         }
+    }
+
+    /** Teleports the player to a safe gas station; creates one nearby if none exists in the search area. */
+    @SubscribeEvent
+    public static void registerGasStationCommand(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("gasstation")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    if (level.dimension() != Level.OVERWORLD) {
+                        context.getSource().sendFailure(Component.literal("Команда работает только в обычном мире."));
+                        return 0;
+                    }
+
+                    ChunkPos origin = player.chunkPosition();
+                    ChunkPos destination = null;
+                    // Search only already-loaded chunks first, avoiding a costly forced chunk scan.
+                    for (int radius = 0; radius <= 32 && destination == null; radius++) {
+                        for (int dx = -radius; dx <= radius && destination == null; dx++) {
+                            for (int dz = -radius; dz <= radius; dz++) {
+                                if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                                ChunkPos candidate = new ChunkPos(origin.x + dx, origin.z + dz);
+                                BlockPos probe = new BlockPos(candidate.getMinBlockX(), 64, candidate.getMinBlockZ());
+                                if (level.hasChunkAt(probe) && hasGasStation(level, candidate)) {
+                                    destination = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    boolean created = false;
+                    if (destination == null) {
+                        // Place a fresh station a few chunks away, respecting every existing structure footprint.
+                        int[][] offsets = {{3,0},{-3,0},{0,3},{0,-3},{3,3},{-3,3},{3,-3},{-3,-3},
+                                {5,0},{-5,0},{0,5},{0,-5},{6,2},{-6,2},{6,-2},{-6,-2}};
+                        for (int[] offset : offsets) {
+                            ChunkPos candidate = new ChunkPos(origin.x + offset[0], origin.z + offset[1]);
+                            level.getChunk(candidate.x, candidate.z);
+                            if (hasGasStation(level, candidate) || hasSurvivorHouse(level, candidate)
+                                    || hasMiniTown(level, candidate) || hasSurvivorSettlement(level, candidate)
+                                    || isInsideMilitaryBaseFootprint(level, candidate)) continue;
+                            buildAbandonedGasStation(level, candidate);
+                            destination = candidate;
+                            created = true;
+                            break;
+                        }
+                    }
+
+                    if (destination == null) {
+                        context.getSource().sendFailure(Component.literal("Не удалось найти безопасное место для заправки."));
+                        return 0;
+                    }
+
+                    level.getChunk(destination.x, destination.z);
+                    int x = destination.getMinBlockX() + 7;
+                    int z = destination.getMinBlockZ() + 5;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+                    player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
+                    context.getSource().sendSuccess(() -> Component.literal(
+                            created ? "Телепортация к новой заброшенной заправке!" : "Телепортация к найденной заправке!"), false);
+                    return 1;
+                }));
     }
 
     /** Ensures that a seed-selected mini-town really exists before a locate command uses it. */
