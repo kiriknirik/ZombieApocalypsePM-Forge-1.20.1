@@ -219,6 +219,12 @@ public final class ZombieWorldEvents {
     private static final String NOISE_Y = "ZombieApocalypseNoiseY";
     private static final String NOISE_Z = "ZombieApocalypseNoiseZ";
     private static final String NOISE_UNTIL = "ZombieApocalypseNoiseUntil";
+    private static final String HEAVY_LAST_KNOWN_X = "ZombieApocalypseHeavyLastKnownX";
+    private static final String HEAVY_LAST_KNOWN_Y = "ZombieApocalypseHeavyLastKnownY";
+    private static final String HEAVY_LAST_KNOWN_Z = "ZombieApocalypseHeavyLastKnownZ";
+    private static final String HEAVY_AGGRO_UNTIL = "ZombieApocalypseHeavyAggroUntil";
+    private static final String HEAVY_PROCESSED_NOISE_UNTIL = "ZombieApocalypseHeavyProcessedNoiseUntil";
+    private static final long HEAVY_MEMORY_TICKS = 200L; // 10 seconds at 20 ticks per second.
 
     /**
      * A noise stores its actual source position. Zombies investigate that position
@@ -385,34 +391,38 @@ public final class ZombieWorldEvents {
                     heavyZombieBreakBarricade(zombie, serverLevel);
                 }
                 var data = zombie.getPersistentData();
-                long noiseUntil = data.getLong(NOISE_UNTIL);
-                if (noiseUntil > serverLevel.getGameTime()) {
-                    // Sight takes priority over sound: a clearly visible nearby player is a real target.
-                    Player visible = serverLevel.players().stream()
-                            .filter(player -> !player.isSpectator() && player.isAlive())
-                            .filter(player -> player.distanceToSqr(zombie) <= 32.0D * 32.0D)
-                            .filter(player -> zombie.getSensing().hasLineOfSight(player))
-                            .min(Comparator.comparingDouble(player -> player.distanceToSqr(zombie)))
-                            .orElse(null);
-                    if (visible != null) {
-                        zombie.setTarget(visible);
+                if (data.getBoolean(HEAVY_ZOMBIE_TAG)) {
+                    updateHeavyZombieAwareness(zombie, serverLevel);
+                } else {
+                    long noiseUntil = data.getLong(NOISE_UNTIL);
+                    if (noiseUntil > serverLevel.getGameTime()) {
+                        // Sight takes priority over sound for ordinary zombies.
+                        Player visible = serverLevel.players().stream()
+                                .filter(player -> !player.isSpectator() && player.isAlive())
+                                .filter(player -> player.distanceToSqr(zombie) <= 32.0D * 32.0D)
+                                .filter(player -> zombie.getSensing().hasLineOfSight(player))
+                                .min(Comparator.comparingDouble(player -> player.distanceToSqr(zombie)))
+                                .orElse(null);
+                        if (visible != null) {
+                            zombie.setTarget(visible);
+                            data.remove(NOISE_X);
+                            data.remove(NOISE_Y);
+                            data.remove(NOISE_Z);
+                            data.remove(NOISE_UNTIL);
+                        } else {
+                            // Keep investigating the remembered sound location, not the player's live position.
+                            zombie.setTarget(null);
+                            if (zombie.tickCount % 20 == 0 && zombie.getNavigation().isDone()) {
+                                zombie.getNavigation().moveTo(data.getDouble(NOISE_X),
+                                        data.getDouble(NOISE_Y), data.getDouble(NOISE_Z), 1.12D);
+                            }
+                        }
+                    } else if (noiseUntil != 0L) {
                         data.remove(NOISE_X);
                         data.remove(NOISE_Y);
                         data.remove(NOISE_Z);
                         data.remove(NOISE_UNTIL);
-                    } else {
-                        // Keep investigating the remembered sound location, not the player's live position.
-                        zombie.setTarget(null);
-                        if (zombie.tickCount % 20 == 0 && zombie.getNavigation().isDone()) {
-                            zombie.getNavigation().moveTo(data.getDouble(NOISE_X),
-                                    data.getDouble(NOISE_Y), data.getDouble(NOISE_Z), 1.12D);
-                        }
                     }
-                } else if (noiseUntil != 0L) {
-                    data.remove(NOISE_X);
-                    data.remove(NOISE_Y);
-                    data.remove(NOISE_Z);
-                    data.remove(NOISE_UNTIL);
                 }
             }
         }
@@ -420,17 +430,95 @@ public final class ZombieWorldEvents {
 
 
     /**
+     * Heavy zombies remember the last player they saw or heard for ten seconds.
+     * They keep moving toward that position even after the player gets behind a wall.
+     */
+    private static void updateHeavyZombieAwareness(Zombie zombie, ServerLevel level) {
+        var data = zombie.getPersistentData();
+        long now = level.getGameTime();
+
+        Player visible = level.players().stream()
+                .filter(player -> !player.isSpectator() && player.isAlive())
+                .filter(player -> player.distanceToSqr(zombie) <= 32.0D * 32.0D)
+                .filter(player -> zombie.getSensing().hasLineOfSight(player))
+                .min(Comparator.comparingDouble(player -> player.distanceToSqr(zombie)))
+                .orElse(null);
+
+        if (visible != null) {
+            zombie.setTarget(visible);
+            data.putDouble(HEAVY_LAST_KNOWN_X, visible.getX());
+            data.putDouble(HEAVY_LAST_KNOWN_Y, visible.getY());
+            data.putDouble(HEAVY_LAST_KNOWN_Z, visible.getZ());
+            data.putLong(HEAVY_AGGRO_UNTIL, now + HEAVY_MEMORY_TICKS);
+
+            // Direct sight takes priority over an older sound marker.
+            data.remove(NOISE_X);
+            data.remove(NOISE_Y);
+            data.remove(NOISE_Z);
+            data.remove(NOISE_UNTIL);
+            data.remove(HEAVY_PROCESSED_NOISE_UNTIL);
+            return;
+        }
+
+        // A fresh running/gunshot noise refreshes the ten-second memory.
+        long noiseUntil = data.getLong(NOISE_UNTIL);
+        if (noiseUntil > now && noiseUntil != data.getLong(HEAVY_PROCESSED_NOISE_UNTIL)) {
+            data.putDouble(HEAVY_LAST_KNOWN_X, data.getDouble(NOISE_X));
+            data.putDouble(HEAVY_LAST_KNOWN_Y, data.getDouble(NOISE_Y));
+            data.putDouble(HEAVY_LAST_KNOWN_Z, data.getDouble(NOISE_Z));
+            data.putLong(HEAVY_AGGRO_UNTIL, now + HEAVY_MEMORY_TICKS);
+            data.putLong(HEAVY_PROCESSED_NOISE_UNTIL, noiseUntil);
+        }
+
+        long aggroUntil = data.getLong(HEAVY_AGGRO_UNTIL);
+        if (aggroUntil > now) {
+            // Continue toward the last known position without requiring line of sight.
+            zombie.setTarget(null);
+            if (zombie.tickCount % 10 == 0 && zombie.getNavigation().isDone()) {
+                zombie.getNavigation().moveTo(data.getDouble(HEAVY_LAST_KNOWN_X),
+                        data.getDouble(HEAVY_LAST_KNOWN_Y),
+                        data.getDouble(HEAVY_LAST_KNOWN_Z), 1.0D);
+            }
+        } else if (aggroUntil != 0L) {
+            // The trail has gone cold: stop pursuing and clear the remembered position.
+            zombie.setTarget(null);
+            zombie.getNavigation().stop();
+            data.remove(HEAVY_LAST_KNOWN_X);
+            data.remove(HEAVY_LAST_KNOWN_Y);
+            data.remove(HEAVY_LAST_KNOWN_Z);
+            data.remove(HEAVY_AGGRO_UNTIL);
+            data.remove(HEAVY_PROCESSED_NOISE_UNTIL);
+            data.remove(NOISE_X);
+            data.remove(NOISE_Y);
+            data.remove(NOISE_Z);
+            data.remove(NOISE_UNTIL);
+        }
+    }
+
+    /**
      * Heavy zombies smash nearby wooden barricade pieces when they are close to
-     * their current target. This is deliberately limited to common wooden
-     * barricade blocks, rather than allowing them to destroy arbitrary terrain.
+     * their current target or the last position they remember.
      */
     private static void heavyZombieBreakBarricade(Zombie zombie, ServerLevel level) {
         if (zombie.tickCount % 20 != 0) return;
-        var target = zombie.getTarget();
-        if (target == null || !target.isAlive() || zombie.distanceToSqr(target) > 25.0D) return;
 
-        double dx = target.getX() - zombie.getX();
-        double dz = target.getZ() - zombie.getZ();
+        var data = zombie.getPersistentData();
+        var target = zombie.getTarget();
+        double targetX;
+        double targetZ;
+        if (target != null && target.isAlive()) {
+            targetX = target.getX();
+            targetZ = target.getZ();
+        } else if (data.getLong(HEAVY_AGGRO_UNTIL) > level.getGameTime()) {
+            targetX = data.getDouble(HEAVY_LAST_KNOWN_X);
+            targetZ = data.getDouble(HEAVY_LAST_KNOWN_Z);
+        } else {
+            return;
+        }
+
+        double dx = targetX - zombie.getX();
+        double dz = targetZ - zombie.getZ();
+        if (dx * dx + dz * dz > 25.0D) return;
         double length = Math.sqrt(dx * dx + dz * dz);
         if (length < 0.001D) return;
         dx /= length;
@@ -445,6 +533,7 @@ public final class ZombieWorldEvents {
             // Heavy zombies can smash common player-built barricades and
             // fragile obstacles, but never chew through solid natural terrain.
             boolean barricade = state.is(net.minecraft.tags.BlockTags.PLANKS)
+                    || state.is(net.minecraft.tags.BlockTags.LOGS)
                     || state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)
                     || state.is(net.minecraft.tags.BlockTags.FENCE_GATES)
                     || state.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS)
