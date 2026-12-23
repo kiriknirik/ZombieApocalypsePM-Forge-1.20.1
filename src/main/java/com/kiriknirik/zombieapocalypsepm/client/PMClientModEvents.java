@@ -1,15 +1,34 @@
 package com.kiriknirik.zombieapocalypsepm.client;
+
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
+import com.kiriknirik.zombieapocalypsepm.registry.ModEntities;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
-@Mod.EventBusSubscriber(modid=ZombieApocalypsePM.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
+
+@Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID,
+        bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class PMClientModEvents {
- public static final KeyMapping RELOAD=new KeyMapping("key.zombieapocalypsepm.reload",GLFW.GLFW_KEY_R,"key.categories.zombieapocalypsepm");
- public static final KeyMapping SWITCH_MODE=new KeyMapping("key.zombieapocalypsepm.switch_mode",GLFW.GLFW_KEY_I,"key.categories.zombieapocalypsepm");
- private PMClientModEvents(){}
- @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent e){e.register(RELOAD);e.register(SWITCH_MODE);}
+    public static final KeyMapping RELOAD = new KeyMapping(
+            "key.zombieapocalypsepm.reload", GLFW.GLFW_KEY_R, "key.categories.zombieapocalypsepm");
+    public static final KeyMapping SWITCH_MODE = new KeyMapping(
+            "key.zombieapocalypsepm.switch_mode", GLFW.GLFW_KEY_I, "key.categories.zombieapocalypsepm");
+
+    private PMClientModEvents() {}
+
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(RELOAD);
+        event.register(SWITCH_MODE);
+    }
+
+    @SubscribeEvent
+    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.THROWN_UTILITY.get(), ThrownItemRenderer::new);
+    }
 }

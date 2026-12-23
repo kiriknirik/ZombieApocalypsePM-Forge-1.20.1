@@ -34,5 +34,7 @@
   "message.zombieapocalypsepm.medkit_used": "First aid kit used: bleeding stopped and health restored.",
   "itemGroup.zombieapocalypsepm.main": "Zombie Apocalypse PM Items",
   "item.zombieapocalypsepm.sks": "SKS Semi-Automatic Rifle",
-  "item.zombieapocalypsepm.sks_ammo": "SKS 7.62×39mm Ammunition"
+  "item.zombieapocalypsepm.sks_ammo": "SKS 7.62×39mm Ammunition",
+  "item.zombieapocalypsepm.signal_flare": "Signal Flare",
+  "item.zombieapocalypsepm.noise_lure": "Noise Lure"
 }

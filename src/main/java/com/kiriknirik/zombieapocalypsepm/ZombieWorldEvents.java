@@ -263,6 +263,12 @@ public final class ZombieWorldEvents {
         reportNoise(level, shooter.getX(), shooter.getY(), shooter.getZ(), radius, 400);
     }
 
+    /** Deployed distractions refresh a fixed sound position for nearby zombies. */
+    public static void reportDistractionNoise(ServerLevel level, double x, double y, double z,
+                                               double radius, int durationTicks) {
+        reportNoise(level, x, y, z, radius, durationTicks);
+    }
+
     /** Sprinting creates a much quieter, short-range noise at the player's position. */
     private static void reportRunning(ServerLevel level, Player player) {
         reportNoise(level, player.getX(), player.getY(), player.getZ(), 13.0D, 35);

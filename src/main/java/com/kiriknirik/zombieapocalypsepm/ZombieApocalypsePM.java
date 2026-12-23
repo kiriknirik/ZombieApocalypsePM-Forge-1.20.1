@@ -3,6 +3,7 @@ package com.kiriknirik.zombieapocalypsepm;
 import com.kiriknirik.zombieapocalypsepm.network.ModNetwork;
 import com.kiriknirik.zombieapocalypsepm.registry.ModCreativeTabs;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
+import com.kiriknirik.zombieapocalypsepm.registry.ModEntities;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -16,6 +17,7 @@ public final class ZombieApocalypsePM {
     public ZombieApocalypsePM() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.register(bus);
+        ModEntities.register(bus);
         ModCreativeTabs.register(bus);
         ModNetwork.register();
         bus.addListener(this::addCreative);
@@ -30,6 +32,8 @@ public final class ZombieApocalypsePM {
             event.accept(ModItems.PISTOL_SILENCER);
             event.accept(ModItems.AUTOMATIC_SILENCER);
             event.accept(ModItems.RIFLE_SILENCER);
+            event.accept(ModItems.SIGNAL_FLARE);
+            event.accept(ModItems.NOISE_LURE);
             event.accept(ModItems.PM);
             event.accept(ModItems.PM_AMMO);
             event.accept(ModItems.DOUBLE_BARREL);

@@ -37,6 +37,8 @@ public final class ModItems {
  public static final RegistryObject<Item> MOSBERG_500=ITEMS.register("mosberg_500",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.MOSBERG));
  public static final RegistryObject<Item> GLOCK_17=ITEMS.register("glock_17",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.GLOCK));
  public static final RegistryObject<Item> GLOCK_AMMO=ITEMS.register("glock_ammo",()->new Item(new Item.Properties()));
+ public static final RegistryObject<Item> SIGNAL_FLARE=ITEMS.register("signal_flare",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.SIGNAL_FLARE));
+ public static final RegistryObject<Item> NOISE_LURE=ITEMS.register("noise_lure",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.NOISE_LURE));
  public static final RegistryObject<Item> BANDAGE=ITEMS.register("bandage",()->new MedicalSupplyItem(new Item.Properties().stacksTo(16),MedicalSupplyItem.Type.BANDAGE));
  public static final RegistryObject<Item> MEDKIT=ITEMS.register("medkit",()->new MedicalSupplyItem(new Item.Properties().stacksTo(8),MedicalSupplyItem.Type.MEDKIT));
  public static void register(IEventBus bus){ITEMS.register(bus);}
