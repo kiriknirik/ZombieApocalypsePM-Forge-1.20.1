@@ -637,7 +637,8 @@ public final class ZombieWorldEvents {
         // Loading the target chunk makes terrain and height checks available.
         level.getChunk(pos.x, pos.z);
         if (hasMiniTown(level, pos)) return true;
-        if (hasSurvivorHouse(level, pos) || hasSurvivorSettlement(level, pos)
+        if (hasSurvivorHouse(level, pos) || hasGasStation(level, pos)
+                || hasSurvivorSettlement(level, pos)
                 || isInsideMilitaryBaseFootprint(level, pos)) return false;
 
         buildMiniTown(level, pos, random);
@@ -649,8 +650,8 @@ public final class ZombieWorldEvents {
      * loot chest at offset (8, 8). The chest is a stable marker for that house.
      */
     private static boolean hasGasStation(ServerLevel level, ChunkPos chunk) {
-        int markerX = chunk.getMinBlockX() + 5;
-        int markerZ = chunk.getMinBlockZ() + 5;
+        int markerX = chunk.getMinBlockX() + 2;
+        int markerZ = chunk.getMinBlockZ() + 10;
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
             if (level.getBlockState(new BlockPos(markerX, y, markerZ))
                     .is(net.minecraft.world.level.block.Blocks.BARREL)) return true;
@@ -750,7 +751,8 @@ public final class ZombieWorldEvents {
                     pending.miniTown() ? seed ^ 0x5DEECE66DL : seed);
             if (pending.miniTown()) {
                 if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)
-                        || hasSurvivorHouse(level, pos) || hasSurvivorSettlement(level, pos)
+                        || hasSurvivorHouse(level, pos) || hasGasStation(level, pos)
+                        || hasSurvivorSettlement(level, pos)
                         || isInsideMilitaryBaseFootprint(level, pos)) return;
                 buildMiniTown(level, pos, random);
             } else {
@@ -758,7 +760,7 @@ public final class ZombieWorldEvents {
                 // inside that chunk so neighboring chunk generation can never stack
                 // or overlap houses. Also leave towns, settlements and military bases intact.
                 if (random.nextInt(200) != 0 || hasMiniTown(level, pos)
-                        || hasSurvivorSettlement(level, pos)
+                        || hasGasStation(level, pos) || hasSurvivorSettlement(level, pos)
                         || isInsideMilitaryBaseFootprint(level, pos)) return;
 
                 int x = pos.getMinBlockX() + 5;
@@ -1231,7 +1233,7 @@ public final class ZombieWorldEvents {
         level.setBlock(new BlockPos(baseX + 1, ground + 1, baseZ + 10),
                 net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(new BlockPos(baseX + 5, ground + 1, baseZ + 11),
-                net.minecraft.world.level.block.Blocks.SHELF.defaultBlockState(), 3);
+                net.minecraft.world.level.block.Blocks.BOOKSHELF.defaultBlockState(), 3);
         level.setBlock(new BlockPos(baseX + 5, ground + 1, baseZ + 9),
                 net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
 
@@ -1278,7 +1280,7 @@ public final class ZombieWorldEvents {
         // Mini-towns and single survivor houses share a chunk-sized footprint.
         // Never overwrite a house, settlement, or an existing military compound.
         if (hasMiniTown(level, chunk) || hasSurvivorHouse(level, chunk)
-                || hasSurvivorSettlement(level, chunk)
+                || hasGasStation(level, chunk) || hasSurvivorSettlement(level, chunk)
                 || isInsideMilitaryBaseFootprint(level, chunk)) return;
 
         int baseX = chunk.getMinBlockX();
