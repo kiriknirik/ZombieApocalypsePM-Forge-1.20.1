@@ -50,12 +50,15 @@ public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingSurvivorSettlement> SETTLEMENT_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_SETTLEMENTS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentLinkedQueue<PendingGasStation> GAS_STATION_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<PendingCheckpoint> CHECKPOINT_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_CHECKPOINTS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_GAS_STATIONS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
     private record PendingGasStation(ServerLevel level, ChunkPos pos) {}
+    private record PendingCheckpoint(ServerLevel level, ChunkPos pos) {}
     private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
     private static final String RUNNER_ZOMBIE_TAG = "ZombieApocalypseRunner";
     private static final String ARMORED_ZOMBIE_TAG = "ZombieApocalypseArmored";
@@ -624,11 +627,67 @@ public final class ZombieWorldEvents {
             if (QUEUED_MILITARY_BASES.add(key)) MILITARY_BASE_QUEUE.add(new PendingMilitaryBase(level, pos));
         }
 
+        net.minecraft.util.RandomSource checkpointRandom = net.minecraft.util.RandomSource.create(seed ^ 0x510E527FADE682D1L);
+        if (checkpointRandom.nextInt(500) == 0) {
+            String key = baseKey + ":checkpoint";
+            if (QUEUED_CHECKPOINTS.add(key)) CHECKPOINT_QUEUE.add(new PendingCheckpoint(level, pos));
+        }
+
         net.minecraft.util.RandomSource settlementRandom = net.minecraft.util.RandomSource.create(seed ^ 0x3C6EF372FE94F82AL);
         if (settlementRandom.nextInt(9000) == 0) {
             String key = baseKey + ":settlement";
             if (QUEUED_SETTLEMENTS.add(key)) SETTLEMENT_QUEUE.add(new PendingSurvivorSettlement(level, pos));
         }
+    }
+
+    /** Teleports to a nearby existing checkpoint or creates a new one on safe terrain. */
+    @SubscribeEvent
+    public static void registerCheckpointCommand(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("checkpoint")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    if (level.dimension() != Level.OVERWORLD) {
+                        context.getSource().sendFailure(Component.literal("Команда работает только в обычном мире."));
+                        return 0;
+                    }
+                    ChunkPos origin = player.chunkPosition();
+                    ChunkPos destination = null;
+                    for (int radius = 0; radius <= 32 && destination == null; radius++) {
+                        for (int dx = -radius; dx <= radius && destination == null; dx++) for (int dz = -radius; dz <= radius; dz++) {
+                            if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                            ChunkPos candidate = new ChunkPos(origin.x + dx, origin.z + dz);
+                            BlockPos probe = new BlockPos(candidate.getMinBlockX(), 64, candidate.getMinBlockZ());
+                            if (level.hasChunkAt(probe) && hasCheckpoint(level, candidate)) { destination = candidate; break; }
+                        }
+                    }
+                    boolean created = false;
+                    if (destination == null) {
+                        int[][] offsets = {{4,0},{-4,0},{0,4},{0,-4},{4,4},{-4,4},{4,-4},{-4,-4},{6,1},{-6,1},{1,6},{1,-6}};
+                        for (int[] offset : offsets) {
+                            ChunkPos candidate = new ChunkPos(origin.x + offset[0], origin.z + offset[1]);
+                            level.getChunk(candidate.x, candidate.z);
+                            if (hasAnyStructureInChunk(level, candidate)) continue;
+                            buildMilitaryCheckpoint(level, candidate, level.random);
+                            destination = candidate;
+                            created = true;
+                            break;
+                        }
+                    }
+                    if (destination == null) {
+                        context.getSource().sendFailure(Component.literal("Не удалось найти свободное место для блокпоста."));
+                        return 0;
+                    }
+                    level.getChunk(destination.x, destination.z);
+                    int x = destination.getMinBlockX() + 8, z = destination.getMinBlockZ() + 8;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+                    player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
+                    final boolean createdCheckpoint = created;
+                    context.getSource().sendSuccess(() -> Component.literal(createdCheckpoint
+                            ? "Телепортация к новому военному блокпосту!" : "Телепортация к найденному военному блокпосту!"), false);
+                    return 1;
+                }));
     }
 
     /** Teleports the player to a safe gas station; creates one nearby if none exists in the search area. */
@@ -790,6 +849,24 @@ public final class ZombieWorldEvents {
                 }
             } finally {
                 QUEUED_GAS_STATIONS.remove(gasKey);
+            }
+            return;
+        }
+
+        PendingCheckpoint checkpoint = CHECKPOINT_QUEUE.poll();
+        if (checkpoint != null) {
+            String checkpointKey = checkpoint.level().dimension().location() + ":" + checkpoint.pos().toLong() + ":checkpoint";
+            try {
+                ServerLevel checkpointLevel = checkpoint.level();
+                ChunkPos checkpointPos = checkpoint.pos();
+                if (checkpointLevel.hasChunkAt(new BlockPos(checkpointPos.getMinBlockX(), 64, checkpointPos.getMinBlockZ()))
+                        && !hasCheckpoint(checkpointLevel, checkpointPos)
+                        && !hasAnyStructureInChunk(checkpointLevel, checkpointPos)) {
+                    buildMilitaryCheckpoint(checkpointLevel, checkpointPos,
+                            net.minecraft.util.RandomSource.create(checkpointLevel.getSeed() ^ checkpointPos.toLong() * 341873128712L ^ 0x510E527FADE682D1L));
+                }
+            } finally {
+                QUEUED_CHECKPOINTS.remove(checkpointKey);
             }
             return;
         }
@@ -988,6 +1065,89 @@ public final class ZombieWorldEvents {
             }
         }
         level.addFreshEntity(bullet);
+    }
+
+    private static boolean hasCheckpoint(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX() + 14;
+        int z = chunk.getMinBlockZ() + 14;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(x, y, z)).is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasAnyStructureInChunk(ServerLevel level, ChunkPos chunk) {
+        return hasCheckpoint(level, chunk) || hasGasStation(level, chunk)
+                || hasSurvivorHouse(level, chunk) || hasMiniTown(level, chunk)
+                || hasSurvivorSettlement(level, chunk) || isInsideMilitaryBaseFootprint(level, chunk);
+    }
+
+    /** Small roadside checkpoint with a gate, guard booth, sandbags and a watch platform. */
+    private static void buildMilitaryCheckpoint(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
+        int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
+        var gray = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
+        var light = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+        var dark = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
+        var green = net.minecraft.world.level.block.Blocks.GREEN_CONCRETE.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        // Compact 16x16 site: road lane, barriers and defensive positions.
+        for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++) {
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+            for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++) level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
+            for (int y = ground - 1; y > surface; y--) level.setBlock(new BlockPos(x + dx, y, z + dz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + dx, ground, z + dz), (dx >= 6 && dx <= 9) ? net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState() : net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState(), 3);
+        }
+        // Concrete road barriers leave a narrow controlled vehicle passage.
+        for (int dz = 2; dz <= 13; dz++) for (int h = 1; h <= 2; h++) {
+            if (dz >= 7 && dz <= 9) continue;
+            level.setBlock(new BlockPos(x + 5, ground + h, z + dz), gray, 3);
+            level.setBlock(new BlockPos(x + 10, ground + h, z + dz), gray, 3);
+        }
+        // Guard booth, with windows and a flat military-green roof.
+        for (int dx = 0; dx < 5; dx++) for (int dz = 0; dz < 5; dz++) {
+            boolean edge = dx == 0 || dx == 4 || dz == 0 || dz == 4;
+            level.setBlock(new BlockPos(x + 1 + dx, ground, z + 1 + dz), light, 3);
+            if (edge) for (int h = 1; h <= 3; h++) {
+                if ((dx == 2 && dz == 0 && h <= 2) || ((dx == 0 || dx == 4) && dz == 2 && h == 2)) continue;
+                level.setBlock(new BlockPos(x + 1 + dx, ground + h, z + 1 + dz), h == 3 ? green : gray, 3);
+            }
+            level.setBlock(new BlockPos(x + 1 + dx, ground + 4, z + 1 + dz), green, 3);
+        }
+        level.setBlock(new BlockPos(x + 3, ground + 1, z + 1), net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH)
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+        level.setBlock(new BlockPos(x + 3, ground + 2, z + 1), net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH)
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+        level.setBlock(new BlockPos(x + 2, ground + 1, z + 3), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        if (level.getBlockEntity(new BlockPos(x + 2, ground + 1, z + 3)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            int rolls = 3 + random.nextInt(3);
+            for (int i = 0; i < rolls; i++) {
+                ItemStack loot = switch (random.nextInt(5)) {
+                    case 0 -> new ItemStack(ModItems.PM_AMMO.get(), 2 + random.nextInt(4));
+                    case 1 -> new ItemStack(ModItems.AK47_AMMO.get(), 2 + random.nextInt(4));
+                    case 2 -> new ItemStack(Items.COOKED_BEEF, 1 + random.nextInt(3));
+                    case 3 -> new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
+                    default -> new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(4));
+                };
+                chest.setItem(random.nextInt(chest.getContainerSize()), loot);
+            }
+            chest.setChanged();
+        }
+        // Sandbag nests and a raised lookout platform with ladder.
+        for (int[] p : new int[][]{{11,2},{12,2},{13,2},{11,3},{13,3},{11,4},{12,4},{13,4},{2,11},{3,11},{4,11},{2,12},{4,12}}) {
+            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 3);
+        }
+        for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
+            if (dx == 0 || dx == 3 || dz == 0 || dz == 3 || dx == 1 && dz == 1) level.setBlock(new BlockPos(x + 11 + dx, ground + 7, z + 10 + dz), gray, 3);
+        }
+        for (int h = 1; h <= 6; h++) level.setBlock(new BlockPos(x + 12, ground + h, z + 10), net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 12, ground + 7, z + 11), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+        // Red warning marker and a damaged barricade detail.
+        level.setBlock(new BlockPos(x + 14, ground + 1, z + 14), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 5, ground + 3, z + 6), dark, 3);
+        level.setBlock(new BlockPos(x + 10, ground + 3, z + 9), net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
     }
 
     /** Locate command helper: generate the rare, large military compound if it has not been built yet. */
