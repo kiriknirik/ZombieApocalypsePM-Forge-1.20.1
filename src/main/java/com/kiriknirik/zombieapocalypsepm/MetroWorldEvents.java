@@ -251,11 +251,11 @@ public final class MetroWorldEvents {
         boolean inMetro=findMetroMarker(player)!=null;
         boolean wasInside=player.getPersistentData().getBoolean(METRO_INSIDE);
         if(inMetro&&!wasInside) {
-            player.level().playSound(null,player.blockPosition(),SoundEvents.BEACON_AMBIENT,SoundSource.AMBIENT,1.0F,0.65F);
+            player.level().playSound(null,player.blockPosition(),SoundEvents.IRON_DOOR_CLOSE,SoundSource.AMBIENT,1.0F,0.65F);
             player.displayClientMessage(Component.literal("§2☢ Радиационный фон обнаружен. Дозиметр рекомендуется держать под рукой."),true);
         }
         if(inMetro&&player.tickCount%200==0) {
-            player.level().playSound(null,player.blockPosition(),SoundEvents.BEACON_AMBIENT,SoundSource.AMBIENT,0.55F,0.8F);
+            player.level().playSound(null,player.blockPosition(),SoundEvents.IRON_DOOR_CLOSE,SoundSource.AMBIENT,0.55F,0.8F);
         }
         player.getPersistentData().putBoolean(METRO_INSIDE,inMetro);
         int dose=player.getPersistentData().getInt(RADIATION_DOSE);
