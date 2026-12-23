@@ -1177,7 +1177,7 @@ public final class ZombieWorldEvents {
         for (int[] p : new int[][]{{1,1},{5,1},{1,5},{5,5}}) {
             level.setBlock(new BlockPos(x + p[0], ground + 4, z + p[1]), blocks.SEA_LANTERN.defaultBlockState(), 3);
         }
-        level.setBlock(new BlockPos(x + 2, ground + 1, z + 3), blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 4, ground + 1, z + 3), blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 4, ground + 1, z + 3), blocks.LANTERN.defaultBlockState(), 3);
 
         // Sandbag firing positions on both sides of the road, arranged as low defensive walls.
@@ -1224,6 +1224,7 @@ public final class ZombieWorldEvents {
 
         // Supply chest with a small mixed military ration and ammunition cache.
         BlockPos chestPos = new BlockPos(x + 2, ground + 1, z + 3);
+        level.setBlock(chestPos, blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             int rolls = 4 + random.nextInt(3);
             for (int i = 0; i < rolls; i++) {
