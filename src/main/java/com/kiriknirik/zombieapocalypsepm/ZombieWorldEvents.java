@@ -1086,15 +1086,14 @@ public final class ZombieWorldEvents {
     private static void buildMilitaryCheckpoint(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
-        var blocks = net.minecraft.world.level.block.Blocks.class;
-        var gray = blocks.GRAY_CONCRETE.defaultBlockState();
-        var lightGray = blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-        var dark = blocks.BLACK_CONCRETE.defaultBlockState();
-        var green = blocks.GREEN_CONCRETE.defaultBlockState();
-        var darkGreen = blocks.DARK_OAK_PLANKS.defaultBlockState();
-        var white = blocks.WHITE_CONCRETE.defaultBlockState();
-        var yellow = blocks.YELLOW_CONCRETE.defaultBlockState();
-        var air = blocks.AIR.defaultBlockState();
+        var gray = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
+        var lightGray = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+        var dark = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
+        var green = net.minecraft.world.level.block.Blocks.GREEN_CONCRETE.defaultBlockState();
+        var darkGreen = net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        var white = net.minecraft.world.level.block.Blocks.WHITE_CONCRETE.defaultBlockState();
+        var yellow = net.minecraft.world.level.block.Blocks.YELLOW_CONCRETE.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
 
         // Level the complete 16x16 footprint and make a clearly readable road surface.
         for (int dx = 0; dx < 16; dx++) {
@@ -1103,9 +1102,9 @@ public final class ZombieWorldEvents {
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 8; y++)
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
                 for (int y = ground - 1; y > surface; y--)
-                    level.setBlock(new BlockPos(x + dx, y, z + dz), blocks.COBBLESTONE.defaultBlockState(), 3);
+                    level.setBlock(new BlockPos(x + dx, y, z + dz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
                 level.setBlock(new BlockPos(x + dx, ground, z + dz),
-                        dx >= 6 && dx <= 9 ? blocks.GRAY_CONCRETE.defaultBlockState() : blocks.COARSE_DIRT.defaultBlockState(), 3);
+                        dx >= 6 && dx <= 9 ? net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState() : net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState(), 3);
             }
         }
         // Road center dashes and edge lines make the vehicle checkpoint obvious from a distance.
@@ -1131,7 +1130,7 @@ public final class ZombieWorldEvents {
         for (int dx = 6; dx <= 9; dx++) {
             level.setBlock(new BlockPos(x + dx, ground + 2, z + 7), dx % 2 == 0 ? yellow : dark, 3);
         }
-        level.setBlock(new BlockPos(x + 6, ground + 1, z + 7), blocks.IRON_BLOCK.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 6, ground + 1, z + 7), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
 
         // Guard booth: solid framed walls, actual glass windows, lit interior and a visible layered roof.
         for (int dx = 0; dx < 5; dx++) {
@@ -1145,7 +1144,7 @@ public final class ZombieWorldEvents {
                     if (doorway) continue;
                     if (window) {
                         level.setBlock(new BlockPos(x + 1 + dx, ground + h, z + 1 + dz),
-                                blocks.GLASS_PANE.defaultBlockState(), 3);
+                                net.minecraft.world.level.block.Blocks.GLASS_PANE.defaultBlockState(), 3);
                     } else {
                         level.setBlock(new BlockPos(x + 1 + dx, ground + h, z + 1 + dz),
                                 h == 3 ? darkGreen : (h == 1 && (dx == 0 || dx == 4) ? lightGray : gray), 3);
@@ -1154,7 +1153,7 @@ public final class ZombieWorldEvents {
             }
         }
         // Supported two-block iron door, facing the checkpoint lane.
-        var door = blocks.IRON_DOOR.defaultBlockState()
+        var door = net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH);
         level.setBlock(new BlockPos(x + 3, ground + 1, z + 1),
                 door.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
@@ -1175,19 +1174,19 @@ public final class ZombieWorldEvents {
                 level.setBlock(new BlockPos(x + dx, ground + 5, z + dz), darkGreen, 3);
         // Roof fascia and corner lamps remove the "plain cube" look.
         for (int[] p : new int[][]{{1,1},{5,1},{1,5},{5,5}}) {
-            level.setBlock(new BlockPos(x + p[0], ground + 4, z + p[1]), blocks.SEA_LANTERN.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + p[0], ground + 4, z + p[1]), net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
         }
-        level.setBlock(new BlockPos(x + 4, ground + 1, z + 3), blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 4, ground + 1, z + 3), blocks.LANTERN.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 4, ground + 1, z + 3), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 4, ground + 1, z + 3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
 
         // Sandbag firing positions on both sides of the road, arranged as low defensive walls.
         for (int[] p : new int[][]{
                 {11,2},{12,2},{13,2},{11,3},{13,3},{11,4},{12,4},{13,4},
                 {1,10},{2,10},{3,10},{1,11},{3,11},{1,12},{2,12},{3,12}
         }) {
-            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), blocks.SANDSTONE.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), net.minecraft.world.level.block.Blocks.SANDSTONE.defaultBlockState(), 3);
             if ((p[0] + p[1]) % 3 == 0)
-                level.setBlock(new BlockPos(x + p[0], ground + 2, z + p[1]), blocks.SAND.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x + p[0], ground + 2, z + p[1]), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 3);
         }
 
         // Proper watch platform: four supports, a full deck, railings, ladder and a small roof.
@@ -1195,36 +1194,36 @@ public final class ZombieWorldEvents {
         for (int[] corner : new int[][]{{0,0},{3,0},{0,3},{3,3}}) {
             for (int h = 1; h <= 7; h++)
                 level.setBlock(new BlockPos(towerX + corner[0], ground + h, towerZ + corner[1]),
-                        blocks.IRON_BLOCK.defaultBlockState(), 3);
+                        net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
         }
         for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
             level.setBlock(new BlockPos(towerX + dx, ground + 7, towerZ + dz), dark, 3);
             if (dx == 0 || dx == 3 || dz == 0 || dz == 3)
                 level.setBlock(new BlockPos(towerX + dx, ground + 8, towerZ + dz),
-                        blocks.IRON_BARS.defaultBlockState(), 3);
+                        net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
         }
         // Ladder is attached to the outer face, not an isolated bar in the middle of the tower.
         for (int h = 1; h <= 6; h++)
             level.setBlock(new BlockPos(towerX + 1, ground + h, towerZ),
-                    blocks.LADDER.defaultBlockState()
+                    net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState()
                             .setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         for (int dx = -1; dx <= 4; dx++) for (int dz = -1; dz <= 4; dz++) {
             level.setBlock(new BlockPos(towerX + dx, ground + 9, towerZ + dz),
                     dx == -1 || dx == 4 || dz == -1 || dz == 4 ? green : darkGreen, 3);
         }
-        level.setBlock(new BlockPos(towerX + 1, ground + 8, towerZ + 1), blocks.LANTERN.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(towerX + 1, ground + 8, towerZ + 1), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
 
         // Floodlights and warning details at the entrance.
         for (int[] p : new int[][]{{1,7},{14,7}}) {
-            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), blocks.IRON_BLOCK.defaultBlockState(), 3);
-            level.setBlock(new BlockPos(x + p[0], ground + 2, z + p[1]), blocks.IRON_BARS.defaultBlockState(), 3);
-            level.setBlock(new BlockPos(x + p[0], ground + 3, z + p[1]), blocks.LANTERN.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + p[0], ground + 2, z + p[1]), net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + p[0], ground + 3, z + p[1]), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
         }
-        level.setBlock(new BlockPos(x + 14, ground + 1, z + 14), blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 14, ground + 1, z + 14), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
 
         // Supply chest with a small mixed military ration and ammunition cache.
         BlockPos chestPos = new BlockPos(x + 2, ground + 1, z + 3);
-        level.setBlock(chestPos, blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             int rolls = 4 + random.nextInt(3);
             for (int i = 0; i < rolls; i++) {
