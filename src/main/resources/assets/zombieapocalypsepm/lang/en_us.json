@@ -32,5 +32,7 @@
   "message.zombieapocalypsepm.bleeding_started": "You are bleeding! Use a bandage or first aid kit.",
   "message.zombieapocalypsepm.bandage_used": "Bleeding stopped.",
   "message.zombieapocalypsepm.medkit_used": "First aid kit used: bleeding stopped and health restored.",
-  "itemGroup.zombieapocalypsepm.main": "Zombie Apocalypse PM Items"
+  "itemGroup.zombieapocalypsepm.main": "Zombie Apocalypse PM Items",
+  "item.zombieapocalypsepm.sks": "SKS Semi-Automatic Rifle",
+  "item.zombieapocalypsepm.sks_ammo": "7.62×39mm Ammunition"
 }

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.trading.MerchantOffer;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
+import com.kiriknirik.zombieapocalypsepm.item.WeaponDamage;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Player;
@@ -574,6 +575,9 @@ public final class ZombieWorldEvents {
     /** Safety net: fire damage is ignored even if a fire tick slips through. */
     @SubscribeEvent
     public static void blockZombieFireDamage(LivingDamageEvent event) {
+        if (event.getEntity() instanceof Zombie zombie) {
+            event.setAmount(WeaponDamage.applyHalfArmorPenetration(zombie, event.getAmount()));
+        }
         if (event.getEntity() instanceof Zombie zombie
                 && zombie.getPersistentData().getBoolean(MILITARY_ZOMBIE_TAG)
                 && event.getSource().getEntity() instanceof Player) {

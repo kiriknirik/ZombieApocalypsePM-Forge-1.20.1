@@ -27,6 +27,7 @@ public final class SilencerModelProperties {
             register(ModItems.P90.get(), property);
             register(ModItems.VSS.get(), property);
             register(ModItems.M1_CARBINE.get(), property);
+            register(ModItems.SKS.get(), property);
             register(ModItems.WINCHESTER_1894.get(), property);
         });
     }

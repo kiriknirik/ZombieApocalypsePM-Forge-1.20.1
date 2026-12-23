@@ -50,6 +50,8 @@ public final class ZombieApocalypsePM {
             event.accept(ModItems.VSS_AMMO);
             event.accept(ModItems.M1_CARBINE);
             event.accept(ModItems.M1_CARBINE_AMMO);
+            event.accept(ModItems.SKS);
+            event.accept(ModItems.SKS_AMMO);
             event.accept(ModItems.WINCHESTER_1894);
             event.accept(ModItems.WINCHESTER_AMMO);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
