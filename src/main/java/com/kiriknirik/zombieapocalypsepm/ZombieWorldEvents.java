@@ -696,13 +696,16 @@ public final class ZombieWorldEvents {
                 if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)) return;
                 buildMiniTown(level, pos, random);
             } else {
-                if (random.nextInt(200) != 0) return;
-                int count = 1 + random.nextInt(2);
-                for (int i = 0; i < count; i++) {
-                    int x = pos.getMinBlockX() + 2 + random.nextInt(8);
-                    int z = pos.getMinBlockZ() + 2 + random.nextInt(8);
-                    buildSurvivorHouse(level, new BlockPos(x, 0, z), random, ItemStack.EMPTY);
-                }
+                // One small house at most per chunk. Keep its complete 5x5 footprint
+                // inside that chunk so neighboring chunk generation can never stack
+                // or overlap houses. Also leave towns, settlements and military bases intact.
+                if (random.nextInt(200) != 0 || hasMiniTown(level, pos)
+                        || hasSurvivorSettlement(level, pos)
+                        || isInsideMilitaryBaseFootprint(level, pos)) return;
+
+                int x = pos.getMinBlockX() + 5;
+                int z = pos.getMinBlockZ() + 5;
+                buildSurvivorHouse(level, new BlockPos(x, 0, z), random, ItemStack.EMPTY);
             }
         } finally {
             QUEUED_OUTPOSTS.remove(key);
@@ -879,6 +882,22 @@ public final class ZombieWorldEvents {
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
             if (level.getBlockState(new BlockPos(x, y, z))
                     .is(net.minecraft.world.level.block.Blocks.CHEST)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A military base occupies its origin chunk and the next three chunks on
+     * each axis. Ordinary houses must never be placed inside that 4x4 footprint.
+     */
+    private static boolean isInsideMilitaryBaseFootprint(ServerLevel level, ChunkPos chunk) {
+        for (int dx = 0; dx < 4; dx++) {
+            for (int dz = 0; dz < 4; dz++) {
+                ChunkPos origin = new ChunkPos(chunk.x - dx, chunk.z - dz);
+                BlockPos marker = new BlockPos(origin.getMinBlockX() + 32,
+                        level.getMinBuildHeight(), origin.getMinBlockZ() + 32);
+                if (level.hasChunkAt(marker) && hasMilitaryBase(level, origin)) return true;
+            }
         }
         return false;
     }
