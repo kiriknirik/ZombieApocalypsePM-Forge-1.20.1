@@ -180,6 +180,8 @@ public final class MetroWorldEvents {
             level.setBlock(new BlockPos(px,floorY+5,z+6),Blocks.REDSTONE_LAMP.defaultBlockState(),3);
             level.setBlock(new BlockPos(px,floorY+4,z+6),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
         }
+        // Open a broad passage from the redstone-lit entrance room into the main station hall.
+        fill(level,x+23,floorY+1,z+11,x+28,floorY+4,z+13,air);
 
         // A continuous 25-step stair links the surface pavilion to the platform and works in both directions.
         fill(level,x+2,surface,z+2,x+9,surface,z+9,Blocks.STONE_BRICKS.defaultBlockState());
@@ -197,9 +199,16 @@ public final class MetroWorldEvents {
             fill(level,x+3,sy,sz,x+3,sy+4,sz,wall);
             fill(level,x+7,sy,sz,x+7,sy+4,sz,wall);
         }
-        // Open the top of the stairwell to the surface so the first step is reachable.
-        fill(level,x+4,surface,z+10,x+6,surface+4,z+10,air);
-        fill(level,x+4,surface+1,z+11,x+6,surface+4,z+11,air);
+        // Keep the stairwell covered and shield the metro from surface water.
+        fill(level,x+3,surface+5,z+8,x+7,surface+5,z+12,Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        fill(level,x+3,surface+1,z+10,x+3,surface+4,z+12,wall);
+        fill(level,x+7,surface+1,z+10,x+7,surface+4,z+12,wall);
+        fill(level,x+4,surface+1,z+10,x+6,surface+4,z+10,air);
+        // A normally closed iron door seals the stairwell against flowing water.
+        level.setBlock(new BlockPos(x+5,surface+1,z+10),Blocks.IRON_DOOR.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+5,surface+2,z+10),Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),3);
+        level.setBlock(new BlockPos(x+4,surface+1,z+9),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+6,surface+1,z+11),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
         // Clear a walkable landing at the foot of the stairs.
         fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+34,air);
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
