@@ -13,6 +13,8 @@ import net.minecraft.world.level.Level;
 
 /** Consumable medical supplies used to treat zombie-inflicted bleeding. */
 public final class MedicalSupplyItem extends Item {
+    private static final int MEDKIT_COOLDOWN_TICKS = 60; // 3 seconds.
+
     public enum Type {
         BANDAGE,
         MEDKIT
@@ -28,6 +30,11 @@ public final class MedicalSupplyItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+
+        // Prevent rapid repeated medkit use; bandages remain immediate.
+        if (type == Type.MEDKIT && player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
 
         if (!level.isClientSide) {
             boolean bleeding = ZombieWorldEvents.isBleeding(player);
@@ -45,6 +52,7 @@ public final class MedicalSupplyItem extends Item {
             ZombieWorldEvents.stopBleeding(player);
             if (type == Type.MEDKIT) {
                 player.heal(10.0F); // Restores up to five hearts.
+                player.getCooldowns().addCooldown(this, MEDKIT_COOLDOWN_TICKS);
             }
 
             if (!player.getAbilities().instabuild) {
