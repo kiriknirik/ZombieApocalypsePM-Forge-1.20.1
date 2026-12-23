@@ -95,7 +95,7 @@ public final class MetroWorldEvents {
     }
     private static boolean isUpdatedMetro(ServerLevel level, ChunkPos chunk) {
         int markerY = findMetroFloor(level, chunk);
-        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 5, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
+        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 6, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
     }
 
     private static int findMetroFloor(ServerLevel level, ChunkPos chunk) {
@@ -213,6 +213,8 @@ public final class MetroWorldEvents {
         fill(level,x+7,surface+1,z+8,x+7,surface+4,z+12,wall);
         fill(level,x+4,surface+1,z+8,x+6,surface+4,z+8,wall);
         fill(level,x+4,surface+1,z+12,x+6,surface+4,z+12,wall);
+        // Small centered 1-wide, 2-high doorway at the upper metro entrance.
+        fill(level,x+5,surface+1,z+8,x+5,surface+2,z+8,air);
         // Entrance is left open; no iron door blocks or pressure plates at the surface.
         // Clear a safe, roofed landing inside the vestibule before the stairs begin.
         fill(level,x+4,surface+1,z+9,x+6,surface+4,z+11,air);
@@ -230,7 +232,7 @@ public final class MetroWorldEvents {
                     .setValue(StairBlock.FACING,Direction.NORTH),3);
         }
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+5,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+6,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+6,floorY+1,z+15),Blocks.LANTERN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+40,floorY+1,z+15),Blocks.COBWEB.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+18,floorY+1,z+31),Blocks.COBWEB.defaultBlockState(),3);
