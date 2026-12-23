@@ -52,6 +52,8 @@ public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingGasStation> GAS_STATION_QUEUE = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<PendingCheckpoint> CHECKPOINT_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_CHECKPOINTS = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentLinkedQueue<PendingMilitaryWreck> MILITARY_WRECK_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_MILITARY_WRECKS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_GAS_STATIONS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
@@ -59,6 +61,7 @@ public final class ZombieWorldEvents {
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
     private record PendingGasStation(ServerLevel level, ChunkPos pos) {}
     private record PendingCheckpoint(ServerLevel level, ChunkPos pos) {}
+    private record PendingMilitaryWreck(ServerLevel level, ChunkPos pos) {}
     private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
     private static final String RUNNER_ZOMBIE_TAG = "ZombieApocalypseRunner";
     private static final String ARMORED_ZOMBIE_TAG = "ZombieApocalypseArmored";
@@ -633,6 +636,13 @@ public final class ZombieWorldEvents {
             if (QUEUED_CHECKPOINTS.add(key)) CHECKPOINT_QUEUE.add(new PendingCheckpoint(level, pos));
         }
 
+        // Crashed military trucks are occasional roadside discoveries, independent of checkpoints.
+        net.minecraft.util.RandomSource wreckRandom = net.minecraft.util.RandomSource.create(seed ^ 0x1F83D9ABFB41BD6BL);
+        if (wreckRandom.nextInt(700) == 0) {
+            String key = baseKey + ":military_wreck";
+            if (QUEUED_MILITARY_WRECKS.add(key)) MILITARY_WRECK_QUEUE.add(new PendingMilitaryWreck(level, pos));
+        }
+
         net.minecraft.util.RandomSource settlementRandom = net.minecraft.util.RandomSource.create(seed ^ 0x3C6EF372FE94F82AL);
         if (settlementRandom.nextInt(9000) == 0) {
             String key = baseKey + ":settlement";
@@ -849,6 +859,23 @@ public final class ZombieWorldEvents {
                 }
             } finally {
                 QUEUED_GAS_STATIONS.remove(gasKey);
+            }
+            return;
+        }
+
+        PendingMilitaryWreck wreck = MILITARY_WRECK_QUEUE.poll();
+        if (wreck != null) {
+            String wreckKey = wreck.level().dimension().location() + ":" + wreck.pos().toLong() + ":military_wreck";
+            try {
+                ServerLevel wreckLevel = wreck.level();
+                ChunkPos wreckPos = wreck.pos();
+                if (wreckLevel.hasChunkAt(new BlockPos(wreckPos.getMinBlockX(), 64, wreckPos.getMinBlockZ()))
+                        && !hasAnyStructureInChunk(wreckLevel, wreckPos)) {
+                    buildOverturnedMilitaryTruck(wreckLevel, wreckPos,
+                            net.minecraft.util.RandomSource.create(wreckLevel.getSeed() ^ wreckPos.toLong() * 341873128712L ^ 0x1F83D9ABFB41BD6BL));
+                }
+            } finally {
+                QUEUED_MILITARY_WRECKS.remove(wreckKey);
             }
             return;
         }
@@ -1076,10 +1103,125 @@ public final class ZombieWorldEvents {
         return false;
     }
 
+    private static boolean hasMilitaryWreck(ServerLevel level, ChunkPos chunk) {
+        BlockPos marker = new BlockPos(chunk.getMinBlockX() + 15, level.getMinBuildHeight(), chunk.getMinBlockZ() + 15);
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(marker.getX(), y, marker.getZ()))
+                    .is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) return true;
+        }
+        return false;
+    }
+
     private static boolean hasAnyStructureInChunk(ServerLevel level, ChunkPos chunk) {
-        return hasCheckpoint(level, chunk) || hasGasStation(level, chunk)
+        return hasCheckpoint(level, chunk) || hasMilitaryWreck(level, chunk) || hasGasStation(level, chunk)
                 || hasSurvivorHouse(level, chunk) || hasMiniTown(level, chunk)
                 || hasSurvivorSettlement(level, chunk) || isInsideMilitaryBaseFootprint(level, chunk);
+    }
+
+    /**
+     * An overturned military cargo truck with exposed wheels, a crushed cab,
+     * scattered supplies and a small impact scar. Kept inside one chunk.
+     */
+    private static void buildOverturnedMilitaryTruck(ServerLevel level, ChunkPos chunk,
+                                                       net.minecraft.util.RandomSource random) {
+        int x = chunk.getMinBlockX() + 3;
+        int z = chunk.getMinBlockZ() + 3;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 4, z + 4) - 1;
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var dark = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
+        var green = net.minecraft.world.level.block.Blocks.GREEN_CONCRETE.defaultBlockState();
+        var olive = net.minecraft.world.level.block.Blocks.GREEN_TERRACOTTA.defaultBlockState();
+        var metal = net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState();
+        var glass = net.minecraft.world.level.block.Blocks.GRAY_STAINED_GLASS.defaultBlockState();
+        var dirt = net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState();
+
+        // Flatten only the compact crash footprint and leave the surrounding terrain intact.
+        for (int dx = 0; dx < 10; dx++) {
+            for (int dz = 0; dz < 10; dz++) {
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                if (Math.abs(surface - ground) > 2) return;
+                for (int y = ground + 1; y <= Math.max(surface, ground) + 5; y++)
+                    level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
+                if (surface < ground) {
+                    for (int y = surface + 1; y < ground; y++)
+                        level.setBlock(new BlockPos(x + dx, y, z + dz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+                }
+            }
+        }
+
+        // Impact gouge and scattered gravel around the vehicle.
+        for (int dx = 1; dx <= 8; dx++) {
+            for (int dz = 1; dz <= 8; dz++) {
+                if (random.nextInt(4) == 0)
+                    level.setBlock(new BlockPos(x + dx, ground, z + dz),
+                            random.nextBoolean() ? dirt : net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(), 3);
+            }
+        }
+
+        // The cargo bed and chassis are upside down: the wheels point into the sky.
+        for (int dz = 1; dz <= 8; dz++) {
+            for (int dx = 2; dx <= 6; dx++) {
+                level.setBlock(new BlockPos(x + dx, ground + 3, z + dz),
+                        (dx == 2 || dx == 6 || dz == 1 || dz == 8) ? dark : green, 3);
+                if (dz >= 3 && dz <= 7 && dx >= 3 && dx <= 5)
+                    level.setBlock(new BlockPos(x + dx, ground + 4, z + dz), olive, 3);
+            }
+        }
+        // Four clearly visible raised wheels on the upper side of the overturned truck.
+        for (int[] wheel : new int[][]{{2,2},{6,2},{2,7},{6,7}}) {
+            level.setBlock(new BlockPos(x + wheel[0], ground + 4, z + wheel[1]), dark, 3);
+            level.setBlock(new BlockPos(x + wheel[0], ground + 5, z + wheel[1]), dark, 3);
+            level.setBlock(new BlockPos(x + wheel[0], ground + 6, z + wheel[1]), dark, 3);
+            level.setBlock(new BlockPos(x + wheel[0], ground + 5, z + wheel[1] + 0), metal, 3);
+        }
+
+        // Cab is crushed and offset, with broken windows and a bent bumper.
+        for (int dz = 0; dz <= 2; dz++) {
+            for (int dx = 2; dx <= 6; dx++) {
+                level.setBlock(new BlockPos(x + dx, ground + 2, z + dz), green, 3);
+            }
+        }
+        level.setBlock(new BlockPos(x + 3, ground + 1, z), metal, 3);
+        level.setBlock(new BlockPos(x + 5, ground + 1, z), metal, 3);
+        level.setBlock(new BlockPos(x + 3, ground + 3, z + 1), glass, 3);
+        level.setBlock(new BlockPos(x + 5, ground + 3, z + 1), air, 3);
+        level.setBlock(new BlockPos(x + 4, ground + 2, z + 2), dark, 3);
+        level.setBlock(new BlockPos(x + 1, ground + 2, z + 4), metal, 3);
+        level.setBlock(new BlockPos(x + 7, ground + 2, z + 6), metal, 3);
+
+        // Broken cargo crates and a recoverable military supply chest.
+        level.setBlock(new BlockPos(x + 8, ground + 1, z + 5),
+                net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 8, ground + 1, z + 6),
+                net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
+        BlockPos chestPos = new BlockPos(x + 1, ground + 1, z + 7);
+        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+        if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            int rolls = 5 + random.nextInt(4);
+            for (int i = 0; i < rolls; i++) {
+                int slot = random.nextInt(chest.getContainerSize());
+                ItemStack loot;
+                int roll = random.nextInt(100);
+                if (roll < 30) loot = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(), 2 + random.nextInt(5));
+                else if (roll < 55) loot = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(4));
+                else if (roll < 78) loot = new ItemStack(Items.IRON_INGOT, 2 + random.nextInt(5));
+                else loot = new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(5));
+                if (chest.getItem(slot).isEmpty()) chest.setItem(slot, loot);
+            }
+            chest.setChanged();
+        }
+
+        // Debris, torn fencing and a dark smoke plume sell the crash site.
+        level.setBlock(new BlockPos(x + 1, ground + 1, z + 3),
+                net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 8, ground + 1, z + 2),
+                net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 7, ground + 1, z + 8),
+                net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.CampfireBlock.LIT, true), 3);
+        level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground, chunk.getMinBlockZ() + 15),
+                net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
     }
 
     /** Small roadside checkpoint with a gate, guard booth, sandbags and a watch platform. */
