@@ -2,6 +2,7 @@ package com.kiriknirik.zombieapocalypsepm;
 
 import com.mojang.brigadier.Command;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
+import com.kiriknirik.zombieapocalypsepm.registry.ModBlocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,7 +20,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -32,6 +37,8 @@ public final class MetroWorldEvents {
     private static final String RADIATION_DOSE = "ZombieApocalypseMetroRadiationDose";
     private static final String METRO_INSIDE = "ZombieApocalypseMetroInside";
     private static final String EXPOSURE_TICKS = "ZombieApocalypseMetroExposureTicks";
+    private static final String RED_VAULT_LOOT_MARKER = "ZombieApocalypseMetroRedVaultLootPlaced";
+    private static final String RED_KEYCARD_MARKER = "ZombieApocalypseMetroRedKeycardPlaced";
     private MetroWorldEvents() {}
 
     @SubscribeEvent
@@ -68,6 +75,9 @@ public final class MetroWorldEvents {
             player.sendSystemMessage(Component.literal("Не удалось найти место для метро. Попробуй выполнить /metro в другой местности."));
             return 0;
         }
+        // Safe in-place migration: add the red vault to both new and already generated metros.
+        ensureRedAccessRoom(level, destination);
+
         int x = destination.getMinBlockX() + 8;
         int z = destination.getMinBlockZ() + 18;
         int y = findMetroFloor(level, destination) + 1;
@@ -256,6 +266,85 @@ public final class MetroWorldEvents {
         level.setBlock(new BlockPos(x+40,floorY+1,z+15),Blocks.COBWEB.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+18,floorY+1,z+31),Blocks.COBWEB.defaultBlockState(),3);
         placeChestLoot(level,new BlockPos(x+10,floorY+1,z+39));
+    }
+
+
+    /**
+     * Adds the red-card vault to the large green-floored chamber beside the stair landing.
+     * This is an in-place update so existing metro builds are not regenerated or wiped.
+     */
+    private static void ensureRedAccessRoom(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX();
+        int z = chunk.getMinBlockZ();
+        int floorY = findMetroFloor(level, chunk);
+
+        // Only touch the known large chamber from this metro layout.
+        if (!level.getBlockState(new BlockPos(x + 33, floorY - 1, z + 37)).is(Blocks.LIME_CONCRETE)) {
+            return;
+        }
+
+        var wall = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+
+        // Close the old wide opening, leaving one correctly sized door opening.
+        fill(level, x + 35, floorY + 1, z + 36, x + 38, floorY + 4, z + 36, wall);
+
+        // Seal the old side connection through the service room; the red door must be the only entrance.
+        fill(level, x + 32, floorY + 1, z + 39, x + 32, floorY + 4, z + 41, wall);
+
+        BlockPos lowerPos = new BlockPos(x + 36, floorY + 1, z + 36);
+        DoorBlock redDoor = ModBlocks.RED_ACCESS_DOOR.get();
+        BlockState lower = redDoor.defaultBlockState()
+                .setValue(DoorBlock.FACING, Direction.NORTH)
+                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT)
+                .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)
+                .setValue(DoorBlock.OPEN, false)
+                .setValue(DoorBlock.POWERED, false);
+        BlockState upper = lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+        level.setBlock(lowerPos, lower, 2);
+        level.setBlock(lowerPos.above(), upper, 3);
+
+        // Place the rare cache inside the chamber. A block-entity marker prevents /metro
+        // from replenishing the cache after it has been looted.
+        BlockPos vaultChestPos = new BlockPos(x + 39, floorY, z + 40);
+        if (!level.getBlockState(vaultChestPos).is(Blocks.CHEST)) {
+            level.setBlock(vaultChestPos, Blocks.CHEST.defaultBlockState(), 3);
+        }
+        if (level.getBlockEntity(vaultChestPos) instanceof ChestBlockEntity chest
+                && !chest.getPersistentData().getBoolean(RED_VAULT_LOOT_MARKER)) {
+            chest.setItem(0, new ItemStack(ModItems.VSS.get()));
+            chest.setItem(1, new ItemStack(ModItems.VSS_AMMO.get(), 24));
+            chest.setItem(2, new ItemStack(ModItems.MP5_ARMOR_PIERCING_AMMO.get(), 16));
+            chest.setItem(3, new ItemStack(ModItems.MEDKIT.get(), 2));
+            chest.setItem(4, new ItemStack(ModItems.ANTIRAD.get(), 2));
+            chest.setItem(5, new ItemStack(ModItems.RIFLE_SILENCER.get()));
+            chest.setItem(6, new ItemStack(ModItems.SKS_AMMO.get(), 16));
+            chest.setItem(7, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 16));
+            chest.getPersistentData().putBoolean(RED_VAULT_LOOT_MARKER, true);
+            chest.setChanged();
+        }
+
+        // Put the red keycard in the existing, accessible station chest so the vault
+        // can be reached in survival. The saved marker prevents repeated /metro commands
+        // from duplicating the card after it has been taken.
+        BlockPos stationChestPos = new BlockPos(x + 10, floorY + 1, z + 39);
+        if (level.getBlockEntity(stationChestPos) instanceof ChestBlockEntity chest
+                && !chest.getPersistentData().getBoolean(RED_KEYCARD_MARKER)) {
+            int slot = 7;
+            if (!chest.getItem(slot).isEmpty()) {
+                slot = -1;
+                for (int i = 0; i < chest.getContainerSize(); i++) {
+                    if (chest.getItem(i).isEmpty()) {
+                        slot = i;
+                        break;
+                    }
+                }
+            }
+            if (slot >= 0) {
+                chest.setItem(slot, new ItemStack(ModItems.RED_KEYCARD.get()));
+            }
+            chest.getPersistentData().putBoolean(RED_KEYCARD_MARKER, true);
+            chest.setChanged();
+        }
     }
 
     private static void buildCarriage(ServerLevel level,int x,int floorY,int z) {
