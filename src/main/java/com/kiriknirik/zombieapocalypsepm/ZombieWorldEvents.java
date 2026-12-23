@@ -1214,14 +1214,13 @@ public final class ZombieWorldEvents {
             }
         }
 
-        var blocks = net.minecraft.world.level.block.Blocks;
-        var air = blocks.AIR.defaultBlockState();
-        var dirt = blocks.DIRT.defaultBlockState();
-        var spruce = blocks.SPRUCE_PLANKS.defaultBlockState();
-        var fence = blocks.SPRUCE_FENCE.defaultBlockState();
-        var wool = blocks.GREEN_WOOL.defaultBlockState();
-        var whiteWool = blocks.WHITE_WOOL.defaultBlockState();
-        var log = blocks.SPRUCE_LOG.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var dirt = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        var spruce = net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState();
+        var fence = net.minecraft.world.level.block.Blocks.SPRUCE_FENCE.defaultBlockState();
+        var wool = net.minecraft.world.level.block.Blocks.GREEN_WOOL.defaultBlockState();
+        var whiteWool = net.minecraft.world.level.block.Blocks.WHITE_WOOL.defaultBlockState();
+        var log = net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState();
 
         for (int dx = 0; dx < 12; dx++) {
             for (int dz = 0; dz < 12; dz++) {
@@ -1253,11 +1252,11 @@ public final class ZombieWorldEvents {
             level.setBlock(new BlockPos(x + 6 + i, ground + 1, z + 7), spruce, 3);
             level.setBlock(new BlockPos(x + 6 + i, ground + 2, z + 7), i % 2 == 0 ? wool : whiteWool, 3);
         }
-        level.setBlock(new BlockPos(x + 5, ground + 1, z + 5), blocks.CAMPFIRE.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 3, ground + 1, z + 8), blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 4, ground + 1, z + 8), blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 5, ground + 1, z + 5), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 3, ground + 1, z + 8), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 4, ground + 1, z + 8), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 8, ground + 1, z + 3), log, 3);
-        level.setBlock(new BlockPos(x + 8, ground + 2, z + 3), blocks.LANTERN.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 8, ground + 2, z + 3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground + 1,
                 chunk.getMinBlockZ() + 15), blocks.LANTERN.defaultBlockState(), 3);
 
