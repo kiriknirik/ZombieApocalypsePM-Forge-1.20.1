@@ -2,6 +2,7 @@ package com.kiriknirik.zombieapocalypsepm.registry;
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.item.*;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.*;
 public final class ModItems {
@@ -44,5 +45,11 @@ public final class ModItems {
  public static final RegistryObject<Item> DOSIMETER=ITEMS.register("dosimeter",()->new MetroGearItems.Dosimeter(new Item.Properties()));
  public static final RegistryObject<Item> CHEMICAL_SUIT=ITEMS.register("chemical_suit",()->new MetroGearItems.ChemicalSuit(new Item.Properties()));
  public static final RegistryObject<Item> ANTIRAD=ITEMS.register("antirad",()->new MetroGearItems.Antirad(new Item.Properties()));
+ public static final RegistryObject<Item> BLUE_KEYCARD=ITEMS.register("blue_keycard",()->new Item(new Item.Properties().stacksTo(1)));
+ public static final RegistryObject<Item> YELLOW_KEYCARD=ITEMS.register("yellow_keycard",()->new Item(new Item.Properties().stacksTo(1)));
+ public static final RegistryObject<Item> RED_KEYCARD=ITEMS.register("red_keycard",()->new Item(new Item.Properties().stacksTo(1)));
+ public static final RegistryObject<Item> BLUE_ACCESS_DOOR=ITEMS.register("blue_access_door",()->new BlockItem(ModBlocks.BLUE_ACCESS_DOOR.get(),new Item.Properties()));
+ public static final RegistryObject<Item> YELLOW_ACCESS_DOOR=ITEMS.register("yellow_access_door",()->new BlockItem(ModBlocks.YELLOW_ACCESS_DOOR.get(),new Item.Properties()));
+ public static final RegistryObject<Item> RED_ACCESS_DOOR=ITEMS.register("red_access_door",()->new BlockItem(ModBlocks.RED_ACCESS_DOOR.get(),new Item.Properties()));
  public static void register(IEventBus bus){ITEMS.register(bus);}
 }
