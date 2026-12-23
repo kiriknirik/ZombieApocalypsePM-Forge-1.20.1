@@ -199,7 +199,7 @@ public final class MetroWorldEvents {
             // Clear the entire headroom above every stair step, including natural terrain.
             fill(level,x+4,sy+1,sz,x+6,sy+4,sz,air);
             level.setBlock(new BlockPos(x+5,sy,sz),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
-                    .setValue(StairBlock.FACING,Direction.SOUTH),3);
+                    .setValue(StairBlock.FACING,Direction.NORTH),3);
             fill(level,x+3,sy,sz,x+3,sy+4,sz,wall);
             fill(level,x+7,sy,sz,x+7,sy+4,sz,wall);
         }
@@ -220,6 +220,12 @@ public final class MetroWorldEvents {
         level.setBlock(new BlockPos(x+5,surface+1,z+9),Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
         // Clear a safe, roofed landing inside the vestibule before the stairs begin.
         fill(level,x+4,surface+1,z+9,x+6,surface+4,z+11,air);
+        // Continuous sloped roof above the full stair flight: closes the exposed stair opening
+        // and prevents surface water from falling into the stairwell while preserving headroom.
+        for(int step=0;step<25;step++) {
+            int sy=surface-1-step,sz=z+10+step;
+            fill(level,x+3,sy+5,sz,x+7,sy+5,sz,Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        }
         // Clear a walkable landing at the foot of the stairs.
         fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+34,air);
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
