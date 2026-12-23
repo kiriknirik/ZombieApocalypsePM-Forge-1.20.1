@@ -700,6 +700,68 @@ public final class ZombieWorldEvents {
                 }));
     }
 
+    /** Teleports to a nearby overturned military truck or creates a crash site on free terrain. */
+    @SubscribeEvent
+    public static void registerMilitaryWreckCommand(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("militarywreck")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    if (level.dimension() != Level.OVERWORLD) {
+                        context.getSource().sendFailure(Component.literal("Команда работает только в обычном мире."));
+                        return 0;
+                    }
+
+                    ChunkPos origin = player.chunkPosition();
+                    ChunkPos destination = null;
+                    for (int radius = 0; radius <= 32 && destination == null; radius++) {
+                        for (int dx = -radius; dx <= radius && destination == null; dx++) {
+                            for (int dz = -radius; dz <= radius; dz++) {
+                                if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                                ChunkPos candidate = new ChunkPos(origin.x + dx, origin.z + dz);
+                                BlockPos probe = new BlockPos(candidate.getMinBlockX(), 64, candidate.getMinBlockZ());
+                                if (level.hasChunkAt(probe) && hasMilitaryWreck(level, candidate)) {
+                                    destination = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    boolean created = false;
+                    if (destination == null) {
+                        int[][] offsets = {{4,0},{-4,0},{0,4},{0,-4},{4,4},{-4,4},{4,-4},{-4,-4},
+                                {6,1},{-6,1},{1,6},{1,-6},{7,0},{-7,0},{0,7},{0,-7}};
+                        for (int[] offset : offsets) {
+                            ChunkPos candidate = new ChunkPos(origin.x + offset[0], origin.z + offset[1]);
+                            level.getChunk(candidate.x, candidate.z);
+                            if (hasAnyStructureInChunk(level, candidate)) continue;
+                            buildOverturnedMilitaryTruck(level, candidate,
+                                    net.minecraft.util.RandomSource.create(level.random.nextLong()));
+                            destination = candidate;
+                            created = true;
+                            break;
+                        }
+                    }
+                    if (destination == null) {
+                        context.getSource().sendFailure(Component.literal("Не удалось найти свободное место для военного грузовика."));
+                        return 0;
+                    }
+
+                    level.getChunk(destination.x, destination.z);
+                    int x = destination.getMinBlockX() + 8;
+                    int z = destination.getMinBlockZ() + 8;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+                    player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
+                    final boolean createdWreck = created;
+                    context.getSource().sendSuccess(() -> Component.literal(createdWreck
+                            ? "Телепортация к месту крушения военного грузовика!"
+                            : "Телепортация к найденному военному грузовику!"), false);
+                    return 1;
+                }));
+    }
+
     /** Teleports the player to a safe gas station; creates one nearby if none exists in the search area. */
     @SubscribeEvent
     public static void registerGasStationCommand(RegisterCommandsEvent event) {
