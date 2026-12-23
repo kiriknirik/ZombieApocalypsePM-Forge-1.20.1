@@ -1182,9 +1182,9 @@ public final class ZombieWorldEvents {
         var olive = net.minecraft.world.level.block.Blocks.GREEN_TERRACOTTA.defaultBlockState();
         var metal = net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState();
         var glass = net.minecraft.world.level.block.Blocks.GRAY_STAINED_GLASS.defaultBlockState();
-        var gravel = net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState();
+        var yellow = net.minecraft.world.level.block.Blocks.YELLOW_CONCRETE.defaultBlockState();
 
-        // Reject steep or wet terrain so the entire platform remains level.
+        // Flatten and raise a complete display pad; reject water and steep ground.
         for (int dx = 0; dx < 12; dx++) {
             for (int dz = 0; dz < 12; dz++) {
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
@@ -1192,68 +1192,69 @@ public final class ZombieWorldEvents {
                         || !level.getFluidState(new BlockPos(x + dx, surface, z + dz)).isEmpty()) return false;
             }
         }
-
-        // Raised 12x12 display pad with a dark border and a solid concrete deck.
         for (int dx = 0; dx < 12; dx++) {
             for (int dz = 0; dz < 12; dz++) {
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
-                for (int y = ground + 1; y <= Math.max(surface, ground) + 6; y++) {
+                for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++)
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
-                }
-                for (int y = surface + 1; y < ground; y++) {
+                for (int y = surface + 1; y < ground; y++)
                     level.setBlock(new BlockPos(x + dx, y, z + dz), darkConcrete, 3);
-                }
-                level.setBlock(new BlockPos(x + dx, ground, z + dz),
-                        (dx == 0 || dx == 11 || dz == 0 || dz == 11) ? darkConcrete : concrete, 3);
-                level.setBlock(new BlockPos(x + dx, ground + 1, z + dz),
-                        (dx == 0 || dx == 11 || dz == 0 || dz == 11) ? darkConcrete : concrete, 3);
+                boolean edge = dx == 0 || dx == 11 || dz == 0 || dz == 11;
+                level.setBlock(new BlockPos(x + dx, ground, z + dz), edge ? darkConcrete : concrete, 3);
+                level.setBlock(new BlockPos(x + dx, ground + 1, z + dz), edge ? darkConcrete : concrete, 3);
             }
         }
         int deck = ground + 1;
 
-        // Chassis and a short, sturdy cab-over-engine silhouette.
+        // Heavy ladder-frame chassis, long enough for a real cargo truck silhouette.
         for (int dx = 3; dx <= 8; dx++) {
-            for (int dz = 2; dz <= 10; dz++) {
+            for (int dz = 2; dz <= 11; dz++) {
                 level.setBlock(new BlockPos(x + dx, deck + 1, z + dz), black, 3);
             }
         }
-
-        // Open cargo bed: solid floor and two-block side walls.
-        // The rear end (z + 2) is deliberately left completely open, like a real
-        // military flatbed truck with no closed tailgate.
         for (int dx = 4; dx <= 7; dx++) {
-            for (int dz = 2; dz <= 6; dz++) {
+            for (int dz = 2; dz <= 11; dz++) {
                 level.setBlock(new BlockPos(x + dx, deck + 2, z + dz), olive, 3);
             }
         }
-        for (int dy = 3; dy <= 4; dy++) {
-            for (int dz = 2; dz <= 6; dz++) {
+
+        // Open military cargo bed: two-block side boards, front bulkhead, no rear wall.
+        for (int dz = 2; dz <= 7; dz++) {
+            for (int dy = 3; dy <= 4; dy++) {
                 level.setBlock(new BlockPos(x + 3, deck + dy, z + dz), green, 3);
                 level.setBlock(new BlockPos(x + 8, deck + dy, z + dz), green, 3);
             }
-            // Front bulkhead directly behind the cab; rear opening stays clear.
             for (int dx = 3; dx <= 8; dx++) {
-                level.setBlock(new BlockPos(x + dx, deck + dy, z + 6), olive, 3);
+                level.setBlock(new BlockPos(x + dx, deck + 3, z + 7), green, 3);
+                level.setBlock(new BlockPos(x + dx, deck + 4, z + 7), olive, 3);
+            }
+        }
+        // Reinforced top rails and rear corner posts make the open tail obvious.
+        for (int dz = 2; dz <= 7; dz++) {
+            level.setBlock(new BlockPos(x + 3, deck + 5, z + dz), olive, 3);
+            level.setBlock(new BlockPos(x + 8, deck + 5, z + dz), olive, 3);
+        }
+        for (int dx : new int[]{3, 8}) {
+            for (int dy = 3; dy <= 5; dy++) {
+                level.setBlock(new BlockPos(x + dx, deck + dy, z + 2), metal, 3);
             }
         }
 
-        // Two separate supply chests, clearly visible and reachable from the open top.
+        // Two loot chests sit inside the bed, not outside or buried in the floor.
         BlockPos firstChest = new BlockPos(x + 4, deck + 3, z + 4);
         BlockPos secondChest = new BlockPos(x + 7, deck + 3, z + 4);
         for (BlockPos chestPos : new BlockPos[]{firstChest, secondChest}) {
             level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.ChestBlock.FACING,
-                            net.minecraft.core.Direction.SOUTH), 3);
+                    .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
             if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-                int rolls = 8 + random.nextInt(4);
-                for (int i = 0; i < rolls; i++) {
+                for (int i = 0; i < 9; i++) {
                     int slot = random.nextInt(chest.getContainerSize());
                     int roll = random.nextInt(100);
-                    ItemStack loot = roll < 34
+                    ItemStack loot = roll < 35
                             ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(), 2 + random.nextInt(5))
-                            : roll < 58
+                            : roll < 60
                             ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(4))
-                            : roll < 78
+                            : roll < 82
                             ? new ItemStack(Items.IRON_INGOT, 2 + random.nextInt(4))
                             : new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(5));
                     if (chest.getItem(slot).isEmpty()) chest.setItem(slot, loot);
@@ -1262,70 +1263,77 @@ public final class ZombieWorldEvents {
             }
         }
 
-        // Squared military cab: broad two-block windshield, proper side windows,
-        // solid lower body and a continuous flat roof.
+        // Cab: full-width squared military cab, solid doors, tall split windshield and roof.
         for (int dx = 4; dx <= 7; dx++) {
-            for (int dz = 7; dz <= 10; dz++) {
-                for (int dy = 2; dy <= 4; dy++) {
+            for (int dz = 8; dz <= 10; dz++) {
+                for (int dy = 2; dy <= 5; dy++) {
                     boolean windshield = dz == 10 && dy >= 3 && dx >= 5 && dx <= 6;
-                    boolean leftWindow = dx == 4 && dz >= 8 && dz <= 9 && dy == 3;
-                    boolean rightWindow = dx == 7 && dz >= 8 && dz <= 9 && dy == 3;
-                    if (!windshield && !leftWindow && !rightWindow) {
+                    boolean sideGlass = (dx == 4 || dx == 7) && dz == 9 && dy == 4;
+                    if (!windshield && !sideGlass)
                         level.setBlock(new BlockPos(x + dx, deck + dy, z + dz), green, 3);
-                    }
                 }
             }
         }
-        // Full, closed, flat roof over the whole cab.
-        for (int dx = 4; dx <= 7; dx++) {
-            for (int dz = 7; dz <= 10; dz++) {
-                level.setBlock(new BlockPos(x + dx, deck + 5, z + dz), olive, 3);
-            }
-        }
-        // Wide front windshield and paired side windows.
+        for (int dx = 4; dx <= 7; dx++)
+            for (int dz = 8; dz <= 10; dz++)
+                level.setBlock(new BlockPos(x + dx, deck + 6, z + dz), olive, 3);
         for (int dx = 5; dx <= 6; dx++) {
-            level.setBlock(new BlockPos(x + dx, deck + 3, z + 10), glass, 3);
-            level.setBlock(new BlockPos(x + dx, deck + 4, z + 10), glass, 3);
+            for (int dy = 3; dy <= 5; dy++)
+                level.setBlock(new BlockPos(x + dx, deck + dy, z + 10), glass, 3);
         }
-        for (int dz = 8; dz <= 9; dz++) {
-            level.setBlock(new BlockPos(x + 4, deck + 3, z + dz), glass, 3);
-            level.setBlock(new BlockPos(x + 7, deck + 3, z + dz), glass, 3);
+        for (int dz = 9; dz <= 10; dz++) {
+            level.setBlock(new BlockPos(x + 4, deck + 4, z + dz), glass, 3);
+            level.setBlock(new BlockPos(x + 7, deck + 4, z + dz), glass, 3);
         }
-        // Front bumper, grille and headlights.
+
+        // Short sloped-looking bonnet, radiator grille, bumper and paired headlights.
         for (int dx = 4; dx <= 7; dx++) {
             level.setBlock(new BlockPos(x + dx, deck + 2, z + 11), metal, 3);
+            level.setBlock(new BlockPos(x + dx, deck + 3, z + 11), dx == 4 || dx == 7 ? metal : black, 3);
+            level.setBlock(new BlockPos(x + dx, deck + 4, z + 11), olive, 3);
         }
-        level.setBlock(new BlockPos(x + 4, deck + 3, z + 11), net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 7, deck + 3, z + 11), net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 5, deck + 3, z + 11), black, 3);
-        level.setBlock(new BlockPos(x + 6, deck + 3, z + 11), black, 3);
+        for (int dx : new int[]{4, 7}) {
+            level.setBlock(new BlockPos(x + dx, deck + 3, z + 11),
+                    net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + dx, deck + 4, z + 10),
+                    net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR.defaultBlockState(), 3);
+        }
+        for (int dy = 3; dy <= 4; dy++) {
+            level.setBlock(new BlockPos(x + 3, deck + dy, z + 10), metal, 3);
+            level.setBlock(new BlockPos(x + 8, deck + dy, z + 10), metal, 3);
+        }
 
-        // Four vertical rubber tyres on the outside faces, rather than flat wheels.
+        // Six substantial vertical tyres (three axles), with visible metal hubs and guards.
         for (int wheelX : new int[]{3, 8}) {
-            for (int wheelZ : new int[]{3, 8}) {
+            for (int wheelZ : new int[]{3, 6, 9}) {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
-                        if (dy * dy + dz * dz <= 2) {
+                        if (dy * dy + dz * dz <= 2)
                             level.setBlock(new BlockPos(x + wheelX, deck + 2 + dy, z + wheelZ + dz), black, 3);
-                        }
                     }
                 }
-                int outerX = wheelX == 3 ? 2 : 9;
-                level.setBlock(new BlockPos(x + outerX, deck + 2, z + wheelZ), metal, 3);
+                int hubX = wheelX == 3 ? 2 : 9;
+                level.setBlock(new BlockPos(x + hubX, deck + 2, z + wheelZ), metal, 3);
+                level.setBlock(new BlockPos(x + hubX, deck + 1, z + wheelZ), metal, 3);
+                level.setBlock(new BlockPos(x + hubX, deck + 3, z + wheelZ), metal, 3);
             }
         }
 
-        // Small platform details: corner warning lamps and a supply barrel.
-        for (int[] corner : new int[][]{{1,1},{10,1},{1,10},{10,10}}) {
-            level.setBlock(new BlockPos(x + corner[0], deck + 1, z + corner[1]),
-                    net.minecraft.world.level.block.Blocks.YELLOW_CONCRETE.defaultBlockState(), 3);
+        // Platform edge markings, corner lamps and small military equipment.
+        for (int dz = 1; dz <= 10; dz++) {
+            if (dz % 3 == 0) {
+                level.setBlock(new BlockPos(x + 1, deck + 1, z + dz), yellow, 3);
+                level.setBlock(new BlockPos(x + 10, deck + 1, z + dz), yellow, 3);
+            }
         }
-        level.setBlock(new BlockPos(x + 9, deck + 1, z + 3), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 10, deck + 1, z + 4), gravel, 3);
-
-        // Marker at the platform corner, safely away from the truck itself.
+        for (int[] p : new int[][]{{1,1},{10,1},{1,10},{10,10}})
+            level.setBlock(new BlockPos(x + p[0], deck + 1, z + p[1]),
+                    net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 9, deck + 1, z + 3),
+                net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground, chunk.getMinBlockZ() + 15),
                 net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+
         return level.getBlockState(firstChest).is(net.minecraft.world.level.block.Blocks.CHEST)
                 && level.getBlockState(secondChest).is(net.minecraft.world.level.block.Blocks.CHEST);
     }
