@@ -1086,43 +1086,146 @@ public final class ZombieWorldEvents {
     private static void buildMilitaryCheckpoint(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
-        var gray = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
-        var light = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-        var dark = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
-        var green = net.minecraft.world.level.block.Blocks.GREEN_CONCRETE.defaultBlockState();
-        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-        // Compact 16x16 site: road lane, barriers and defensive positions.
-        for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++) {
-            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
-            for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++) level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
-            for (int y = ground - 1; y > surface; y--) level.setBlock(new BlockPos(x + dx, y, z + dz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
-            level.setBlock(new BlockPos(x + dx, ground, z + dz), (dx >= 6 && dx <= 9) ? net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState() : net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState(), 3);
-        }
-        // Concrete road barriers leave a narrow controlled vehicle passage.
-        for (int dz = 2; dz <= 13; dz++) for (int h = 1; h <= 2; h++) {
-            if (dz >= 7 && dz <= 9) continue;
-            level.setBlock(new BlockPos(x + 5, ground + h, z + dz), gray, 3);
-            level.setBlock(new BlockPos(x + 10, ground + h, z + dz), gray, 3);
-        }
-        // Guard booth, with windows and a flat military-green roof.
-        for (int dx = 0; dx < 5; dx++) for (int dz = 0; dz < 5; dz++) {
-            boolean edge = dx == 0 || dx == 4 || dz == 0 || dz == 4;
-            level.setBlock(new BlockPos(x + 1 + dx, ground, z + 1 + dz), light, 3);
-            if (edge) for (int h = 1; h <= 3; h++) {
-                if ((dx == 2 && dz == 0 && h <= 2) || ((dx == 0 || dx == 4) && dz == 2 && h == 2)) continue;
-                level.setBlock(new BlockPos(x + 1 + dx, ground + h, z + 1 + dz), h == 3 ? green : gray, 3);
+        var blocks = net.minecraft.world.level.block.Blocks.class;
+        var gray = blocks.GRAY_CONCRETE.defaultBlockState();
+        var lightGray = blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+        var dark = blocks.BLACK_CONCRETE.defaultBlockState();
+        var green = blocks.GREEN_CONCRETE.defaultBlockState();
+        var darkGreen = blocks.DARK_OAK_PLANKS.defaultBlockState();
+        var white = blocks.WHITE_CONCRETE.defaultBlockState();
+        var yellow = blocks.YELLOW_CONCRETE.defaultBlockState();
+        var air = blocks.AIR.defaultBlockState();
+
+        // Level the complete 16x16 footprint and make a clearly readable road surface.
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                for (int y = ground + 1; y <= Math.max(surface, ground) + 8; y++)
+                    level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
+                for (int y = ground - 1; y > surface; y--)
+                    level.setBlock(new BlockPos(x + dx, y, z + dz), blocks.COBBLESTONE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x + dx, ground, z + dz),
+                        dx >= 6 && dx <= 9 ? blocks.GRAY_CONCRETE.defaultBlockState() : blocks.COARSE_DIRT.defaultBlockState(), 3);
             }
-            level.setBlock(new BlockPos(x + 1 + dx, ground + 4, z + 1 + dz), green, 3);
         }
-        level.setBlock(new BlockPos(x + 3, ground + 1, z + 1), net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH)
-                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
-        level.setBlock(new BlockPos(x + 3, ground + 2, z + 1), net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH)
-                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
-        level.setBlock(new BlockPos(x + 2, ground + 1, z + 3), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
-        if (level.getBlockEntity(new BlockPos(x + 2, ground + 1, z + 3)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-            int rolls = 3 + random.nextInt(3);
+        // Road center dashes and edge lines make the vehicle checkpoint obvious from a distance.
+        for (int dz = 0; dz < 16; dz++) {
+            if (dz % 4 < 2) level.setBlock(new BlockPos(x + 7, ground, z + dz), white, 3);
+            level.setBlock(new BlockPos(x + 6, ground, z + dz), dark, 3);
+            level.setBlock(new BlockPos(x + 9, ground, z + dz), dark, 3);
+        }
+
+        // Heavy Jersey barriers with yellow warning caps and a controlled vehicle opening.
+        for (int dz = 1; dz <= 14; dz++) {
+            if (dz >= 7 && dz <= 9) continue;
+            for (int h = 1; h <= 2; h++) {
+                level.setBlock(new BlockPos(x + 5, ground + h, z + dz), gray, 3);
+                level.setBlock(new BlockPos(x + 10, ground + h, z + dz), gray, 3);
+            }
+            if (dz % 3 == 0) {
+                level.setBlock(new BlockPos(x + 5, ground + 3, z + dz), yellow, 3);
+                level.setBlock(new BlockPos(x + 10, ground + 3, z + dz), yellow, 3);
+            }
+        }
+        // Removable-looking striped swing gate across the lane.
+        for (int dx = 6; dx <= 9; dx++) {
+            level.setBlock(new BlockPos(x + dx, ground + 2, z + 7), dx % 2 == 0 ? yellow : dark, 3);
+        }
+        level.setBlock(new BlockPos(x + 6, ground + 1, z + 7), blocks.IRON_BLOCK.defaultBlockState(), 3);
+
+        // Guard booth: solid framed walls, actual glass windows, lit interior and a visible layered roof.
+        for (int dx = 0; dx < 5; dx++) {
+            for (int dz = 0; dz < 5; dz++) {
+                level.setBlock(new BlockPos(x + 1 + dx, ground, z + 1 + dz), lightGray, 3);
+                boolean edge = dx == 0 || dx == 4 || dz == 0 || dz == 4;
+                if (!edge) continue;
+                for (int h = 1; h <= 3; h++) {
+                    boolean doorway = dz == 0 && dx == 2 && h <= 2;
+                    boolean window = h == 2 && ((dx == 0 || dx == 4) && dz == 2 || (dz == 4 && dx == 2));
+                    if (doorway) continue;
+                    if (window) {
+                        level.setBlock(new BlockPos(x + 1 + dx, ground + h, z + 1 + dz),
+                                blocks.GLASS_PANE.defaultBlockState(), 3);
+                    } else {
+                        level.setBlock(new BlockPos(x + 1 + dx, ground + h, z + 1 + dz),
+                                h == 3 ? darkGreen : (h == 1 && (dx == 0 || dx == 4) ? lightGray : gray), 3);
+                    }
+                }
+            }
+        }
+        // Supported two-block iron door, facing the checkpoint lane.
+        var door = blocks.IRON_DOOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        level.setBlock(new BlockPos(x + 3, ground + 1, z + 1),
+                door.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+        level.setBlock(new BlockPos(x + 3, ground + 2, z + 1),
+                door.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+
+        // Roof is deliberately wider than the booth, with a contrasting rim and a raised center.
+        for (int dx = 0; dx < 7; dx++) {
+            for (int dz = 0; dz < 7; dz++) {
+                BlockPos roof = new BlockPos(x + dx, ground + 4, z + dz);
+                level.setBlock(roof, dx == 0 || dx == 6 || dz == 0 || dz == 6 ? dark : green, 3);
+            }
+        }
+        for (int dx = 2; dx <= 4; dx++)
+            for (int dz = 2; dz <= 4; dz++)
+                level.setBlock(new BlockPos(x + dx, ground + 5, z + dz), darkGreen, 3);
+        // Roof fascia and corner lamps remove the "plain cube" look.
+        for (int[] p : new int[][]{{1,1},{5,1},{1,5},{5,5}}) {
+            level.setBlock(new BlockPos(x + p[0], ground + 4, z + p[1]), blocks.SEA_LANTERN.defaultBlockState(), 3);
+        }
+        level.setBlock(new BlockPos(x + 2, ground + 1, z + 3), blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 4, ground + 1, z + 3), blocks.LANTERN.defaultBlockState(), 3);
+
+        // Sandbag firing positions on both sides of the road, arranged as low defensive walls.
+        for (int[] p : new int[][]{
+                {11,2},{12,2},{13,2},{11,3},{13,3},{11,4},{12,4},{13,4},
+                {1,10},{2,10},{3,10},{1,11},{3,11},{1,12},{2,12},{3,12}
+        }) {
+            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), blocks.SANDSTONE.defaultBlockState(), 3);
+            if ((p[0] + p[1]) % 3 == 0)
+                level.setBlock(new BlockPos(x + p[0], ground + 2, z + p[1]), blocks.SAND.defaultBlockState(), 3);
+        }
+
+        // Proper watch platform: four supports, a full deck, railings, ladder and a small roof.
+        int towerX = x + 11, towerZ = z + 10;
+        for (int[] corner : new int[][]{{0,0},{3,0},{0,3},{3,3}}) {
+            for (int h = 1; h <= 7; h++)
+                level.setBlock(new BlockPos(towerX + corner[0], ground + h, towerZ + corner[1]),
+                        blocks.IRON_BLOCK.defaultBlockState(), 3);
+        }
+        for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
+            level.setBlock(new BlockPos(towerX + dx, ground + 7, towerZ + dz), dark, 3);
+            if (dx == 0 || dx == 3 || dz == 0 || dz == 3)
+                level.setBlock(new BlockPos(towerX + dx, ground + 8, towerZ + dz),
+                        blocks.IRON_BARS.defaultBlockState(), 3);
+        }
+        // Ladder is attached to the outer face, not an isolated bar in the middle of the tower.
+        for (int h = 1; h <= 6; h++)
+            level.setBlock(new BlockPos(towerX + 1, ground + h, towerZ),
+                    blocks.LADDER.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+        for (int dx = -1; dx <= 4; dx++) for (int dz = -1; dz <= 4; dz++) {
+            level.setBlock(new BlockPos(towerX + dx, ground + 9, towerZ + dz),
+                    dx == -1 || dx == 4 || dz == -1 || dz == 4 ? green : darkGreen, 3);
+        }
+        level.setBlock(new BlockPos(towerX + 1, ground + 8, towerZ + 1), blocks.LANTERN.defaultBlockState(), 3);
+
+        // Floodlights and warning details at the entrance.
+        for (int[] p : new int[][]{{1,7},{14,7}}) {
+            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), blocks.IRON_BLOCK.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + p[0], ground + 2, z + p[1]), blocks.IRON_BARS.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x + p[0], ground + 3, z + p[1]), blocks.LANTERN.defaultBlockState(), 3);
+        }
+        level.setBlock(new BlockPos(x + 14, ground + 1, z + 14), blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+
+        // Supply chest with a small mixed military ration and ammunition cache.
+        BlockPos chestPos = new BlockPos(x + 2, ground + 1, z + 3);
+        if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            int rolls = 4 + random.nextInt(3);
             for (int i = 0; i < rolls; i++) {
                 ItemStack loot = switch (random.nextInt(5)) {
                     case 0 -> new ItemStack(ModItems.PM_AMMO.get(), 2 + random.nextInt(4));
@@ -1135,19 +1238,6 @@ public final class ZombieWorldEvents {
             }
             chest.setChanged();
         }
-        // Sandbag nests and a raised lookout platform with ladder.
-        for (int[] p : new int[][]{{11,2},{12,2},{13,2},{11,3},{13,3},{11,4},{12,4},{13,4},{2,11},{3,11},{4,11},{2,12},{4,12}}) {
-            level.setBlock(new BlockPos(x + p[0], ground + 1, z + p[1]), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 3);
-        }
-        for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
-            if (dx == 0 || dx == 3 || dz == 0 || dz == 3 || dx == 1 && dz == 1) level.setBlock(new BlockPos(x + 11 + dx, ground + 7, z + 10 + dz), gray, 3);
-        }
-        for (int h = 1; h <= 6; h++) level.setBlock(new BlockPos(x + 12, ground + h, z + 10), net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 12, ground + 7, z + 11), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
-        // Red warning marker and a damaged barricade detail.
-        level.setBlock(new BlockPos(x + 14, ground + 1, z + 14), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 5, ground + 3, z + 6), dark, 3);
-        level.setBlock(new BlockPos(x + 10, ground + 3, z + 9), net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
     }
 
     /** Locate command helper: generate the rare, large military compound if it has not been built yet. */
