@@ -31,5 +31,6 @@
   "item.zombieapocalypsepm.medkit": "First Aid Kit",
   "message.zombieapocalypsepm.bleeding_started": "You are bleeding! Use a bandage or first aid kit.",
   "message.zombieapocalypsepm.bandage_used": "Bleeding stopped.",
-  "message.zombieapocalypsepm.medkit_used": "First aid kit used: bleeding stopped and health restored."
+  "message.zombieapocalypsepm.medkit_used": "First aid kit used: bleeding stopped and health restored.",
+  "itemGroup.zombieapocalypsepm.main": "Zombie Apocalypse PM Items"
 }

@@ -34,5 +34,6 @@
   "item.zombieapocalypsepm.medkit": "Аптечка",
   "message.zombieapocalypsepm.bleeding_started": "Вы получили кровотечение! Используйте бинт или аптечку.",
   "message.zombieapocalypsepm.bandage_used": "Кровотечение остановлено.",
-  "message.zombieapocalypsepm.medkit_used": "Аптечка использована: кровотечение остановлено и здоровье восстановлено."
+  "message.zombieapocalypsepm.medkit_used": "Аптечка использована: кровотечение остановлено и здоровье восстановлено.",
+  "itemGroup.zombieapocalypsepm.main": "Zombie Apocalypse PM — Предметы мода"
 }
