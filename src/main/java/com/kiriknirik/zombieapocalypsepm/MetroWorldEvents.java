@@ -198,8 +198,11 @@ public final class MetroWorldEvents {
             int sy=surface-1-step,sz=z+10+step;
             // Clear the entire headroom above every stair step, including natural terrain.
             fill(level,x+4,sy+1,sz,x+6,sy+4,sz,air);
-            level.setBlock(new BlockPos(x+5,sy,sz),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
-                    .setValue(StairBlock.FACING,Direction.NORTH),3);
+            // Three adjacent stair blocks across the full stairwell, not a single center step.
+            for(int stairX=x+4;stairX<=x+6;stairX++) {
+                level.setBlock(new BlockPos(stairX,sy,sz),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(StairBlock.FACING,Direction.NORTH),3);
+            }
             fill(level,x+3,sy,sz,x+3,sy+4,sz,wall);
             fill(level,x+7,sy,sz,x+7,sy+4,sz,wall);
         }
