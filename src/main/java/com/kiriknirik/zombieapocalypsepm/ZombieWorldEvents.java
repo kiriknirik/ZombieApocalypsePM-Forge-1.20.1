@@ -1454,10 +1454,10 @@ public final class ZombieWorldEvents {
                                       net.minecraft.world.level.block.state.BlockState trimCanvas) {
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
 
-        // Wooden sleeping floor and solid wooden rear wall, while the front stays open.
+        // Keep the tent floor natural/open; retain the solid wooden rear wall.
         for (int dx = 1; dx <= 3; dx++) {
             for (int dz = 1; dz <= 3; dz++) {
-                level.setBlock(new BlockPos(x + dx, ground + 1, z + dz), spruce, 3);
+                level.setBlock(new BlockPos(x + dx, ground + 1, z + dz), air, 3);
             }
             level.setBlock(new BlockPos(x + dx, ground + 1, z), spruce, 3);
             level.setBlock(new BlockPos(x + dx, ground + 2, z), spruce, 3);
