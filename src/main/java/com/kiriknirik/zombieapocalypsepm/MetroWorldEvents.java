@@ -95,7 +95,7 @@ public final class MetroWorldEvents {
     }
     private static boolean isUpdatedMetro(ServerLevel level, ChunkPos chunk) {
         int markerY = findMetroFloor(level, chunk);
-        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 6, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
+        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 7, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
     }
 
     private static int findMetroFloor(ServerLevel level, ChunkPos chunk) {
@@ -224,15 +224,17 @@ public final class MetroWorldEvents {
             int sy=surface-1-step,sz=z+10+step;
             fill(level,x+3,sy+5,sz,x+7,sy+5,sz,Blocks.DEEPSLATE_BRICKS.defaultBlockState());
         }
-        // Keep the full three-block doorway open from the stairwell into the station hall.
-        fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+35,air);
-        // Add the missing final three-wide step at the foot of the descent for a smoother transition.
+        // Keep the stairwell-to-hall doorway open and extend the stair run by one full-width strip.
+        fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+36,air);
+        // Final added strip: three adjacent stair blocks, matching the width and direction of the flight.
         for(int stairX=x+4;stairX<=x+6;stairX++) {
             level.setBlock(new BlockPos(stairX,floorY,z+35),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
                     .setValue(StairBlock.FACING,Direction.NORTH),3);
+            level.setBlock(new BlockPos(stairX,floorY,z+36),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING,Direction.NORTH),3);
         }
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+6,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+7,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+6,floorY+1,z+15),Blocks.LANTERN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+40,floorY+1,z+15),Blocks.COBWEB.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+18,floorY+1,z+31),Blocks.COBWEB.defaultBlockState(),3);
