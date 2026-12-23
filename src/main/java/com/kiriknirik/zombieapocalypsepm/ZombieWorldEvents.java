@@ -1197,6 +1197,28 @@ public final class ZombieWorldEvents {
         event.setCanceled(true);
     }
 
+    /** Guards cannot hurt players or other tagged guards; zombie damage remains enabled. */
+    @SubscribeEvent
+    public static void preventSurvivorFriendlyFire(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (!(event.getEntity().level() instanceof ServerLevel)) return;
+
+        var source = event.getSource();
+        net.minecraft.world.entity.Entity attacker = source.getEntity();
+        net.minecraft.world.entity.Entity direct = source.getDirectEntity();
+
+        boolean fromGuard = isSettlementGuard(attacker) || isSettlementGuard(direct);
+        if (!fromGuard) return;
+
+        if (event.getEntity() instanceof Player || isSettlementGuard(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean isSettlementGuard(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof Villager villager
+                && villager.getPersistentData().getBoolean(SETTLEMENT_NPC_TAG);
+    }
+
     @SubscribeEvent
     public static void settlementVillagersShootZombies(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Villager villager)
@@ -1349,11 +1371,15 @@ public final class ZombieWorldEvents {
             }
         }
         for (int dz = 1; dz <= 3; dz++) {
-            level.setBlock(new BlockPos(x, ground + 2, z + dz), mainCanvas, 3);
-            level.setBlock(new BlockPos(x + 4, ground + 2, z + dz), mainCanvas, 3);
-            level.setBlock(new BlockPos(x + 1, ground + 3, z + dz), trimCanvas, 3);
-            level.setBlock(new BlockPos(x + 2, ground + 3, z + dz), mainCanvas, 3);
-            level.setBlock(new BlockPos(x + 3, ground + 3, z + dz), trimCanvas, 3);
+            // Hanging wooden side panels beneath the raised canvas.
+            level.setBlock(new BlockPos(x, ground + 2, z + dz), spruce, 3);
+            level.setBlock(new BlockPos(x + 4, ground + 2, z + dz), spruce, 3);
+            level.setBlock(new BlockPos(x, ground + 3, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 4, ground + 3, z + dz), mainCanvas, 3);
+            // Raise the ridge and sloped canvas by one full block.
+            level.setBlock(new BlockPos(x + 1, ground + 4, z + dz), trimCanvas, 3);
+            level.setBlock(new BlockPos(x + 2, ground + 4, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 3, ground + 4, z + dz), trimCanvas, 3);
         }
     }
 
