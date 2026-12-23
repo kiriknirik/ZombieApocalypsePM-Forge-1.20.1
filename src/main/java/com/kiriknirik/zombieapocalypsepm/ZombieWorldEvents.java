@@ -1218,7 +1218,9 @@ public final class ZombieWorldEvents {
             }
         }
 
-        // Open cargo box: floor plus two full blocks of side and rear wall.
+        // Open cargo bed: solid floor and two-block side walls.
+        // The rear end (z + 2) is deliberately left completely open, like a real
+        // military flatbed truck with no closed tailgate.
         for (int dx = 4; dx <= 7; dx++) {
             for (int dz = 2; dz <= 6; dz++) {
                 level.setBlock(new BlockPos(x + dx, deck + 2, z + dz), olive, 3);
@@ -1229,14 +1231,10 @@ public final class ZombieWorldEvents {
                 level.setBlock(new BlockPos(x + 3, deck + dy, z + dz), green, 3);
                 level.setBlock(new BlockPos(x + 8, deck + dy, z + dz), green, 3);
             }
+            // Front bulkhead directly behind the cab; rear opening stays clear.
             for (int dx = 3; dx <= 8; dx++) {
-                level.setBlock(new BlockPos(x + dx, deck + dy, z + 2), olive, 3);
+                level.setBlock(new BlockPos(x + dx, deck + dy, z + 6), olive, 3);
             }
-        }
-        // Tailgate with a visible dark metal top edge.
-        for (int dx = 4; dx <= 7; dx++) {
-            level.setBlock(new BlockPos(x + dx, deck + 3, z + 6), green, 3);
-            level.setBlock(new BlockPos(x + dx, deck + 4, z + 6), olive, 3);
         }
 
         // Two separate supply chests, clearly visible and reachable from the open top.
@@ -1276,10 +1274,14 @@ public final class ZombieWorldEvents {
                 }
             }
         }
+        // Full, closed cab roof: cover the entire cab footprint, not just its center.
+        for (int dx = 4; dx <= 7; dx++) {
+            for (int dz = 7; dz <= 10; dz++) {
+                level.setBlock(new BlockPos(x + dx, deck + 5, z + dz), olive, 3);
+            }
+        }
         for (int dx = 5; dx <= 6; dx++) {
             level.setBlock(new BlockPos(x + dx, deck + 3, z + 10), glass, 3);
-            level.setBlock(new BlockPos(x + dx, deck + 4, z + 10), olive, 3);
-            level.setBlock(new BlockPos(x + dx, deck + 5, z + 8), olive, 3);
         }
         level.setBlock(new BlockPos(x + 4, deck + 3, z + 8), glass, 3);
         level.setBlock(new BlockPos(x + 7, deck + 3, z + 8), glass, 3);
