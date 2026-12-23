@@ -1032,7 +1032,7 @@ public final class ZombieWorldEvents {
             String campKey = camp.level().dimension().location() + ":" + camp.pos().toLong() + ":survivor_camp";
             try {
                 if (camp.level().hasChunkAt(new BlockPos(camp.pos().getMinBlockX(), 64, camp.pos().getMinBlockZ()))
-                        && !hasAnyStructureInChunk(camp.level(), camp.pos())) {
+                        && !hasNearbyStructure(camp.level(), camp.pos(), 4)) {
                     buildSurvivorCamp(camp.level(), camp.pos(), false);
                 }
             } finally {
@@ -1046,7 +1046,8 @@ public final class ZombieWorldEvents {
             String settlementKey = settlement.level().dimension().location() + ":" + settlement.pos().toLong() + ":settlement";
             try {
                 if (settlement.level().hasChunkAt(new BlockPos(settlement.pos().getMinBlockX(), 64,
-                        settlement.pos().getMinBlockZ())) && !hasSurvivorSettlement(settlement.level(), settlement.pos())) {
+                        settlement.pos().getMinBlockZ())) && !hasSurvivorSettlement(settlement.level(), settlement.pos())
+                        && !hasNearbyStructure(settlement.level(), settlement.pos(), 4)) {
                     buildSurvivorSettlement(settlement.level(), settlement.pos());
                 }
             } finally {
@@ -1065,7 +1066,8 @@ public final class ZombieWorldEvents {
                         && !hasSurvivorHouse(gasLevel, gasPos)
                         && !hasMiniTown(gasLevel, gasPos)
                         && !hasSurvivorSettlement(gasLevel, gasPos) && !hasCheckpoint(gasLevel, gasPos)
-                        && !isInsideMilitaryBaseFootprint(gasLevel, gasPos)) {
+                        && !isInsideMilitaryBaseFootprint(gasLevel, gasPos)
+                        && !hasNearbyStructure(gasLevel, gasPos, 4)) {
                     buildAbandonedGasStation(gasLevel, gasPos);
                 }
             } finally {
@@ -1081,7 +1083,7 @@ public final class ZombieWorldEvents {
                 ServerLevel wreckLevel = wreck.level();
                 ChunkPos wreckPos = wreck.pos();
                 if (wreckLevel.hasChunkAt(new BlockPos(wreckPos.getMinBlockX(), 64, wreckPos.getMinBlockZ()))
-                        && !hasAnyStructureInChunk(wreckLevel, wreckPos)) {
+                        && !hasNearbyStructure(wreckLevel, wreckPos, 4)) {
                     buildOverturnedMilitaryTruck(wreckLevel, wreckPos,
                             net.minecraft.util.RandomSource.create(wreckLevel.getSeed() ^ wreckPos.toLong() * 341873128712L ^ 0x1F83D9ABFB41BD6BL));
                 }
@@ -1099,7 +1101,7 @@ public final class ZombieWorldEvents {
                 ChunkPos checkpointPos = checkpoint.pos();
                 if (checkpointLevel.hasChunkAt(new BlockPos(checkpointPos.getMinBlockX(), 64, checkpointPos.getMinBlockZ()))
                         && !hasCheckpoint(checkpointLevel, checkpointPos)
-                        && !hasAnyStructureInChunk(checkpointLevel, checkpointPos)) {
+                        && !hasNearbyStructure(checkpointLevel, checkpointPos, 4)) {
                     buildMilitaryCheckpoint(checkpointLevel, checkpointPos,
                             net.minecraft.util.RandomSource.create(checkpointLevel.getSeed() ^ checkpointPos.toLong() * 341873128712L ^ 0x510E527FADE682D1L));
                 }
@@ -1114,7 +1116,8 @@ public final class ZombieWorldEvents {
             String militaryKey = military.level().dimension().location() + ":" + military.pos().toLong() + ":military";
             try {
                 if (military.level().hasChunkAt(new BlockPos(military.pos().getMinBlockX(), 64,
-                        military.pos().getMinBlockZ())) && !hasMilitaryBase(military.level(), military.pos())) {
+                        military.pos().getMinBlockZ())) && !hasMilitaryBase(military.level(), military.pos())
+                        && !hasNearbyStructure(military.level(), military.pos(), 5)) {
                     buildMilitaryBase(military.level(), military.pos());
                 }
             } finally {
@@ -1136,7 +1139,8 @@ public final class ZombieWorldEvents {
                 if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)
                         || hasSurvivorHouse(level, pos) || hasGasStation(level, pos)
                         || hasSurvivorSettlement(level, pos) || hasCheckpoint(level, pos)
-                        || isInsideMilitaryBaseFootprint(level, pos)) return;
+                        || isInsideMilitaryBaseFootprint(level, pos)
+                        || hasNearbyStructure(level, pos, 4)) return;
                 buildMiniTown(level, pos, random);
             } else {
                 // One small house at most per chunk. Keep its complete 5x5 footprint
@@ -1144,7 +1148,8 @@ public final class ZombieWorldEvents {
                 // or overlap houses. Also leave towns, settlements and military bases intact.
                 if (random.nextInt(200) != 0 || hasMiniTown(level, pos)
                         || hasGasStation(level, pos) || hasSurvivorSettlement(level, pos)
-                        || hasCheckpoint(level, pos) || isInsideMilitaryBaseFootprint(level, pos)) return;
+                        || hasCheckpoint(level, pos) || isInsideMilitaryBaseFootprint(level, pos)
+                        || hasNearbyStructure(level, pos, 4)) return;
 
                 int x = pos.getMinBlockX() + 5;
                 int z = pos.getMinBlockZ() + 5;
@@ -1448,6 +1453,21 @@ public final class ZombieWorldEvents {
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
             if (level.getBlockState(new BlockPos(markerX, y, markerZ))
                     .is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Keeps naturally generated landmarks from clustering together.
+     * Only checks already-loaded neighboring chunks, so this does not force-load a large area.
+     */
+    private static boolean hasNearbyStructure(ServerLevel level, ChunkPos center, int radiusChunks) {
+        for (int dx = -radiusChunks; dx <= radiusChunks; dx++) {
+            for (int dz = -radiusChunks; dz <= radiusChunks; dz++) {
+                ChunkPos nearby = new ChunkPos(center.x + dx, center.z + dz);
+                BlockPos probe = new BlockPos(nearby.getMinBlockX(), 64, nearby.getMinBlockZ());
+                if (level.hasChunkAt(probe) && hasAnyStructureInChunk(level, nearby)) return true;
+            }
         }
         return false;
     }
