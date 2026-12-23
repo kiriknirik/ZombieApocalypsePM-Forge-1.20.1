@@ -737,11 +737,12 @@ public final class ZombieWorldEvents {
                             ChunkPos candidate = new ChunkPos(origin.x + offset[0], origin.z + offset[1]);
                             level.getChunk(candidate.x, candidate.z);
                             if (hasAnyStructureInChunk(level, candidate)) continue;
-                            buildOverturnedMilitaryTruck(level, candidate,
-                                    net.minecraft.util.RandomSource.create(level.random.nextLong()));
-                            destination = candidate;
-                            created = true;
-                            break;
+                            if (buildOverturnedMilitaryTruck(level, candidate,
+                                    net.minecraft.util.RandomSource.create(level.random.nextLong()))) {
+                                destination = candidate;
+                                created = true;
+                                break;
+                            }
                         }
                     }
                     if (destination == null) {
@@ -753,7 +754,7 @@ public final class ZombieWorldEvents {
                     // Land on the clear front section of the truck's cargo bed,
                     // not at the chunk center (which can be outside the vehicle).
                     int x = destination.getMinBlockX() + 6;
-                    int z = destination.getMinBlockZ() + 5;
+                    int z = destination.getMinBlockZ() + 8;
                     int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
                     final boolean createdWreck = created;
@@ -1186,8 +1187,8 @@ public final class ZombieWorldEvents {
      * An overturned military cargo truck with exposed wheels, a crushed cab,
      * scattered supplies and a small impact scar. Kept inside one chunk.
      */
-    private static void buildOverturnedMilitaryTruck(ServerLevel level, ChunkPos chunk,
-                                                       net.minecraft.util.RandomSource random) {
+    private static boolean buildOverturnedMilitaryTruck(ServerLevel level, ChunkPos chunk,
+                                                          net.minecraft.util.RandomSource random) {
         int x = chunk.getMinBlockX() + 2;
         int z = chunk.getMinBlockZ() + 2;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 5) - 1;
@@ -1205,7 +1206,7 @@ public final class ZombieWorldEvents {
         for (int dx = 0; dx < 12; dx++) {
             for (int dz = 0; dz < 12; dz++) {
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
-                if (Math.abs(surface - ground) > 2) return;
+                if (Math.abs(surface - ground) > 2) return false;
             }
         }
         for (int dx = 0; dx < 12; dx++) {
@@ -1330,6 +1331,7 @@ public final class ZombieWorldEvents {
         // Structure marker used to prevent duplicate generation.
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground, chunk.getMinBlockZ() + 15),
                 net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+        return true;
     }
 
     /** Small roadside checkpoint with a gate, guard booth, sandbags and a watch platform. */
