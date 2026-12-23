@@ -1277,11 +1277,12 @@ public final class ZombieWorldEvents {
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 5) - 1;
 
         // Avoid placing a camp on water or sharply uneven terrain.
-        for (int dx = 0; dx < 12; dx++) {
-            for (int dz = 0; dz < 12; dz++) {
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+        // The camp now occupies a wider 14x14 footprint so both tents and the entrance are usable.
+        for (int dx = 0; dx < 14; dx++) {
+            for (int dz = 0; dz < 14; dz++) {
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x - 1 + dx, z - 1 + dz) - 1;
                 if (Math.abs(surface - ground) > 2
-                        || !level.getFluidState(new BlockPos(x + dx, surface, z + dz)).isEmpty()) return;
+                        || !level.getFluidState(new BlockPos(x - 1 + dx, surface, z - 1 + dz)).isEmpty()) return;
             }
         }
 
@@ -1293,8 +1294,8 @@ public final class ZombieWorldEvents {
         var whiteWool = net.minecraft.world.level.block.Blocks.WHITE_WOOL.defaultBlockState();
         var log = net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState();
 
-        for (int dx = 0; dx < 12; dx++) {
-            for (int dz = 0; dz < 12; dz++) {
+        for (int dx = -1; dx < 13; dx++) {
+            for (int dz = -1; dz < 13; dz++) {
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
                 for (int y = ground + 1; y <= ground + 5; y++) {
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
@@ -1305,29 +1306,26 @@ public final class ZombieWorldEvents {
             }
         }
 
-        // Scrappy perimeter with a deliberate entrance.
-        for (int i = 1; i < 11; i++) {
-            if (i != 5 && i != 6) {
-                level.setBlock(new BlockPos(x + i, ground + 1, z + 1), fence, 3);
-                level.setBlock(new BlockPos(x + i, ground + 1, z + 10), fence, 3);
-                level.setBlock(new BlockPos(x + 1, ground + 1, z + i), fence, 3);
-                level.setBlock(new BlockPos(x + 10, ground + 1, z + i), fence, 3);
+        // Expanded 14x14 perimeter with a two-block-wide entrance.
+        for (int i = 1; i <= 14; i++) {
+            if (i != 7 && i != 8) {
+                level.setBlock(new BlockPos(x - 1 + i, ground + 1, z - 1), fence, 3);
+                level.setBlock(new BlockPos(x - 1 + i, ground + 1, z + 12), fence, 3);
+                level.setBlock(new BlockPos(x - 1, ground + 1, z - 1 + i), fence, 3);
+                level.setBlock(new BlockPos(x + 12, ground + 1, z - 1 + i), fence, 3);
             }
         }
-        // Two low canvas tents, built as recognizable A-frame shelters.
-        for (int i = 0; i < 4; i++) {
-            level.setBlock(new BlockPos(x + 2 + i, ground + 1, z + 3), spruce, 3);
-            level.setBlock(new BlockPos(x + 2 + i, ground + 2, z + 3), i % 2 == 0 ? wool : whiteWool, 3);
-            level.setBlock(new BlockPos(x + 2 + i, ground + 1, z + 5), spruce, 3);
-            level.setBlock(new BlockPos(x + 2 + i, ground + 2, z + 5), i % 2 == 0 ? whiteWool : wool, 3);
-            level.setBlock(new BlockPos(x + 6 + i, ground + 1, z + 7), spruce, 3);
-            level.setBlock(new BlockPos(x + 6 + i, ground + 2, z + 7), i % 2 == 0 ? wool : whiteWool, 3);
-        }
-        level.setBlock(new BlockPos(x + 5, ground + 1, z + 5), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 3, ground + 1, z + 8), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 4, ground + 1, z + 8), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 8, ground + 1, z + 3), log, 3);
-        level.setBlock(new BlockPos(x + 8, ground + 2, z + 3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+
+        // Two proper walk-in A-frame tents: 5x5 each, clear two-block-high interiors,
+        // open entrances and a raised canvas ridge.
+        buildCampTent(level, x + 1, ground, z + 1, spruce, wool, whiteWool);
+        buildCampTent(level, x + 8, ground, z + 7, spruce, whiteWool, wool);
+
+        level.setBlock(new BlockPos(x + 6, ground + 1, z + 6), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 6, ground + 1, z + 10), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 7, ground + 1, z + 10), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 10, ground + 1, z + 3), log, 3);
+        level.setBlock(new BlockPos(x + 10, ground + 2, z + 3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground + 1,
                 chunk.getMinBlockZ() + 15), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
 
@@ -1336,6 +1334,26 @@ public final class ZombieWorldEvents {
         spawnSettlementVillager(level, x + 7.5D, ground + 1, z + 5.5D);
         if (level.random.nextBoolean()) {
             spawnSettlementVillager(level, x + 6.5D, ground + 1, z + 8.5D);
+        }
+    }
+
+    /** Builds a 5x5 canvas shelter with a walk-in, two-block-high interior. */
+    private static void buildCampTent(ServerLevel level, int x, int ground, int z,
+                                      net.minecraft.world.level.block.state.BlockState spruce,
+                                      net.minecraft.world.level.block.state.BlockState mainCanvas,
+                                      net.minecraft.world.level.block.state.BlockState trimCanvas) {
+        for (int dx = 1; dx <= 3; dx++) {
+            for (int dz = 1; dz <= 3; dz++) {
+                level.setBlock(new BlockPos(x + dx, ground + 1, z + dz), spruce, 3);
+                level.setBlock(new BlockPos(x + dx, ground + 2, z + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        for (int dz = 1; dz <= 3; dz++) {
+            level.setBlock(new BlockPos(x, ground + 2, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 4, ground + 2, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 1, ground + 3, z + dz), trimCanvas, 3);
+            level.setBlock(new BlockPos(x + 2, ground + 3, z + dz), mainCanvas, 3);
+            level.setBlock(new BlockPos(x + 3, ground + 3, z + dz), trimCanvas, 3);
         }
     }
 
