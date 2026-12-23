@@ -26,5 +26,10 @@
   "item.zombieapocalypsepm.winchester_ammo": ".30-30 Winchester Cartridge",
   "item.zombieapocalypsepm.runner_zombie_spawn_egg": "Runner Zombie Spawn Egg",
   "item.zombieapocalypsepm.armored_zombie_spawn_egg": "Armored Zombie Spawn Egg",
-  "item.zombieapocalypsepm.heavy_zombie_spawn_egg": "Heavy Zombie Spawn Egg"
+  "item.zombieapocalypsepm.heavy_zombie_spawn_egg": "Heavy Zombie Spawn Egg",
+  "item.zombieapocalypsepm.bandage": "Bandage",
+  "item.zombieapocalypsepm.medkit": "First Aid Kit",
+  "message.zombieapocalypsepm.bleeding_started": "You are bleeding! Use a bandage or first aid kit.",
+  "message.zombieapocalypsepm.bandage_used": "Bleeding stopped.",
+  "message.zombieapocalypsepm.medkit_used": "First aid kit used: bleeding stopped and health restored."
 }

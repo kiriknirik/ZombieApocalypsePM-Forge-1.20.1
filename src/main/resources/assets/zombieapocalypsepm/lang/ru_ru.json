@@ -29,5 +29,10 @@
   "item.zombieapocalypsepm.winchester_ammo": "Патрон .30-30 Winchester",
   "item.zombieapocalypsepm.runner_zombie_spawn_egg": "Яйцо призыва зомби-бегуна",
   "item.zombieapocalypsepm.armored_zombie_spawn_egg": "Яйцо призыва бронированного зомби",
-  "item.zombieapocalypsepm.heavy_zombie_spawn_egg": "Яйцо призыва тяжеловеса"
+  "item.zombieapocalypsepm.heavy_zombie_spawn_egg": "Яйцо призыва тяжеловеса",
+  "item.zombieapocalypsepm.bandage": "Бинт",
+  "item.zombieapocalypsepm.medkit": "Аптечка",
+  "message.zombieapocalypsepm.bleeding_started": "Вы получили кровотечение! Используйте бинт или аптечку.",
+  "message.zombieapocalypsepm.bandage_used": "Кровотечение остановлено.",
+  "message.zombieapocalypsepm.medkit_used": "Аптечка использована: кровотечение остановлено и здоровье восстановлено."
 }

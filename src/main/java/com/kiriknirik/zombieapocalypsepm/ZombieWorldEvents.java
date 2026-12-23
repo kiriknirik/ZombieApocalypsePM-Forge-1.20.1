@@ -72,6 +72,10 @@ public final class ZombieWorldEvents {
 
     private static final String SETTLEMENT_NPC_TAG = "ZombieApocalypseSettlementNPC";
     private static final String SETTLEMENT_TRADE_TAG = "ZombieApocalypseSettlementTrade";
+    private static final String PLAYER_BLEEDING_TAG = "ZombieApocalypseBleeding";
+    private static final String PLAYER_BLEED_NEXT_DAMAGE_TAG = "ZombieApocalypseBleedNextDamage";
+    private static final long BLEED_DAMAGE_INTERVAL_TICKS = 60L; // Every 3 seconds.
+    private static final float BLEED_DAMAGE = 1.0F; // Half a heart per tick.
     private ZombieWorldEvents() {}
 
     /**
@@ -580,6 +584,83 @@ public final class ZombieWorldEvents {
         }
         if (event.getEntity() instanceof Zombie && event.getSource().is(DamageTypeTags.IS_FIRE)) {
             event.setCanceled(true);
+        }
+    }
+
+
+    /** Returns whether this player currently has untreated bleeding. */
+    public static boolean isBleeding(Player player) {
+        return player.getPersistentData().getBoolean(PLAYER_BLEEDING_TAG);
+    }
+
+    /** Clears the bleeding state and its scheduled damage tick. */
+    public static boolean stopBleeding(Player player) {
+        boolean wasBleeding = isBleeding(player);
+        player.getPersistentData().remove(PLAYER_BLEEDING_TAG);
+        player.getPersistentData().remove(PLAYER_BLEED_NEXT_DAMAGE_TAG);
+        return wasBleeding;
+    }
+
+    /**
+     * Some zombie melee hits cause a persistent wound. Stronger variants are
+     * more likely to cause bleeding, but repeated hits never stack the effect.
+     */
+    @SubscribeEvent
+    public static void applyZombieBleeding(LivingDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+                || player.level().isClientSide
+                || player.isCreative()
+                || player.isSpectator()
+                || event.getAmount() <= 0.0F
+                || !(event.getSource().getEntity() instanceof Zombie attacker)
+                || isBleeding(player)) {
+            return;
+        }
+
+        var attackerData = attacker.getPersistentData();
+        float chance = 0.20F;
+        if (attackerData.getBoolean(HEAVY_ZOMBIE_TAG)) {
+            chance = 0.40F;
+        } else if (attackerData.getBoolean(ARMORED_ZOMBIE_TAG)) {
+            chance = 0.30F;
+        } else if (attackerData.getBoolean(RUNNER_ZOMBIE_TAG)) {
+            chance = 0.30F;
+        } else if (attackerData.getBoolean(MILITARY_ZOMBIE_TAG)) {
+            chance = 0.25F;
+        }
+
+        if (attacker.getRandom().nextFloat() < chance) {
+            player.getPersistentData().putBoolean(PLAYER_BLEEDING_TAG, true);
+            player.getPersistentData().putLong(PLAYER_BLEED_NEXT_DAMAGE_TAG,
+                    player.level().getGameTime() + BLEED_DAMAGE_INTERVAL_TICKS);
+            player.displayClientMessage(Component.translatable(
+                    "message.zombieapocalypsepm.bleeding_started"), true);
+        }
+    }
+
+    /** Applies small periodic damage until a bandage or medkit treats the wound. */
+    @SubscribeEvent
+    public static void tickPlayerBleeding(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        if (!player.isAlive() || player.isCreative() || player.isSpectator()) {
+            stopBleeding(player);
+            return;
+        }
+        if (!isBleeding(player) || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        long now = level.getGameTime();
+        long nextDamage = player.getPersistentData().getLong(PLAYER_BLEED_NEXT_DAMAGE_TAG);
+        if (nextDamage <= 0L) {
+            player.getPersistentData().putLong(PLAYER_BLEED_NEXT_DAMAGE_TAG,
+                    now + BLEED_DAMAGE_INTERVAL_TICKS);
+        } else if (now >= nextDamage) {
+            player.getPersistentData().putLong(PLAYER_BLEED_NEXT_DAMAGE_TAG,
+                    now + BLEED_DAMAGE_INTERVAL_TICKS);
+            player.hurt(level.damageSources().magic(), BLEED_DAMAGE);
         }
     }
 
@@ -1639,7 +1720,18 @@ public final class ZombieWorldEvents {
         }
 
         level.setBlock(new BlockPos(x + 6, ground + 1, z + 10), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 7, ground + 1, z + 10), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        BlockPos campSupplyChestPos = new BlockPos(x + 7, ground + 1, z + 10);
+        level.setBlock(campSupplyChestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        if (level.getBlockEntity(campSupplyChestPos)
+                instanceof net.minecraft.world.level.block.entity.ChestBlockEntity campSupplyChest) {
+            campSupplyChest.setItem(level.random.nextInt(campSupplyChest.getContainerSize()),
+                    new ItemStack(ModItems.BANDAGE.get(), 1 + level.random.nextInt(2)));
+            if (level.random.nextInt(4) == 0) {
+                campSupplyChest.setItem(level.random.nextInt(campSupplyChest.getContainerSize()),
+                        new ItemStack(ModItems.MEDKIT.get(), 1));
+            }
+            campSupplyChest.setChanged();
+        }
         level.setBlock(new BlockPos(x + 10, ground + 1, z + 3), log, 3);
         level.setBlock(new BlockPos(x + 10, ground + 2, z + 3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground + 1,
@@ -2015,12 +2107,15 @@ public final class ZombieWorldEvents {
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             int rolls = 4 + random.nextInt(3);
             for (int i = 0; i < rolls; i++) {
-                ItemStack loot = switch (random.nextInt(5)) {
+                ItemStack loot = switch (random.nextInt(6)) {
                     case 0 -> new ItemStack(ModItems.PM_AMMO.get(), 2 + random.nextInt(4));
                     case 1 -> new ItemStack(ModItems.AK47_AMMO.get(), 2 + random.nextInt(4));
                     case 2 -> new ItemStack(Items.COOKED_BEEF, 1 + random.nextInt(3));
                     case 3 -> new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
-                    default -> new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(4));
+                    case 4 -> new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(4));
+                    default -> random.nextBoolean()
+                            ? new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2))
+                            : new ItemStack(ModItems.MEDKIT.get(), 1);
                 };
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
             }
@@ -2641,16 +2736,18 @@ public final class ZombieWorldEvents {
             int slot = random.nextInt(chest.getContainerSize());
             int choice = random.nextInt(100);
             ItemStack stack;
-            if (choice < 28) {
-                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(),
-                        1 + random.nextInt(4));
-            } else if (choice < 48) {
-                stack = new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(),
-                        1 + random.nextInt(3));
-            } else if (choice < 72) {
+            if (choice < 24) {
+                stack = new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(4));
+            } else if (choice < 42) {
+                stack = new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(3));
+            } else if (choice < 62) {
                 stack = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(4));
-            } else {
+            } else if (choice < 84) {
                 stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+            } else if (choice < 97) {
+                stack = new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+            } else {
+                stack = new ItemStack(ModItems.MEDKIT.get(), 1);
             }
             if (chest.getItem(slot).isEmpty()) {
                 chest.setItem(slot, stack);

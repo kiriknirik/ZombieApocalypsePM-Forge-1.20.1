@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "RGR",
+    "III"
+  ],
+  "key": {
+    "B": {
+      "item": "zombieapocalypsepm:bandage"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "zombieapocalypsepm:medkit",
+    "count": 1
+  }
+}
