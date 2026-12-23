@@ -607,6 +607,23 @@ public final class ZombieWorldEvents {
         }
     }
 
+    /**
+     * Applies one bleeding wound to a player and synchronizes its HUD effect.
+     * Returns false when the player is already bleeding.
+     */
+    public static boolean applyBleeding(Player player) {
+        if (player.level().isClientSide || !player.isAlive() || isBleeding(player)) {
+            return false;
+        }
+        player.getPersistentData().putBoolean(PLAYER_BLEEDING_TAG, true);
+        player.getPersistentData().putLong(PLAYER_BLEED_NEXT_DAMAGE_TAG,
+                player.level().getGameTime() + BLEED_DAMAGE_INTERVAL_TICKS);
+        syncBleedingStatus(player);
+        player.displayClientMessage(Component.translatable(
+                "message.zombieapocalypsepm.bleeding_started"), true);
+        return true;
+    }
+
     /** Clears the bleeding state and immediately removes its client-side HUD effect. */
     public static boolean stopBleeding(Player player) {
         boolean wasBleeding = isBleeding(player);
@@ -614,6 +631,28 @@ public final class ZombieWorldEvents {
         player.getPersistentData().remove(PLAYER_BLEED_NEXT_DAMAGE_TAG);
         if (wasBleeding) syncBleedingStatus(player);
         return wasBleeding;
+    }
+
+    /** Test command: applies the real bleeding effect to the command sender. */
+    @SubscribeEvent
+    public static void registerBleedingCommand(RegisterCommandsEvent event) {
+        var command = Commands.literal("bleed")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    Player player = context.getSource().getPlayerOrException();
+                    if (!applyBleeding(player)) {
+                        context.getSource().sendFailure(Component.literal(
+                                "У вас уже есть кровотечение."));
+                        return 0;
+                    }
+                    context.getSource().sendSuccess(() -> Component.literal(
+                            "На вас наложено кровотечение."), false);
+                    return 1;
+                });
+        event.getDispatcher().register(command);
+        event.getDispatcher().register(Commands.literal("bleeding")
+                .requires(source -> source.hasPermission(2))
+                .executes(command.getCommand()));
     }
 
     /** Restores the HUD state after login or changing dimensions. */
@@ -671,12 +710,7 @@ public final class ZombieWorldEvents {
         }
 
         if (attacker.getRandom().nextFloat() < chance) {
-            player.getPersistentData().putBoolean(PLAYER_BLEEDING_TAG, true);
-            player.getPersistentData().putLong(PLAYER_BLEED_NEXT_DAMAGE_TAG,
-                    player.level().getGameTime() + BLEED_DAMAGE_INTERVAL_TICKS);
-            syncBleedingStatus(player);
-            player.displayClientMessage(Component.translatable(
-                    "message.zombieapocalypsepm.bleeding_started"), true);
+            applyBleeding(player);
         }
     }
 
