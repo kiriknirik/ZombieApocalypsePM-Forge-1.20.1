@@ -765,7 +765,7 @@ public final class ZombieWorldEvents {
         level.getChunk(pos.x, pos.z);
         if (hasMiniTown(level, pos)) return true;
         if (hasSurvivorHouse(level, pos) || hasGasStation(level, pos)
-                || hasSurvivorSettlement(level, pos)
+                || hasSurvivorSettlement(level, pos) || hasCheckpoint(level, pos)
                 || isInsideMilitaryBaseFootprint(level, pos)) return false;
 
         buildMiniTown(level, pos, random);
@@ -843,7 +843,7 @@ public final class ZombieWorldEvents {
                         && !hasGasStation(gasLevel, gasPos)
                         && !hasSurvivorHouse(gasLevel, gasPos)
                         && !hasMiniTown(gasLevel, gasPos)
-                        && !hasSurvivorSettlement(gasLevel, gasPos)
+                        && !hasSurvivorSettlement(gasLevel, gasPos) && !hasCheckpoint(gasLevel, gasPos)
                         && !isInsideMilitaryBaseFootprint(gasLevel, gasPos)) {
                     buildAbandonedGasStation(gasLevel, gasPos);
                 }
@@ -897,7 +897,7 @@ public final class ZombieWorldEvents {
             if (pending.miniTown()) {
                 if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)
                         || hasSurvivorHouse(level, pos) || hasGasStation(level, pos)
-                        || hasSurvivorSettlement(level, pos)
+                        || hasSurvivorSettlement(level, pos) || hasCheckpoint(level, pos)
                         || isInsideMilitaryBaseFootprint(level, pos)) return;
                 buildMiniTown(level, pos, random);
             } else {
@@ -906,7 +906,7 @@ public final class ZombieWorldEvents {
                 // or overlap houses. Also leave towns, settlements and military bases intact.
                 if (random.nextInt(200) != 0 || hasMiniTown(level, pos)
                         || hasGasStation(level, pos) || hasSurvivorSettlement(level, pos)
-                        || isInsideMilitaryBaseFootprint(level, pos)) return;
+                        || hasCheckpoint(level, pos) || isInsideMilitaryBaseFootprint(level, pos)) return;
 
                 int x = pos.getMinBlockX() + 5;
                 int z = pos.getMinBlockZ() + 5;
@@ -1164,6 +1164,15 @@ public final class ZombieWorldEvents {
     }
 
     /** The central supply chest is the unique marker for the large compound. */
+    private static boolean checkpointInMilitaryFootprint(ServerLevel level, ChunkPos origin) {
+        for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
+            ChunkPos part = new ChunkPos(origin.x + dx, origin.z + dz);
+            BlockPos probe = new BlockPos(part.getMinBlockX(), 64, part.getMinBlockZ());
+            if (level.hasChunkAt(probe) && hasCheckpoint(level, part)) return true;
+        }
+        return false;
+    }
+
     private static boolean hasMilitaryBase(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX() + 32;
         int z = chunk.getMinBlockZ() + 32;
@@ -1197,6 +1206,7 @@ public final class ZombieWorldEvents {
     private static void buildMilitaryBase(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
+        if (checkpointInMilitaryFootprint(level, chunk)) return;
         int size = 64;
         // Load the full 4x4-chunk footprint before placing blocks across chunk borders.
         for (int cx = 0; cx < 4; cx++) {
@@ -1517,7 +1527,7 @@ public final class ZombieWorldEvents {
         // Never overwrite a house, settlement, or an existing military compound.
         if (hasMiniTown(level, chunk) || hasSurvivorHouse(level, chunk)
                 || hasGasStation(level, chunk) || hasSurvivorSettlement(level, chunk)
-                || isInsideMilitaryBaseFootprint(level, chunk)) return;
+                || hasCheckpoint(level, chunk) || isInsideMilitaryBaseFootprint(level, chunk)) return;
 
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
