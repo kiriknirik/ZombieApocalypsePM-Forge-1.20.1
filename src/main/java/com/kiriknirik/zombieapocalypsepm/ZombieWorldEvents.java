@@ -1401,6 +1401,9 @@ public final class ZombieWorldEvents {
         var wool = net.minecraft.world.level.block.Blocks.GREEN_WOOL.defaultBlockState();
         var whiteWool = net.minecraft.world.level.block.Blocks.WHITE_WOOL.defaultBlockState();
         var log = net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState();
+        var cobweb = net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState();
+        // Most camps are occupied; occasionally generate an abandoned, damaged camp.
+        boolean abandonedCamp = level.random.nextInt(4) == 0;
 
         for (int dx = -1; dx < 13; dx++) {
             for (int dz = -1; dz < 13; dz++) {
@@ -1429,7 +1432,22 @@ public final class ZombieWorldEvents {
         buildCampTent(level, x + 1, ground, z + 1, spruce, wool, whiteWool);
         buildCampTent(level, x + 8, ground, z + 7, spruce, wool, whiteWool);
 
-        level.setBlock(new BlockPos(x + 6, ground + 1, z + 6), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+        if (abandonedCamp) {
+            // Abandoned camps have torn canvas, a broken fence, cobwebs and no living guards.
+            level.setBlock(new BlockPos(x + 3, ground + 3, z + 3), air, 3);
+            level.setBlock(new BlockPos(x + 2, ground + 3, z + 2), air, 3);
+            level.setBlock(new BlockPos(x + 8, ground + 3, z + 9), air, 3);
+            level.setBlock(new BlockPos(x + 9, ground + 3, z + 8), air, 3);
+            level.setBlock(new BlockPos(x, ground + 2, z + 3), air, 3);
+            level.setBlock(new BlockPos(x + 12, ground + 2, z + 9), air, 3);
+            level.setBlock(new BlockPos(x + 5, ground + 1, z - 1), air, 3);
+            level.setBlock(new BlockPos(x + 6, ground + 1, z - 1), air, 3);
+            level.setBlock(new BlockPos(x + 2, ground + 2, z + 2), cobweb, 3);
+            level.setBlock(new BlockPos(x + 9, ground + 2, z + 9), cobweb, 3);
+        } else {
+            level.setBlock(new BlockPos(x + 6, ground + 1, z + 6), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+        }
+
         level.setBlock(new BlockPos(x + 6, ground + 1, z + 10), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 7, ground + 1, z + 10), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 10, ground + 1, z + 3), log, 3);
@@ -1437,13 +1455,15 @@ public final class ZombieWorldEvents {
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground + 1,
                 chunk.getMinBlockZ() + 15), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
 
-        // Existing survivor villagers already carry MP5s, defend the camp and offer trades.
-        double campCenterX = x + 6.0D;
-        double campCenterZ = z + 6.0D;
-        spawnCampGuard(level, x + 4.5D, ground + 1, z + 6.5D, campCenterX, ground + 1, campCenterZ);
-        spawnCampGuard(level, x + 7.5D, ground + 1, z + 5.5D, campCenterX, ground + 1, campCenterZ);
-        if (level.random.nextBoolean()) {
-            spawnCampGuard(level, x + 6.5D, ground + 1, z + 8.5D, campCenterX, ground + 1, campCenterZ);
+        // Occupied camps get the armed MP5 defenders and their usual trading behavior.
+        if (!abandonedCamp) {
+            double campCenterX = x + 6.0D;
+            double campCenterZ = z + 6.0D;
+            spawnCampGuard(level, x + 4.5D, ground + 1, z + 6.5D, campCenterX, ground + 1, campCenterZ);
+            spawnCampGuard(level, x + 7.5D, ground + 1, z + 5.5D, campCenterX, ground + 1, campCenterZ);
+            if (level.random.nextBoolean()) {
+                spawnCampGuard(level, x + 6.5D, ground + 1, z + 8.5D, campCenterX, ground + 1, campCenterZ);
+            }
         }
     }
 
