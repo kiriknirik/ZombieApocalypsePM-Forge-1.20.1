@@ -689,8 +689,9 @@ public final class ZombieWorldEvents {
                     int z = destination.getMinBlockZ() + 5;
                     int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
                     player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
+                    final boolean createdStation = created;
                     context.getSource().sendSuccess(() -> Component.literal(
-                            created ? "Телепортация к новой заброшенной заправке!" : "Телепортация к найденной заправке!"), false);
+                            createdStation ? "Телепортация к новой заброшенной заправке!" : "Телепортация к найденной заправке!"), false);
                     return 1;
                 }));
     }
