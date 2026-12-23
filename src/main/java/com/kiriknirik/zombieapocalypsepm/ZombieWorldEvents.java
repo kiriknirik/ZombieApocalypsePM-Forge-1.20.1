@@ -1307,8 +1307,8 @@ public final class ZombieWorldEvents {
         }
 
         // Expanded 14x14 perimeter with a two-block-wide entrance.
-        for (int i = 1; i <= 14; i++) {
-            if (i != 7 && i != 8) {
+        for (int i = 0; i < 14; i++) {
+            if (i != 6 && i != 7) {
                 level.setBlock(new BlockPos(x - 1 + i, ground + 1, z - 1), fence, 3);
                 level.setBlock(new BlockPos(x - 1 + i, ground + 1, z + 12), fence, 3);
                 level.setBlock(new BlockPos(x - 1, ground + 1, z - 1 + i), fence, 3);
