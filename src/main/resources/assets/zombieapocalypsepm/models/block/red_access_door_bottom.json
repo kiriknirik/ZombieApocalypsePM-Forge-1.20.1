@@ -1,8 +1,76 @@
 {
-  "parent": "minecraft:block/iron_door_bottom",
   "textures": {
-    "bottom": "zombieapocalypsepm:block/red_access_door",
-    "top": "zombieapocalypsepm:block/red_access_door",
+    "door": "zombieapocalypsepm:block/red_access_door",
     "particle": "zombieapocalypsepm:block/red_access_door"
-  }
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        6
+      ],
+      "to": [
+        16,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            16,
+            16,
+            32
+          ],
+          "texture": "#door"
+        },
+        "south": {
+          "uv": [
+            0,
+            16,
+            16,
+            32
+          ],
+          "texture": "#door"
+        },
+        "east": {
+          "uv": [
+            0,
+            16,
+            16,
+            32
+          ],
+          "texture": "#door"
+        },
+        "west": {
+          "uv": [
+            0,
+            16,
+            16,
+            32
+          ],
+          "texture": "#door"
+        },
+        "up": {
+          "uv": [
+            0,
+            16,
+            16,
+            32
+          ],
+          "texture": "#door"
+        },
+        "down": {
+          "uv": [
+            0,
+            16,
+            16,
+            32
+          ],
+          "texture": "#door"
+        }
+      }
+    }
+  ]
 }
