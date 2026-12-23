@@ -95,7 +95,7 @@ public final class MetroWorldEvents {
     }
     private static boolean isUpdatedMetro(ServerLevel level, ChunkPos chunk) {
         int markerY = findMetroFloor(level, chunk);
-        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 7, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
+        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 8, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
     }
 
     private static int findMetroFloor(ServerLevel level, ChunkPos chunk) {
@@ -226,13 +226,16 @@ public final class MetroWorldEvents {
         }
         // Keep the full three-block doorway open from the stairwell into the station hall.
         fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+35,air);
-        // Original single bottom step strip retained; no extra rows or wall cuts.
+        // Preserve the existing bottom strip and add one adjoining three-wide strip.
+        // Do not extend the cleared volume: surrounding walls and the doorway remain unchanged.
         for(int stairX=x+4;stairX<=x+6;stairX++) {
             level.setBlock(new BlockPos(stairX,floorY,z+35),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
                     .setValue(StairBlock.FACING,Direction.NORTH),3);
+            level.setBlock(new BlockPos(stairX,floorY,z+36),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING,Direction.NORTH),3);
         }
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+6,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+8,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+6,floorY+1,z+15),Blocks.LANTERN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+40,floorY+1,z+15),Blocks.COBWEB.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+18,floorY+1,z+31),Blocks.COBWEB.defaultBlockState(),3);
