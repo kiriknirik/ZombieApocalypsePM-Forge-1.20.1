@@ -150,8 +150,9 @@ public final class MetroWorldEvents {
         // Room doorways are deliberately left open so every side room can be explored.
         buildRoom(level,x+5,floorY,z+36,x+18,floorY+5,z+44);
         buildRoom(level,x+20,floorY,z+36,x+31,floorY+5,z+44);
-        fill(level,x+9,floorY+1,z+36,x+12,floorY+3,z+36,air);
-        fill(level,x+24,floorY+1,z+36,x+27,floorY+3,z+36,air);
+        // Fully clear wide, walkable doorways through the station wall and room fronts.
+        fill(level,x+9,floorY+1,z+34,x+12,floorY+4,z+37,air);
+        fill(level,x+24,floorY+1,z+34,x+27,floorY+4,z+37,air);
         level.setBlock(new BlockPos(x+10,floorY+1,z+39),Blocks.CHEST.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+25,floorY+1,z+39),Blocks.BARREL.defaultBlockState(),3);
 
@@ -163,7 +164,7 @@ public final class MetroWorldEvents {
         }
         fill(level,x+33,floorY+5,z+37,x+43,floorY+5,z+43,Blocks.GREEN_STAINED_GLASS.defaultBlockState());
         // Open connection from the service room into the contaminated chamber.
-        fill(level,x+32,floorY+1,z+39,x+32,floorY+3,z+41,air);
+        fill(level,x+31,floorY+1,z+39,x+33,floorY+4,z+41,air);
         level.setBlock(new BlockPos(x+33,floorY+1,z+40),Blocks.REDSTONE_LAMP.defaultBlockState(),3);
 
         fill(level,x+5,floorY,z+2,x+42,floorY,z+10,Blocks.COBBLESTONE.defaultBlockState());
@@ -187,11 +188,16 @@ public final class MetroWorldEvents {
         level.setBlock(new BlockPos(x+5,surface+1,z+2),Blocks.GLOWSTONE.defaultBlockState(),3);
         for(int step=0;step<25;step++) {
             int sy=surface-1-step,sz=z+10+step;
+            // Clear the entire headroom above every stair step, including natural terrain.
+            fill(level,x+4,sy+1,sz,x+6,sy+4,sz,air);
             level.setBlock(new BlockPos(x+5,sy,sz),Blocks.STONE_BRICK_STAIRS.defaultBlockState()
                     .setValue(StairBlock.FACING,Direction.SOUTH),3);
-            fill(level,x+3,sy+1,sz,x+3,sy+3,sz,wall);
-            fill(level,x+7,sy+1,sz,x+7,sy+3,sz,wall);
+            fill(level,x+3,sy,sz,x+3,sy+4,sz,wall);
+            fill(level,x+7,sy,sz,x+7,sy+4,sz,wall);
         }
+        // Open the top of the stairwell to the surface so the first step is reachable.
+        fill(level,x+4,surface,z+10,x+6,surface+4,z+10,air);
+        fill(level,x+4,surface+1,z+11,x+6,surface+4,z+11,air);
         // Clear a walkable landing at the foot of the stairs.
         fill(level,x+4,floorY+1,z+33,x+6,floorY+4,z+34,air);
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
