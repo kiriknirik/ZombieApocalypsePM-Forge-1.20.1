@@ -46,10 +46,13 @@ public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingMilitaryBase> MILITARY_BASE_QUEUE = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<PendingSurvivorSettlement> SETTLEMENT_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_SETTLEMENTS = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentLinkedQueue<PendingGasStation> GAS_STATION_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_GAS_STATIONS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
+    private record PendingGasStation(ServerLevel level, ChunkPos pos) {}
     private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
     private static final String RUNNER_ZOMBIE_TAG = "ZombieApocalypseRunner";
     private static final String ARMORED_ZOMBIE_TAG = "ZombieApocalypseArmored";
@@ -603,6 +606,13 @@ public final class ZombieWorldEvents {
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, true));
         }
 
+        // Abandoned gas stations are uncommon, but frequent enough to find while exploring.
+        net.minecraft.util.RandomSource gasRandom = net.minecraft.util.RandomSource.create(seed ^ 0xBB67AE8584CAA73BL);
+        if (gasRandom.nextInt(350) == 0) {
+            String key = baseKey + ":gas_station";
+            if (QUEUED_GAS_STATIONS.add(key)) GAS_STATION_QUEUE.add(new PendingGasStation(level, pos));
+        }
+
         // Large military compounds are extremely rare and generate independently
         // from survivor houses and towns.
         net.minecraft.util.RandomSource militaryRandom = net.minecraft.util.RandomSource.create(seed ^ 0x6A09E667F3BCC909L);
@@ -638,6 +648,16 @@ public final class ZombieWorldEvents {
      * Ordinary survivor houses are placed at chunk offset (5, 5), with their
      * loot chest at offset (8, 8). The chest is a stable marker for that house.
      */
+    private static boolean hasGasStation(ServerLevel level, ChunkPos chunk) {
+        int markerX = chunk.getMinBlockX() + 5;
+        int markerZ = chunk.getMinBlockZ() + 5;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(markerX, y, markerZ))
+                    .is(net.minecraft.world.level.block.Blocks.BARREL)) return true;
+        }
+        return false;
+    }
+
     private static boolean hasSurvivorHouse(ServerLevel level, ChunkPos chunk) {
         int chestX = chunk.getMinBlockX() + 8;
         int chestZ = chunk.getMinBlockZ() + 8;
@@ -685,6 +705,26 @@ public final class ZombieWorldEvents {
             }
             return;
         }
+        PendingGasStation gasStation = GAS_STATION_QUEUE.poll();
+        if (gasStation != null) {
+            String gasKey = gasStation.level().dimension().location() + ":" + gasStation.pos().toLong() + ":gas_station";
+            try {
+                ServerLevel gasLevel = gasStation.level();
+                ChunkPos gasPos = gasStation.pos();
+                if (gasLevel.hasChunkAt(new BlockPos(gasPos.getMinBlockX(), 64, gasPos.getMinBlockZ()))
+                        && !hasGasStation(gasLevel, gasPos)
+                        && !hasSurvivorHouse(gasLevel, gasPos)
+                        && !hasMiniTown(gasLevel, gasPos)
+                        && !hasSurvivorSettlement(gasLevel, gasPos)
+                        && !isInsideMilitaryBaseFootprint(gasLevel, gasPos)) {
+                    buildAbandonedGasStation(gasLevel, gasPos);
+                }
+            } finally {
+                QUEUED_GAS_STATIONS.remove(gasKey);
+            }
+            return;
+        }
+
         PendingMilitaryBase military = MILITARY_BASE_QUEUE.poll();
         if (military != null) {
             String militaryKey = military.level().dimension().location() + ":" + military.pos().toLong() + ":military";
@@ -1123,6 +1163,114 @@ public final class ZombieWorldEvents {
                 .filter(p -> p.distanceToSqr(zombie) < 64.0D * 64.0D)
                 .min(Comparator.comparingDouble(p -> p.distanceToSqr(zombie))).orElse(null));
         level.addFreshEntity(zombie);
+    }
+
+    /**
+     * A compact, detailed roadside gas station that fits inside one chunk:
+     * a damaged shop, a red-trimmed canopy, two fuel pumps and a forecourt.
+     */
+    private static void buildAbandonedGasStation(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX();
+        int z = chunk.getMinBlockZ();
+        int baseX = x + 1;
+        int baseZ = z + 1;
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                baseX + 7, baseZ + 7) - 1;
+
+        // Prepare a level forecourt without extending beyond this chunk.
+        var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
+        var cracked = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int dx = 0; dx < 14; dx++) {
+            for (int dz = 0; dz < 14; dz++) {
+                int sx = baseX + dx;
+                int sz = baseZ + dz;
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz) - 1;
+                for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++) {
+                    level.setBlock(new BlockPos(sx, y, sz), air, 3);
+                }
+                for (int y = ground - 1; y > surface; y--) {
+                    level.setBlock(new BlockPos(sx, y, sz), cracked, 3);
+                }
+                level.setBlock(new BlockPos(sx, ground, sz),
+                        (dx == 0 || dz == 0 || dx == 13 || dz == 13) ? cracked : concrete, 3);
+            }
+        }
+
+        var red = net.minecraft.world.level.block.Blocks.RED_CONCRETE.defaultBlockState();
+        var white = net.minecraft.world.level.block.Blocks.WHITE_CONCRETE.defaultBlockState();
+        var wall = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+        var glass = net.minecraft.world.level.block.Blocks.GLASS_PANE.defaultBlockState();
+        var iron = net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState();
+        var roof = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
+
+        // Small shop at the back, with a broken red fascia and glass storefront.
+        for (int dx = 0; dx < 7; dx++) {
+            for (int dz = 0; dz < 5; dz++) {
+                boolean edge = dx == 0 || dx == 6 || dz == 0 || dz == 4;
+                for (int dy = 1; dy <= 3; dy++) {
+                    if (!edge) continue;
+                    boolean frontOpening = dz == 0 && dx >= 2 && dx <= 4 && dy <= 2;
+                    boolean window = dz == 0 && dx == 1 && dy == 2;
+                    if (frontOpening) continue;
+                    level.setBlock(new BlockPos(baseX + dx, ground + dy, baseZ + 8 + dz),
+                            window ? glass : (dy == 3 ? red : wall), 3);
+                }
+                level.setBlock(new BlockPos(baseX + dx, ground + 4, baseZ + 8 + dz),
+                        roof, 3);
+            }
+        }
+        level.setBlock(new BlockPos(baseX + 3, ground + 1, baseZ + 8),
+                net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+        level.setBlock(new BlockPos(baseX + 3, ground + 2, baseZ + 8),
+                net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+        level.setBlock(new BlockPos(baseX + 1, ground + 1, baseZ + 10),
+                net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(baseX + 5, ground + 1, baseZ + 11),
+                net.minecraft.world.level.block.Blocks.SHELF.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(baseX + 5, ground + 1, baseZ + 9),
+                net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
+
+        // Flat canopy with a red perimeter stripe, supported by four steel posts.
+        for (int dx = 0; dx < 11; dx++) {
+            for (int dz = 0; dz < 5; dz++) {
+                BlockPos canopy = new BlockPos(baseX + 1 + dx, ground + 5, baseZ + 1 + dz);
+                level.setBlock(canopy, (dx == 0 || dx == 10 || dz == 0 || dz == 4) ? red : white, 3);
+            }
+        }
+        for (int[] post : new int[][]{{1,1},{11,1},{1,5},{11,5}}) {
+            for (int dy = 1; dy <= 4; dy++) {
+                level.setBlock(new BlockPos(baseX + post[0], ground + dy, baseZ + post[1]),
+                        net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+        }
+
+        // Two old fuel pumps, each with a dark base, red top and a hose-like iron bar.
+        for (int pumpX : new int[]{4, 8}) {
+            level.setBlock(new BlockPos(baseX + pumpX, ground + 1, baseZ + 3),
+                    net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(baseX + pumpX, ground + 2, baseZ + 3), red, 3);
+            level.setBlock(new BlockPos(baseX + pumpX, ground + 3, baseZ + 3), white, 3);
+            level.setBlock(new BlockPos(baseX + pumpX + 1, ground + 2, baseZ + 3), iron, 3);
+        }
+
+        // Debris, weeds and a recognizable station sign beside the forecourt.
+        level.setBlock(new BlockPos(baseX + 12, ground + 1, baseZ + 7),
+                net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(baseX + 12, ground + 2, baseZ + 7), red, 3);
+        level.setBlock(new BlockPos(baseX + 12, ground + 3, baseZ + 7), white, 3);
+        level.setBlock(new BlockPos(baseX + 2, ground + 1, baseZ + 6),
+                net.minecraft.world.level.block.Blocks.DEAD_BUSH.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(baseX + 10, ground + 1, baseZ + 7),
+                net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), 3);
+
+        // The barrel at this fixed position is the structure marker for reload safety.
+        BlockPos marker = new BlockPos(baseX + 1, ground + 1, baseZ + 9);
+        level.setBlock(marker, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
     }
 
     /** Six separate houses with yards and connected paths form a small abandoned settlement. */
