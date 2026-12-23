@@ -95,7 +95,7 @@ public final class MetroWorldEvents {
     }
     private static boolean isUpdatedMetro(ServerLevel level, ChunkPos chunk) {
         int markerY = findMetroFloor(level, chunk);
-        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 9, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
+        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 10, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
     }
 
     private static int findMetroFloor(ServerLevel level, ChunkPos chunk) {
@@ -134,6 +134,14 @@ public final class MetroWorldEvents {
         fill(level,x+9,floorY+1,z+34,x+12,floorY+3,z+34,air);
         fill(level,x+24,floorY+1,z+34,x+27,floorY+3,z+34,air);
         fill(level,x+5,floorY+1,z+13,x+42,floorY+6,z+33,air);
+        // Reinforce the station with a second outer shell against natural cave and ocean water.
+        fill(level,x+3,floorY+1,z+12,x+3,floorY+6,z+34,wall);
+        fill(level,x+44,floorY+1,z+12,x+44,floorY+6,z+34,wall);
+        fill(level,x+4,floorY+1,z+11,x+43,floorY+6,z+11,wall);
+        fill(level,x+5,floorY+1,z+35,x+42,floorY+6,z+35,wall);
+        // Preserve both intended passages into the side rooms through the added shell.
+        fill(level,x+9,floorY+1,z+34,x+12,floorY+4,z+37,air);
+        fill(level,x+24,floorY+1,z+34,x+27,floorY+4,z+37,air);
         fill(level,x+6,floorY,z+17,x+41,floorY,z+18,Blocks.STONE_BRICKS.defaultBlockState());
         fill(level,x+6,floorY,z+28,x+41,floorY,z+29,Blocks.STONE_BRICKS.defaultBlockState());
         for(int px=x+8;px<=x+40;px+=8) {
@@ -238,7 +246,7 @@ public final class MetroWorldEvents {
                     .setValue(StairBlock.FACING,Direction.NORTH),3);
         }
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+9,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+10,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+6,floorY+1,z+15),Blocks.LANTERN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+40,floorY+1,z+15),Blocks.COBWEB.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+18,floorY+1,z+31),Blocks.COBWEB.defaultBlockState(),3);
