@@ -1258,7 +1258,7 @@ public final class ZombieWorldEvents {
         level.setBlock(new BlockPos(x + 8, ground + 1, z + 3), log, 3);
         level.setBlock(new BlockPos(x + 8, ground + 2, z + 3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground + 1,
-                chunk.getMinBlockZ() + 15), blocks.LANTERN.defaultBlockState(), 3);
+                chunk.getMinBlockZ() + 15), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
 
         // Existing survivor villagers already carry MP5s, defend the camp and offer trades.
         spawnSettlementVillager(level, x + 4.5D, ground + 1, z + 6.5D);
