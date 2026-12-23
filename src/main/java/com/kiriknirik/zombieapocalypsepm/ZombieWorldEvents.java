@@ -1174,16 +1174,15 @@ public final class ZombieWorldEvents {
         int z = chunk.getMinBlockZ() + 2;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 5) - 1;
 
-        var blocks = net.minecraft.world.level.block.Blocks;
-        var air = blocks.AIR.defaultBlockState();
-        var concrete = blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-        var darkConcrete = blocks.GRAY_CONCRETE.defaultBlockState();
-        var black = blocks.BLACK_CONCRETE.defaultBlockState();
-        var green = blocks.GREEN_CONCRETE.defaultBlockState();
-        var olive = blocks.GREEN_TERRACOTTA.defaultBlockState();
-        var metal = blocks.IRON_BLOCK.defaultBlockState();
-        var glass = blocks.GRAY_STAINED_GLASS.defaultBlockState();
-        var gravel = blocks.GRAVEL.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var concrete = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+        var darkConcrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
+        var black = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
+        var green = net.minecraft.world.level.block.Blocks.GREEN_CONCRETE.defaultBlockState();
+        var olive = net.minecraft.world.level.block.Blocks.GREEN_TERRACOTTA.defaultBlockState();
+        var metal = net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState();
+        var glass = net.minecraft.world.level.block.Blocks.GRAY_STAINED_GLASS.defaultBlockState();
+        var gravel = net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState();
 
         // Reject steep or wet terrain so the entire platform remains level.
         for (int dx = 0; dx < 12; dx++) {
@@ -1244,7 +1243,7 @@ public final class ZombieWorldEvents {
         BlockPos firstChest = new BlockPos(x + 4, deck + 3, z + 4);
         BlockPos secondChest = new BlockPos(x + 7, deck + 3, z + 4);
         for (BlockPos chestPos : new BlockPos[]{firstChest, secondChest}) {
-            level.setBlock(chestPos, blocks.CHEST.defaultBlockState()
+            level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.ChestBlock.FACING,
                             net.minecraft.core.Direction.SOUTH), 3);
             if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
@@ -1287,8 +1286,8 @@ public final class ZombieWorldEvents {
         for (int dx = 4; dx <= 7; dx++) {
             level.setBlock(new BlockPos(x + dx, deck + 2, z + 11), metal, 3);
         }
-        level.setBlock(new BlockPos(x + 4, deck + 3, z + 11), blocks.SEA_LANTERN.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(x + 7, deck + 3, z + 11), blocks.SEA_LANTERN.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 4, deck + 3, z + 11), net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 7, deck + 3, z + 11), net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 5, deck + 3, z + 11), black, 3);
         level.setBlock(new BlockPos(x + 6, deck + 3, z + 11), black, 3);
 
@@ -1310,16 +1309,16 @@ public final class ZombieWorldEvents {
         // Small platform details: corner warning lamps and a supply barrel.
         for (int[] corner : new int[][]{{1,1},{10,1},{1,10},{10,10}}) {
             level.setBlock(new BlockPos(x + corner[0], deck + 1, z + corner[1]),
-                    blocks.YELLOW_CONCRETE.defaultBlockState(), 3);
+                    net.minecraft.world.level.block.Blocks.YELLOW_CONCRETE.defaultBlockState(), 3);
         }
-        level.setBlock(new BlockPos(x + 9, deck + 1, z + 3), blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(x + 9, deck + 1, z + 3), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 10, deck + 1, z + 4), gravel, 3);
 
         // Marker at the platform corner, safely away from the truck itself.
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground, chunk.getMinBlockZ() + 15),
-                blocks.OBSIDIAN.defaultBlockState(), 3);
-        return level.getBlockState(firstChest).is(blocks.CHEST)
-                && level.getBlockState(secondChest).is(blocks.CHEST);
+                net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+        return level.getBlockState(firstChest).is(net.minecraft.world.level.block.Blocks.CHEST)
+                && level.getBlockState(secondChest).is(net.minecraft.world.level.block.Blocks.CHEST);
     }
 
     /** Small roadside checkpoint with a gate, guard booth, sandbags and a watch platform. */
