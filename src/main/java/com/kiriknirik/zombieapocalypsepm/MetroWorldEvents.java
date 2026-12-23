@@ -95,7 +95,7 @@ public final class MetroWorldEvents {
     }
     private static boolean isUpdatedMetro(ServerLevel level, ChunkPos chunk) {
         int markerY = findMetroFloor(level, chunk);
-        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 8, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
+        return level.getBlockState(new BlockPos(chunk.getMinBlockX() + 9, markerY, chunk.getMinBlockZ() + 2)).is(Blocks.CRYING_OBSIDIAN);
     }
 
     private static int findMetroFloor(ServerLevel level, ChunkPos chunk) {
@@ -218,6 +218,9 @@ public final class MetroWorldEvents {
         // Entrance is left open; no iron door blocks or pressure plates at the surface.
         // Clear a safe, roofed landing inside the vestibule before the stairs begin.
         fill(level,x+4,surface+1,z+9,x+6,surface+4,z+11,air);
+        // Close the single exposed ceiling spot at the upper end of the stair descent
+        // so surface water cannot spill into the stairwell.
+        level.setBlock(new BlockPos(x+6,surface+4,z+9),Blocks.DEEPSLATE_BRICKS.defaultBlockState(),3);
         // Continuous sloped roof above the full stair flight: closes the exposed stair opening
         // and prevents surface water from falling into the stairwell while preserving headroom.
         for(int step=0;step<25;step++) {
@@ -235,7 +238,7 @@ public final class MetroWorldEvents {
                     .setValue(StairBlock.FACING,Direction.NORTH),3);
         }
         level.setBlock(new BlockPos(x+2,floorY,z+2),Blocks.LODESTONE.defaultBlockState(),3);
-        level.setBlock(new BlockPos(x+8,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
+        level.setBlock(new BlockPos(x+9,floorY,z+2),Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+6,floorY+1,z+15),Blocks.LANTERN.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+40,floorY+1,z+15),Blocks.COBWEB.defaultBlockState(),3);
         level.setBlock(new BlockPos(x+18,floorY+1,z+31),Blocks.COBWEB.defaultBlockState(),3);
