@@ -1427,7 +1427,7 @@ public final class ZombieWorldEvents {
         // Two proper walk-in A-frame tents: 5x5 each, clear two-block-high interiors,
         // open entrances and a raised canvas ridge.
         buildCampTent(level, x + 1, ground, z + 1, spruce, wool, whiteWool);
-        buildCampTent(level, x + 8, ground, z + 7, spruce, whiteWool, wool);
+        buildCampTent(level, x + 8, ground, z + 7, spruce, wool, whiteWool);
 
         level.setBlock(new BlockPos(x + 6, ground + 1, z + 6), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
         level.setBlock(new BlockPos(x + 6, ground + 1, z + 10), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
