@@ -59,8 +59,8 @@ public final class MetroGearItems {
     }
     private enum SuitMaterial implements ArmorMaterial {
         INSTANCE;
-        public int getDurabilityForType(Type type) { return 220; }
-        public int getDefenseForType(Type type) { return type==Type.CHESTPLATE?3:0; }
+        public int getDurabilityForType(ArmorItem.Type type) { return 220; }
+        public int getDefenseForType(ArmorItem.Type type) { return type==ArmorItem.Type.CHESTPLATE?3:0; }
         public int getEnchantmentValue() { return 8; }
         public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_LEATHER; }
         public Ingredient getRepairIngredient() { return Ingredient.of(net.minecraft.world.item.Items.LEATHER); }
