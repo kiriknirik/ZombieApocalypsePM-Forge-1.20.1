@@ -138,14 +138,14 @@ public final class ThrownUtilityEntity extends ThrowableItemProjectile {
                 level().playSound(null, blockPosition(), SoundEvents.FIRECHARGE_USE,
                         SoundSource.BLOCKS, 0.24F, 1.35F);
             } else {
-                level().playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_PLING,
+                level().playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(),
                         SoundSource.BLOCKS, 0.8F, 0.65F);
             }
         }
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Stuck", isStuck());
         tag.putLong("ExpiresAt", expiresAt);
@@ -154,7 +154,7 @@ public final class ThrownUtilityEntity extends ThrowableItemProjectile {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(STUCK, tag.getBoolean("Stuck"));
         expiresAt = tag.getLong("ExpiresAt");
