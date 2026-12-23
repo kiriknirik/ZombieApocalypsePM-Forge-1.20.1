@@ -4,14 +4,18 @@ import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.GameEvent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class LockedMetroDoorBlock extends DoorBlock {
@@ -25,13 +29,38 @@ public class LockedMetroDoorBlock extends DoorBlock {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
-        if (player.getAbilities().instabuild || player.getItemInHand(hand).is(requiredKeycard.get())) {
-            return super.use(state, level, pos, player, hand, hit);
+        // Iron doors normally reject hand interaction, even when the correct card is held.
+        // These access doors handle the keycard check and toggle both halves themselves.
+        if (!player.getAbilities().instabuild && !player.getItemInHand(hand).is(requiredKeycard.get())) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(
+                        Component.translatable("message.zombieapocalypsepm.keycard_denied"), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        if (!level.isClientSide) {
-            player.displayClientMessage(Component.translatable("message.zombieapocalypsepm.keycard_denied"), true);
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+
+        BlockPos lowerPos = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+        BlockState lowerState = level.getBlockState(lowerPos);
+        BlockState upperState = level.getBlockState(lowerPos.above());
+
+        if (!lowerState.is(this) || !upperState.is(this)
+                || lowerState.getValue(HALF) != DoubleBlockHalf.LOWER
+                || upperState.getValue(HALF) != DoubleBlockHalf.UPPER) {
+            return InteractionResult.PASS;
+        }
+
+        boolean opening = !lowerState.getValue(OPEN);
+        level.setBlock(lowerPos, lowerState.setValue(OPEN, opening), 10);
+        level.setBlock(lowerPos.above(), upperState.setValue(OPEN, opening), 10);
+
+        level.playSound(null, lowerPos,
+                opening ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
+                SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.gameEvent(player, opening ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, lowerPos);
+        return InteractionResult.CONSUME;
     }
 }
