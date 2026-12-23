@@ -154,6 +154,8 @@ public final class MetroWorldEvents {
         fill(level, x + 43, floorY + 1, z + 12, x + 43, floorY + 6, z + 34, wall);
         fill(level, x + 5, floorY + 1, z + 12, x + 42, floorY + 6, z + 12, wall);
         fill(level, x + 5, floorY + 1, z + 34, x + 42, floorY + 6, z + 34, wall);
+        // Keep a clear doorway where the descending entrance staircase meets the platform.
+        fill(level, x + 5, floorY + 1, z + 34, x + 5, floorY + 5, z + 34, air);
         fill(level, x + 5, floorY + 1, z + 13, x + 42, floorY + 6, z + 33, air);
 
         // Platform edges, twin rails and regularly spaced support pillars.
