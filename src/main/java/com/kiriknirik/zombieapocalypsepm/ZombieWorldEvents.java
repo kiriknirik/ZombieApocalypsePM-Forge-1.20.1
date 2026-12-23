@@ -734,8 +734,11 @@ public final class ZombieWorldEvents {
                     }
 
                     int x = destination.getMinBlockX() + 8;
-                    int z = destination.getMinBlockZ() + 8;
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    int z = destination.getMinBlockZ() + 7;
+                    int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                            destination.getMinBlockX() + 7, destination.getMinBlockZ() + 7) - 1;
+                    // Spawn in the open middle of the cargo bed, between the two chests.
+                    int y = ground + 4;
                     player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
                     context.getSource().sendSuccess(() -> Component.literal(
                             "Создан военный грузовик на платформе. Припасы находятся в двух сундуках кузова!"), false);
