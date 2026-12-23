@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/iron_door_top_hinge",
+  "textures": {
+    "top": "zombieapocalypsepm:block/red_access_door",
+    "particle": "zombieapocalypsepm:block/red_access_door"
+  }
+}

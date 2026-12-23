@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -31,7 +32,7 @@ public class LockedMetroDoorBlock extends DoorBlock {
                                  InteractionHand hand, BlockHitResult hit) {
         // Iron doors normally reject hand interaction, even when the correct card is held.
         // These access doors handle the keycard check and toggle both halves themselves.
-        if (!player.getAbilities().instabuild && !player.getItemInHand(hand).is(requiredKeycard.get())) {
+        if (!player.getItemInHand(hand).is(requiredKeycard.get())) {
             if (!level.isClientSide) {
                 player.displayClientMessage(
                         Component.translatable("message.zombieapocalypsepm.keycard_denied"), true);
@@ -63,4 +64,21 @@ public class LockedMetroDoorBlock extends DoorBlock {
         level.gameEvent(player, opening ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, lowerPos);
         return InteractionResult.CONSUME;
     }
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
+                                BlockPos neighborPos, boolean movedByPiston) {
+        if (level.isClientSide) {
+            return;
+        }
+
+        // These access doors are keycard-operated only; redstone cannot open them.
+        if (state.getValue(HALF) == DoubleBlockHalf.UPPER) {
+            if (!level.getBlockState(pos.below()).is(this)) {
+                level.removeBlock(pos, false);
+            }
+        } else if (!level.getBlockState(pos.above()).is(this)) {
+            level.removeBlock(pos, false);
+        }
+    }
+
 }

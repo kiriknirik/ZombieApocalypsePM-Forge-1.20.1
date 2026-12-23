@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/iron_door_bottom",
+  "textures": {
+    "bottom": "zombieapocalypsepm:block/blue_access_door",
+    "particle": "zombieapocalypsepm:block/blue_access_door"
+  }
+}
