@@ -576,7 +576,7 @@ public final class ZombieWorldEvents {
     @SubscribeEvent
     public static void blockZombieFireDamage(LivingDamageEvent event) {
         if (event.getEntity() instanceof Zombie zombie) {
-            event.setAmount(WeaponDamage.applyHalfArmorPenetration(zombie, event.getAmount()));
+            event.setAmount(WeaponDamage.applyPartialArmorPenetration(zombie, event.getAmount()));
         }
         if (event.getEntity() instanceof Zombie zombie
                 && zombie.getPersistentData().getBoolean(MILITARY_ZOMBIE_TAG)
