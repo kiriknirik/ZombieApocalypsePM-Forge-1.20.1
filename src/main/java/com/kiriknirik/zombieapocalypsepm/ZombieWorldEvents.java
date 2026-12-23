@@ -1441,20 +1441,13 @@ public final class ZombieWorldEvents {
         return false;
     }
 
-    /** Uses the extra redstone-block marker written only by abandoned survivor camps. */
+    /** Uses a unique crying-obsidian marker so military checkpoints cannot match abandoned camps. */
     private static boolean hasAbandonedSurvivorCamp(ServerLevel level, ChunkPos chunk) {
         int markerX = chunk.getMinBlockX() + 14;
         int markerZ = chunk.getMinBlockZ() + 14;
-        int campMarkerX = chunk.getMinBlockX() + 15;
-        int campMarkerZ = chunk.getMinBlockZ() + 15;
-        boolean hasAbandonedMarker = false;
-        boolean hasCampMarker = false;
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
             if (level.getBlockState(new BlockPos(markerX, y, markerZ))
-                    .is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK)) hasAbandonedMarker = true;
-            if (level.getBlockState(new BlockPos(campMarkerX, y, campMarkerZ))
-                    .is(net.minecraft.world.level.block.Blocks.LANTERN)) hasCampMarker = true;
-            if (hasAbandonedMarker && hasCampMarker) return true;
+                    .is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) return true;
         }
         return false;
     }
@@ -1545,7 +1538,7 @@ public final class ZombieWorldEvents {
         // A separate persistent marker lets the admin command distinguish abandoned camps.
         if (abandonedCamp) {
             level.setBlock(new BlockPos(chunk.getMinBlockX() + 14, ground + 1,
-                    chunk.getMinBlockZ() + 14), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    chunk.getMinBlockZ() + 14), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
         }
 
         // Occupied camps get the armed MP5 defenders and their usual trading behavior.
