@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Shared hit-location logic for firearms. A hit in the target's head zone deals double damage. */
 public final class WeaponDamage {
-    private static final float RIFLE_ARMOR_PENETRATION = 0.30F;
+    private static final float RIFLE_ARMOR_PENETRATION = 0.40F;
     private static final String PARTIAL_RIFLE_PENETRATION_TAG = "ZombieApocalypsePartialRiflePenetration";
     private static final String PARTIAL_RIFLE_ARMOR_MULTIPLIER_TAG = "ZombieApocalypsePartialRifleArmorMultiplier";
 
@@ -35,7 +35,7 @@ public final class WeaponDamage {
         }
     }
 
-    /** LivingDamageEvent fires after armor reduction; restore 30% of the damage blocked by armor. */
+    /** LivingDamageEvent fires after armor reduction; restore 40% of the damage blocked by armor. */
     public static float applyPartialArmorPenetration(LivingEntity target, float finalDamage) {
         if (!target.getPersistentData().getBoolean(PARTIAL_RIFLE_PENETRATION_TAG)) return finalDamage;
         float normalMultiplier = target.getPersistentData().getFloat(PARTIAL_RIFLE_ARMOR_MULTIPLIER_TAG);
