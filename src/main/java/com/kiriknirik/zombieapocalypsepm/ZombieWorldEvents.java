@@ -730,7 +730,7 @@ public final class ZombieWorldEvents {
                             level.getChunk(candidate.x, candidate.z);
                             if (hasGasStation(level, candidate) || hasSurvivorHouse(level, candidate)
                                     || hasMiniTown(level, candidate) || hasSurvivorSettlement(level, candidate)
-                                    || isInsideMilitaryBaseFootprint(level, candidate)) continue;
+                                    || hasCheckpoint(level, candidate) || isInsideMilitaryBaseFootprint(level, candidate)) continue;
                             buildAbandonedGasStation(level, candidate);
                             destination = candidate;
                             created = true;
