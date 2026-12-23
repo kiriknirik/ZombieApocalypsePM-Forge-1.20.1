@@ -46,5 +46,8 @@
   "block.zombieapocalypsepm.blue_access_door": "Blue Access Door",
   "block.zombieapocalypsepm.yellow_access_door": "Yellow Access Door",
   "block.zombieapocalypsepm.red_access_door": "Red Access Door",
-  "message.zombieapocalypsepm.keycard_denied": "Access denied. The matching keycard is required."
+  "message.zombieapocalypsepm.keycard_denied": "Access denied. The matching keycard is required.",
+  "item.zombieapocalypsepm.pistol_silencer": "Pistol Suppressor",
+  "item.zombieapocalypsepm.automatic_silencer": "Submachine Gun Suppressor",
+  "item.zombieapocalypsepm.rifle_silencer": "Rifle Suppressor"
 }
