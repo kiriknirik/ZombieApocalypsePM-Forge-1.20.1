@@ -1445,9 +1445,16 @@ public final class ZombieWorldEvents {
     private static boolean hasAbandonedSurvivorCamp(ServerLevel level, ChunkPos chunk) {
         int markerX = chunk.getMinBlockX() + 14;
         int markerZ = chunk.getMinBlockZ() + 14;
+        int campMarkerX = chunk.getMinBlockX() + 15;
+        int campMarkerZ = chunk.getMinBlockZ() + 15;
+        boolean hasAbandonedMarker = false;
+        boolean hasCampMarker = false;
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
             if (level.getBlockState(new BlockPos(markerX, y, markerZ))
-                    .is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK)) return true;
+                    .is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK)) hasAbandonedMarker = true;
+            if (level.getBlockState(new BlockPos(campMarkerX, y, campMarkerZ))
+                    .is(net.minecraft.world.level.block.Blocks.LANTERN)) hasCampMarker = true;
+            if (hasAbandonedMarker && hasCampMarker) return true;
         }
         return false;
     }
