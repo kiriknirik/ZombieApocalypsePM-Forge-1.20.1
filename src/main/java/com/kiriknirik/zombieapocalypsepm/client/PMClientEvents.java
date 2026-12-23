@@ -22,6 +22,8 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID, value = Dist.CLIENT)
 public final class PMClientEvents {
     private static boolean aiming;
+    private static boolean bleeding;
+    private static int bleedingAnimationTicks;
     private static int reloadAnimationTicks;
     private static int pumpAnimationTicks;
     private static int recoilSuppressionTicks;
@@ -30,6 +32,12 @@ public final class PMClientEvents {
     private static float cameraRecoilYaw;
     private static ItemStack trackedWeapon = ItemStack.EMPTY;
     private PMClientEvents() {}
+
+    /** Called only by the clientbound server packet on the client thread. */
+    public static void setBleeding(boolean active) {
+        bleeding = active;
+        if (!active) bleedingAnimationTicks = 0;
+    }
 
     private static boolean weapon(Minecraft minecraft) {
         if (minecraft.player == null) return false;
@@ -42,6 +50,11 @@ public final class PMClientEvents {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            setBleeding(false);
+        } else if (bleeding) {
+            bleedingAnimationTicks++;
+        }
         if (reloadAnimationTicks > 0) reloadAnimationTicks--;
         if (pumpAnimationTicks > 0) pumpAnimationTicks--;
         if (recoilSuppressionTicks > 0) recoilSuppressionTicks--;
@@ -218,6 +231,48 @@ public final class PMClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         if (weapon(minecraft) && event.getOverlay().id().equals(VanillaGuiOverlay.ITEM_NAME.id())) event.setCanceled(true);
     }
+    /**
+     * Draws animated pixel-art blood trails just below the vanilla heart row.
+     * The overlay is shown only while the server confirms an active wound.
+     */
+    @SubscribeEvent
+    public static void bleedingHud(RenderGuiOverlayEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!bleeding || minecraft.player == null
+                || !event.getOverlay().id().equals(VanillaGuiOverlay.PLAYER_HEALTH.id())) {
+            return;
+        }
+
+        int screenWidth = event.getWindow().getGuiScaledWidth();
+        int screenHeight = event.getWindow().getGuiScaledHeight();
+        int heartRowLeft = screenWidth / 2 - 91;
+        int dripOriginY = screenHeight - 29;
+        float time = bleedingAnimationTicks + event.getPartialTick();
+        var graphics = event.getGuiGraphics();
+
+        // Uneven spacing and different animation phases make the streams look organic.
+        int[] offsets = {5, 16, 29, 41, 54, 66, 78};
+        for (int i = 0; i < offsets.length; i++) {
+            int phase = ((int) (time * 0.8F) + i * 5) % 18;
+            int drift = phase / 6;
+            int length = 2 + (phase % 4);
+            int x = heartRowLeft + offsets[i];
+            int y = dripOriginY + drift;
+
+            // Dark edge and brighter center give each thin stream a pixel-art outline.
+            graphics.fill(x, y, x + 2, y + length, 0xFF74121A);
+            graphics.fill(x, y, x + 1, y + Math.max(1, length - 1), 0xFFD12632);
+            // A small moving drop separates from the stream, then loops upward.
+            if (phase > 8) {
+                int dropY = y + length + (phase - 8) / 3;
+                if (dropY < screenHeight - 22) {
+                    graphics.fill(x, dropY, x + 2, dropY + 2, 0xFFB51D29);
+                    graphics.fill(x, dropY + 1, x + 1, dropY + 2, 0xFFE13A42);
+                }
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void overlay(RenderGuiOverlayEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();

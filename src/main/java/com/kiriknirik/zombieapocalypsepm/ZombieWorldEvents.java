@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.Difficulty;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
@@ -35,6 +36,11 @@ import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.network.PacketDistributor;
+import com.kiriknirik.zombieapocalypsepm.network.ModNetwork;
+import com.kiriknirik.zombieapocalypsepm.network.BleedingStatusPacket;
 import net.minecraft.world.InteractionResult;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -593,12 +599,47 @@ public final class ZombieWorldEvents {
         return player.getPersistentData().getBoolean(PLAYER_BLEEDING_TAG);
     }
 
-    /** Clears the bleeding state and its scheduled damage tick. */
+    /** Sends the authoritative bleeding state to this player's client. */
+    private static void syncBleedingStatus(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer),
+                    new BleedingStatusPacket(isBleeding(player)));
+        }
+    }
+
+    /** Clears the bleeding state and immediately removes its client-side HUD effect. */
     public static boolean stopBleeding(Player player) {
         boolean wasBleeding = isBleeding(player);
         player.getPersistentData().remove(PLAYER_BLEEDING_TAG);
         player.getPersistentData().remove(PLAYER_BLEED_NEXT_DAMAGE_TAG);
+        if (wasBleeding) syncBleedingStatus(player);
         return wasBleeding;
+    }
+
+    /** Restores the HUD state after login or changing dimensions. */
+    @SubscribeEvent
+    public static void syncBleedingOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        syncBleedingStatus(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void syncBleedingOnDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        syncBleedingStatus(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void resetBleedingOnRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        Player player = event.getEntity();
+        player.getPersistentData().remove(PLAYER_BLEEDING_TAG);
+        player.getPersistentData().remove(PLAYER_BLEED_NEXT_DAMAGE_TAG);
+        syncBleedingStatus(player);
+    }
+
+    @SubscribeEvent
+    public static void clearBleedingOnDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Player player && !player.level().isClientSide) {
+            stopBleeding(player);
+        }
     }
 
     /**
@@ -633,6 +674,7 @@ public final class ZombieWorldEvents {
             player.getPersistentData().putBoolean(PLAYER_BLEEDING_TAG, true);
             player.getPersistentData().putLong(PLAYER_BLEED_NEXT_DAMAGE_TAG,
                     player.level().getGameTime() + BLEED_DAMAGE_INTERVAL_TICKS);
+            syncBleedingStatus(player);
             player.displayClientMessage(Component.translatable(
                     "message.zombieapocalypsepm.bleeding_started"), true);
         }

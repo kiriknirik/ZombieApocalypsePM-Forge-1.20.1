@@ -10,5 +10,6 @@ public final class ModNetwork {
  public static void register(){
   CHANNEL.messageBuilder(ReloadPMPacket.class,0).encoder(ReloadPMPacket::encode).decoder(ReloadPMPacket::decode).consumerMainThread(ReloadPMPacket::handle).add();
   CHANNEL.messageBuilder(SwitchFireModePacket.class,1).encoder(SwitchFireModePacket::encode).decoder(SwitchFireModePacket::decode).consumerMainThread(SwitchFireModePacket::handle).add();
+  CHANNEL.messageBuilder(BleedingStatusPacket.class,2).encoder(BleedingStatusPacket::encode).decoder(BleedingStatusPacket::decode).consumerMainThread(BleedingStatusPacket::handle).add();
  }
 }
