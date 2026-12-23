@@ -700,7 +700,7 @@ public final class ZombieWorldEvents {
                             ChunkPos candidate = new ChunkPos(origin.x + offset[0], origin.z + offset[1]);
                             level.getChunk(candidate.x, candidate.z);
                             if (hasAnyStructureInChunk(level, candidate)) continue;
-                            buildSurvivorCamp(level, candidate);
+                            buildSurvivorCamp(level, candidate, false);
                             if (hasSurvivorCamp(level, candidate)) {
                                 destination = candidate;
                                 created = true;
@@ -727,6 +727,76 @@ public final class ZombieWorldEvents {
                 });
         event.getDispatcher().register(command);
         event.getDispatcher().register(Commands.literal("survivor_camp")
+                .requires(source -> source.hasPermission(2))
+                .executes(command.getCommand()));
+    }
+
+    /** Teleports to an existing abandoned survivor camp, or creates one nearby for testing. */
+    @SubscribeEvent
+    public static void registerAbandonedCampCommand(RegisterCommandsEvent event) {
+        var command = Commands.literal("abandonedcamp")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    if (level.dimension() != Level.OVERWORLD) {
+                        context.getSource().sendFailure(Component.literal("Команда работает только в обычном мире."));
+                        return 0;
+                    }
+
+                    ChunkPos origin = player.chunkPosition();
+                    ChunkPos destination = null;
+                    // Search already-generated chunks only; do not force-load a large search area.
+                    for (int radius = 0; radius <= 32 && destination == null; radius++) {
+                        for (int dx = -radius; dx <= radius && destination == null; dx++) {
+                            for (int dz = -radius; dz <= radius; dz++) {
+                                if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                                ChunkPos candidate = new ChunkPos(origin.x + dx, origin.z + dz);
+                                BlockPos probe = new BlockPos(candidate.getMinBlockX(), 64, candidate.getMinBlockZ());
+                                if (level.hasChunkAt(probe) && hasAbandonedSurvivorCamp(level, candidate)) {
+                                    destination = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    boolean created = false;
+                    if (destination == null) {
+                        int[][] offsets = {{4,0},{-4,0},{0,4},{0,-4},{4,4},{-4,4},{4,-4},{-4,-4},
+                                {6,1},{-6,1},{1,6},{1,-6},{7,0},{-7,0},{0,7},{0,-7},
+                                {8,3},{-8,3},{3,8},{3,-8}};
+                        for (int[] offset : offsets) {
+                            ChunkPos candidate = new ChunkPos(origin.x + offset[0], origin.z + offset[1]);
+                            level.getChunk(candidate.x, candidate.z);
+                            if (hasAnyStructureInChunk(level, candidate)) continue;
+                            buildSurvivorCamp(level, candidate, true);
+                            if (hasAbandonedSurvivorCamp(level, candidate)) {
+                                destination = candidate;
+                                created = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (destination == null) {
+                        context.getSource().sendFailure(Component.literal(
+                                "Не удалось найти место для заброшенного лагеря поблизости."));
+                        return 0;
+                    }
+
+                    int x = destination.getMinBlockX() + 8;
+                    int z = destination.getMinBlockZ() + 8;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+                    player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
+                    final boolean createdCamp = created;
+                    context.getSource().sendSuccess(() -> Component.literal(createdCamp
+                            ? "Телепортация к новому заброшенному лагерю!"
+                            : "Телепортация к найденному заброшенному лагерю!"), false);
+                    return 1;
+                });
+        event.getDispatcher().register(command);
+        event.getDispatcher().register(Commands.literal("abandoned_camp")
                 .requires(source -> source.hasPermission(2))
                 .executes(command.getCommand()));
     }
@@ -963,7 +1033,7 @@ public final class ZombieWorldEvents {
             try {
                 if (camp.level().hasChunkAt(new BlockPos(camp.pos().getMinBlockX(), 64, camp.pos().getMinBlockZ()))
                         && !hasAnyStructureInChunk(camp.level(), camp.pos())) {
-                    buildSurvivorCamp(camp.level(), camp.pos());
+                    buildSurvivorCamp(camp.level(), camp.pos(), false);
                 }
             } finally {
                 QUEUED_SURVIVOR_CAMPS.remove(campKey);
@@ -1371,6 +1441,17 @@ public final class ZombieWorldEvents {
         return false;
     }
 
+    /** Uses the extra redstone-block marker written only by abandoned survivor camps. */
+    private static boolean hasAbandonedSurvivorCamp(ServerLevel level, ChunkPos chunk) {
+        int markerX = chunk.getMinBlockX() + 14;
+        int markerZ = chunk.getMinBlockZ() + 14;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(markerX, y, markerZ))
+                    .is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK)) return true;
+        }
+        return false;
+    }
+
     private static boolean hasAnyStructureInChunk(ServerLevel level, ChunkPos chunk) {
         return hasCheckpoint(level, chunk) || hasMilitaryWreck(level, chunk) || hasGasStation(level, chunk)
                 || hasSurvivorHouse(level, chunk) || hasMiniTown(level, chunk)
@@ -1379,7 +1460,7 @@ public final class ZombieWorldEvents {
     }
 
     /** Compact improvised camp with tents, a fire, supply crates and the existing armed trader NPCs. */
-    private static void buildSurvivorCamp(ServerLevel level, ChunkPos chunk) {
+    private static void buildSurvivorCamp(ServerLevel level, ChunkPos chunk, boolean forceAbandoned) {
         int x = chunk.getMinBlockX() + 2;
         int z = chunk.getMinBlockZ() + 2;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 5) - 1;
@@ -1403,7 +1484,7 @@ public final class ZombieWorldEvents {
         var log = net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState();
         var cobweb = net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState();
         // Most camps are occupied; occasionally generate an abandoned, damaged camp.
-        boolean abandonedCamp = level.random.nextInt(4) == 0;
+        boolean abandonedCamp = forceAbandoned || level.random.nextInt(4) == 0;
 
         for (int dx = -1; dx < 13; dx++) {
             for (int dz = -1; dz < 13; dz++) {
@@ -1454,6 +1535,11 @@ public final class ZombieWorldEvents {
         level.setBlock(new BlockPos(x + 10, ground + 2, z + 3), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground + 1,
                 chunk.getMinBlockZ() + 15), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+        // A separate persistent marker lets the admin command distinguish abandoned camps.
+        if (abandonedCamp) {
+            level.setBlock(new BlockPos(chunk.getMinBlockX() + 14, ground + 1,
+                    chunk.getMinBlockZ() + 14), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        }
 
         // Occupied camps get the armed MP5 defenders and their usual trading behavior.
         if (!abandonedCamp) {
