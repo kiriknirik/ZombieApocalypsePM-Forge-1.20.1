@@ -163,7 +163,9 @@ public final class MetroWorldEvents {
             level.setBlock(new BlockPos(bx,floorY,z+41),Blocks.BARREL.defaultBlockState(),3);
         }
         fill(level,x+33,floorY+5,z+37,x+43,floorY+5,z+43,Blocks.GREEN_STAINED_GLASS.defaultBlockState());
-        // Open connection from the service room into the contaminated chamber.
+        // Provide a direct, full-height entrance from the main station hall into the large chamber.
+        fill(level,x+35,floorY+1,z+33,x+38,floorY+4,z+37,air);
+        // Keep the internal service-room connection open as a second route.
         fill(level,x+31,floorY+1,z+39,x+33,floorY+4,z+41,air);
         level.setBlock(new BlockPos(x+33,floorY+1,z+40),Blocks.REDSTONE_LAMP.defaultBlockState(),3);
 
