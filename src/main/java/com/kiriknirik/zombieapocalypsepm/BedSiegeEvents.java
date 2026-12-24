@@ -449,7 +449,7 @@ public final class BedSiegeEvents {
         if (currentDistance <= 3.0D) return null;
 
         double maxRadius = Math.min(12.0D, currentDistance - 2.5D);
-        double minRadius = Math.min(5.0D, Math.max(2.0D, maxRadius - 5.0D));
+        double minRadius = Math.min(5.0D, maxRadius * 0.5D);
         Vec3 best = null;
         double bestScore = Double.MAX_VALUE;
 
