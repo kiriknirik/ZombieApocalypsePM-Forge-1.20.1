@@ -151,9 +151,8 @@ public final class ZombieWorldEvents {
         int roll = zombie.getRandom().nextInt(100);
         if (roll < 15) {
             applyRunnerZombieVariant(zombie);
-        } else if (roll < 45) {
-            // 30% of naturally spawned zombies become armored; the remaining
-            // ordinary spawn attempts still produce a zombie as usual.
+        } else if (roll < 30) {
+            // 15% of naturally spawned zombies become armored.
             applyArmoredZombieVariant(zombie);
         }
     }
@@ -594,7 +593,7 @@ public final class ZombieWorldEvents {
         if (event.getEntity() instanceof Zombie zombie
                 && zombie.getPersistentData().getBoolean(ARMORED_ZOMBIE_TAG)
                 && !zombie.getPersistentData().getBoolean("ZombieApocalypseMP5APBypassArmoredReduction")) {
-            event.setAmount(event.getAmount() * 0.62F);
+            event.setAmount(event.getAmount() * 0.75F);
         }
         if (event.getEntity() instanceof Zombie zombie
                 && zombie.getPersistentData().getBoolean(HEAVY_ZOMBIE_TAG)) {
