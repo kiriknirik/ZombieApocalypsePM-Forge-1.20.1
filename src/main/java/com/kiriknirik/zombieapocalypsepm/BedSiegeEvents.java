@@ -280,6 +280,8 @@ public final class BedSiegeEvents {
             zombieData.putInt(ZOMBIE_HOME_X_TAG, home.getX());
             zombieData.putInt(ZOMBIE_HOME_Y_TAG, home.getY());
             zombieData.putInt(ZOMBIE_HOME_Z_TAG, home.getZ());
+            // Keep siege zombies in the surface area around the registered home.
+            zombie.restrictTo(home, TRACK_RADIUS);
 
             // Keep the proposed 30-zombie composition fixed for now.
             if (index < 20) {
@@ -303,8 +305,6 @@ public final class BedSiegeEvents {
      * When that owner comes within range, they converge on the owner.
      */
     public static void tickSiegeZombie(Zombie zombie, ServerLevel level) {
-        if (zombie.tickCount % 10 != 0) return;
-
         var data = zombie.getPersistentData();
         int homeX = data.getInt(ZOMBIE_HOME_X_TAG);
         int homeY = data.getInt(ZOMBIE_HOME_Y_TAG);
@@ -320,19 +320,31 @@ public final class BedSiegeEvents {
             }
         }
 
+        double ownerDx = owner == null ? Double.MAX_VALUE : owner.getX() - (homeX + 0.5D);
+        double ownerDz = owner == null ? Double.MAX_VALUE : owner.getZ() - (homeZ + 0.5D);
+        double ownerHorizontalDistanceSqr = ownerDx * ownerDx + ownerDz * ownerDz;
+        double zombieDx = zombie.getX() - (homeX + 0.5D);
+        double zombieDz = zombie.getZ() - (homeZ + 0.5D);
+        double zombieHomeDistanceSqr = zombieDx * zombieDx + zombieDz * zombieDz;
+
+        // Never follow the owner into caves: the owner must be near the home's
+        // surface height. Also keep each siege zombie inside the tracked home area.
         boolean ownerReturned = owner != null && owner.isAlive() && owner.serverLevel() == level
-                && owner.distanceToSqr(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D)
-                <= OWNER_ENGAGE_RADIUS * OWNER_ENGAGE_RADIUS;
+                && ownerHorizontalDistanceSqr <= OWNER_ENGAGE_RADIUS * OWNER_ENGAGE_RADIUS
+                && Math.abs(owner.getY() - (homeY + 1.0D)) <= 8.0D
+                && zombieHomeDistanceSqr <= TRACK_RADIUS * TRACK_RADIUS;
 
         if (ownerReturned) {
             zombie.setTarget(owner);
             return;
         }
 
+        // Clear targets every tick, so vanilla target goals cannot keep dragging
+        // a siege zombie after a player who has gone underground.
         zombie.setTarget(null);
         double distanceSqr = zombie.distanceToSqr(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D);
         if (distanceSqr > 4.0D) {
-            if (zombie.getNavigation().isDone()) {
+            if (zombie.getNavigation().isDone() || zombie.tickCount % 20 == 0) {
                 zombie.getNavigation().moveTo(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D, 1.1D);
             }
         } else {
