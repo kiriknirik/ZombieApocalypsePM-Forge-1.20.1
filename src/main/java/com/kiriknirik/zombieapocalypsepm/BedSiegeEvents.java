@@ -224,20 +224,14 @@ public final class BedSiegeEvents {
             BlockPos chunkProbe = new BlockPos(x, level.getMinBuildHeight(), z);
             if (!level.hasChunkAt(chunkProbe)) continue;
 
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            BlockPos spawnPos = new BlockPos(x, y, z);
-            if (y <= level.getMinBuildHeight() || y + 1 >= level.getMaxBuildHeight()
-                    || !level.getBlockState(spawnPos).isAir()
-                    || !level.getBlockState(spawnPos.above()).isAir()
-                    || !level.getFluidState(spawnPos).isEmpty()
-                    || !level.getBlockState(spawnPos.below()).isSolid()) {
-                continue;
-            }
+            Vec3 spawn = ZombieWorldEvents.findZombieSpawnPosition(level, x, z);
+            if (spawn == null || spawn.y + 2.0D >= level.getMaxBuildHeight()) continue;
+            BlockPos spawnPos = BlockPos.containing(spawn);
 
             Zombie zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
             if (zombie == null) return false;
 
-            zombie.moveTo(x + 0.5D, y, z + 0.5D,
+            zombie.moveTo(spawn.x, spawn.y, spawn.z,
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(zombie)) {
                 zombie.discard();
