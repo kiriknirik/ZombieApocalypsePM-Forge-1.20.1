@@ -46,14 +46,16 @@ public final class WeaponCrateItem extends Item {
     }
 
     private static ItemStack rollReward(int roll) {
-        if (roll < 22) return new ItemStack(ModItems.PM.get());
-        if (roll < 42) return new ItemStack(ModItems.GLOCK_17.get());
-        if (roll < 54) return new ItemStack(ModItems.NAGANT_M1895.get());
-        if (roll < 60) return new ItemStack(ModItems.COLT_PYTHON.get());
-        if (roll < 75) return new ItemStack(ModItems.BERETTA_92FS.get());
-        if (roll < 87) return new ItemStack(ModItems.DOUBLE_BARREL.get());
-        if (roll < 94) return new ItemStack(ModItems.WINCHESTER_1894.get());
-        return new ItemStack(ModItems.MOSBERG_500.get());
+        if (roll < 18) return new ItemStack(ModItems.PM.get());
+        if (roll < 34) return new ItemStack(ModItems.GLOCK_17.get());
+        if (roll < 42) return new ItemStack(ModItems.NAGANT_M1895.get());
+        if (roll < 47) return new ItemStack(ModItems.COLT_PYTHON.get());
+        if (roll < 57) return new ItemStack(ModItems.BERETTA_92FS.get());
+        if (roll < 67) return new ItemStack(ModItems.DOUBLE_BARREL.get());
+        if (roll < 74) return new ItemStack(ModItems.WINCHESTER_1894.get());
+        if (roll < 82) return new ItemStack(ModItems.MOSBERG_500.get());
+        if (roll < 92) return new ItemStack(ModItems.PP19_BIZON.get());
+        return new ItemStack(ModItems.SAIGA_12.get());
     }
 
     public static final class RouletteHandler {
@@ -86,7 +88,7 @@ public final class WeaponCrateItem extends Item {
 
                 spin.ticks++;
                 if (spin.ticks < 36 && spin.ticks % 3 == 0) {
-                    ItemStack shown = preview(player.getRandom().nextInt(8));
+                    ItemStack shown = preview(player.getRandom().nextInt(10));
                     player.displayClientMessage(Component.literal("§eРУЛЕТКА: §f").append(shown.getHoverName()), true);
                     player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                             SoundSource.PLAYERS, 0.25F, 0.8F + spin.ticks / 90.0F);
@@ -115,7 +117,9 @@ public final class WeaponCrateItem extends Item {
                 case 4 -> new ItemStack(ModItems.BERETTA_92FS.get());
                 case 5 -> new ItemStack(ModItems.DOUBLE_BARREL.get());
                 case 6 -> new ItemStack(ModItems.WINCHESTER_1894.get());
-                default -> new ItemStack(ModItems.MOSBERG_500.get());
+                case 7 -> new ItemStack(ModItems.MOSBERG_500.get());
+                case 8 -> new ItemStack(ModItems.PP19_BIZON.get());
+                default -> new ItemStack(ModItems.SAIGA_12.get());
             };
         }
 
