@@ -45,6 +45,9 @@ public final class BedSiegeEvents {
     private static final String ZOMBIE_HOME_Z_TAG = "ZombieApocalypseBedSiegeZombieHomeZ";
     private static final String SIEGE_WAVE_TAG = "ZombieApocalypseBedSiegeZombieWave";
     private static final String KILL_CREDITED_TAG = "ZombieApocalypseBedSiegeKillCredited";
+    private static final String STUCK_TICKS_TAG = "ZombieApocalypseBedSiegeStuckTicks";
+    private static final String TRAVEL_TICKS_TAG = "ZombieApocalypseBedSiegeTravelTicks";
+    private static final String LAST_HOME_DISTANCE_TAG = "ZombieApocalypseBedSiegeLastHomeDistance";
 
     private static final int DAYS_BETWEEN_SIEGES = 10;
     private static final int TOTAL_ZOMBIES = 30;
@@ -54,6 +57,10 @@ public final class BedSiegeEvents {
     private static final int TRACK_RADIUS = 72;
     private static final double OWNER_ENGAGE_RADIUS = 8.0D;
     private static final double SURFACE_WAYPOINT_DISTANCE = 7.0D;
+    private static final int STUCK_CHECK_INTERVAL = 20;
+    private static final int STUCK_TELEPORT_TICKS = 200;
+    private static final int MAX_TRAVEL_TICKS = 900;
+    private static final double MIN_HOME_PROGRESS_PER_CHECK = 0.75D;
 
     private BedSiegeEvents() {}
 
@@ -351,6 +358,12 @@ public final class BedSiegeEvents {
             zombieData.putInt(ZOMBIE_HOME_Y_TAG, home.getY());
             zombieData.putInt(ZOMBIE_HOME_Z_TAG, home.getZ());
             zombieData.putInt(SIEGE_WAVE_TAG, owner.getPersistentData().getInt(WAVE_NUMBER_TAG));
+            double initialHomeDx = spawn.x - (home.getX() + 0.5D);
+            double initialHomeDz = spawn.z - (home.getZ() + 0.5D);
+            zombieData.putDouble(LAST_HOME_DISTANCE_TAG,
+                    Math.sqrt(initialHomeDx * initialHomeDx + initialHomeDz * initialHomeDz));
+            zombieData.putInt(STUCK_TICKS_TAG, 0);
+            zombieData.putInt(TRAVEL_TICKS_TAG, 0);
             // Keep siege zombies in the surface area around the registered home.
             zombie.restrictTo(home, TRACK_RADIUS);
 
@@ -427,8 +440,120 @@ public final class BedSiegeEvents {
     }
 
     /**
+     * Finds a safe, loaded surface position much closer to the bed. This is the
+     * recovery route for siege zombies that cannot make reliable pathfinding progress.
+     */
+    private static Vec3 findSiegeTeleportPosition(ServerLevel level, Zombie zombie,
+                                                   int homeX, int homeZ, double currentDistance,
+                                                   ServerPlayer owner) {
+        if (currentDistance <= 3.0D) return null;
+
+        double maxRadius = Math.min(12.0D, currentDistance - 2.5D);
+        double minRadius = Math.min(5.0D, Math.max(2.0D, maxRadius - 5.0D));
+        Vec3 best = null;
+        double bestScore = Double.MAX_VALUE;
+
+        for (int attempt = 0; attempt < 96; attempt++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            double radius = minRadius + level.random.nextDouble() * (maxRadius - minRadius);
+            int x = (int) Math.floor(homeX + 0.5D + Math.cos(angle) * radius);
+            int z = (int) Math.floor(homeZ + 0.5D + Math.sin(angle) * radius);
+            BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
+            if (!level.hasChunkAt(probe)) continue;
+
+            Vec3 surface = ZombieWorldEvents.findZombieSpawnPosition(level, x, z);
+            if (surface == null || surface.y + 2.0D >= level.getMaxBuildHeight()) continue;
+
+            double dx = surface.x - (homeX + 0.5D);
+            double dz = surface.z - (homeZ + 0.5D);
+            double distanceToHome = Math.sqrt(dx * dx + dz * dz);
+            if (distanceToHome >= currentDistance - 2.0D) continue;
+
+            // Do not teleport into blocks, water, or directly on top of the player.
+            AABB destinationBox = zombie.getBoundingBox().move(
+                    surface.x - zombie.getX(), surface.y - zombie.getY(), surface.z - zombie.getZ());
+            if (!level.noCollision(zombie, destinationBox)) continue;
+            if (owner != null && owner.isAlive() && owner.serverLevel() == level
+                    && owner.distanceToSqr(surface.x, surface.y, surface.z) < 2.25D) {
+                continue;
+            }
+
+            double score = Math.abs(distanceToHome - 8.0D)
+                    + Math.abs(surface.y - zombie.getY()) * 0.05D;
+            if (score < bestScore) {
+                bestScore = score;
+                best = surface;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Detects a siege zombie that has not closed the distance to the bed for
+     * ten seconds, or has been travelling for 45 seconds, and moves it to a
+     * safe surface point within roughly 2-12 blocks of the captured home.
+     */
+    private static boolean recoverStuckSiegeZombie(Zombie zombie, ServerLevel level,
+                                                    int homeX, int homeZ, double homeDistance,
+                                                    ServerPlayer owner) {
+        var data = zombie.getPersistentData();
+
+        if (homeDistance <= 2.0D) {
+            data.putDouble(LAST_HOME_DISTANCE_TAG, homeDistance);
+            data.putInt(STUCK_TICKS_TAG, 0);
+            data.putInt(TRAVEL_TICKS_TAG, 0);
+            return false;
+        }
+
+        if (!data.contains(LAST_HOME_DISTANCE_TAG)) {
+            data.putDouble(LAST_HOME_DISTANCE_TAG, homeDistance);
+            data.putInt(STUCK_TICKS_TAG, 0);
+            data.putInt(TRAVEL_TICKS_TAG, 0);
+            return false;
+        }
+
+        if (zombie.tickCount % STUCK_CHECK_INTERVAL != 0) return false;
+
+        double previousDistance = data.getDouble(LAST_HOME_DISTANCE_TAG);
+        int stuckTicks = data.getInt(STUCK_TICKS_TAG);
+        int travelTicks = data.getInt(TRAVEL_TICKS_TAG) + STUCK_CHECK_INTERVAL;
+
+        if (previousDistance - homeDistance >= MIN_HOME_PROGRESS_PER_CHECK) {
+            stuckTicks = 0;
+        } else {
+            stuckTicks += STUCK_CHECK_INTERVAL;
+        }
+
+        data.putDouble(LAST_HOME_DISTANCE_TAG, homeDistance);
+        data.putInt(STUCK_TICKS_TAG, stuckTicks);
+        data.putInt(TRAVEL_TICKS_TAG, travelTicks);
+
+        if (stuckTicks < STUCK_TELEPORT_TICKS && travelTicks < MAX_TRAVEL_TICKS) {
+            return false;
+        }
+
+        Vec3 destination = findSiegeTeleportPosition(
+                level, zombie, homeX, homeZ, homeDistance, owner);
+        if (destination == null) return false;
+
+        zombie.getNavigation().stop();
+        zombie.setTarget(null);
+        zombie.moveTo(destination.x, destination.y, destination.z,
+                level.random.nextFloat() * 360.0F, 0.0F);
+        zombie.setDeltaMovement(Vec3.ZERO);
+
+        double newDx = destination.x - (homeX + 0.5D);
+        double newDz = destination.z - (homeZ + 0.5D);
+        data.putDouble(LAST_HOME_DISTANCE_TAG, Math.sqrt(newDx * newDx + newDz * newDz));
+        data.putInt(STUCK_TICKS_TAG, 0);
+        data.putInt(TRAVEL_TICKS_TAG, 0);
+        return true;
+    }
+
+    /**
      * Siege zombies stay around the captured bed while their owner is away.
-     * When that owner comes within range, they converge on the owner.
+     * When that owner comes within range, they converge on the owner. Stalled
+     * zombies are recovered to a safe surface position near the bed.
      */
     public static void tickSiegeZombie(Zombie zombie, ServerLevel level) {
         var data = zombie.getPersistentData();
@@ -449,6 +574,13 @@ public final class BedSiegeEvents {
         double homeDx = zombie.getX() - (homeX + 0.5D);
         double homeDz = zombie.getZ() - (homeZ + 0.5D);
         double homeDistanceSqr = homeDx * homeDx + homeDz * homeDz;
+        double homeDistance = Math.sqrt(homeDistanceSqr);
+
+        if (recoverStuckSiegeZombie(zombie, level, homeX, homeZ, homeDistance, owner)) {
+            homeDx = zombie.getX() - (homeX + 0.5D);
+            homeDz = zombie.getZ() - (homeZ + 0.5D);
+            homeDistanceSqr = homeDx * homeDx + homeDz * homeDz;
+        }
 
         // The bed is the actual objective. Zombies only attack the owner when
         // the owner is already right beside the bed, so they do not abandon the route.
