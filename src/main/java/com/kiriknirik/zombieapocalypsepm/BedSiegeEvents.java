@@ -8,6 +8,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,6 +27,7 @@ import java.util.UUID;
 public final class BedSiegeEvents {
     private static final String ACTIVE_TAG = "ZombieApocalypseBedSiegeActive";
     private static final String NEXT_DAY_TAG = "ZombieApocalypseBedSiegeNextDay";
+    private static final String SCHEDULE_VERSION_TAG = "ZombieApocalypseBedSiegeScheduleVersion";
     private static final String HOME_X_TAG = "ZombieApocalypseBedSiegeHomeX";
     private static final String HOME_Y_TAG = "ZombieApocalypseBedSiegeHomeY";
     private static final String HOME_Z_TAG = "ZombieApocalypseBedSiegeHomeZ";
@@ -76,14 +78,26 @@ public final class BedSiegeEvents {
 
             if (!data.getBoolean(ACTIVE_TAG)) {
                 BlockPos respawn = player.getRespawnPosition();
+                boolean hasOverworldBedPoint = respawn != null
+                        && player.getRespawnDimension().equals(Level.OVERWORLD);
 
-                // A player's first ten-day countdown begins only after a spawn point
-                // has been registered in the Overworld. No bed means no siege schedule.
+                // The first siege is aligned to the tenth world day (then day 20,
+                // day 30, etc.), rather than accidentally shifting to day 11 when
+                // the player first sleeps and registers the bed on day 1.
                 if (!data.contains(NEXT_DAY_TAG)) {
-                    if (respawn != null && player.getRespawnDimension().equals(Level.OVERWORLD)) {
-                        data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
+                    if (hasOverworldBedPoint) {
+                        data.putLong(NEXT_DAY_TAG, getNextTenDayMilestone(currentDay));
+                        data.putInt(SCHEDULE_VERSION_TAG, 1);
                     }
                     continue;
+                }
+
+                // Migrate schedules created by the previous implementation. This
+                // also corrects an old day-11 target to day 10 if the player is
+                // currently testing the first siege on day 10.
+                if (data.getInt(SCHEDULE_VERSION_TAG) < 1 && hasOverworldBedPoint) {
+                    data.putLong(NEXT_DAY_TAG, getNextTenDayMilestone(currentDay));
+                    data.putInt(SCHEDULE_VERSION_TAG, 1);
                 }
 
                 if (currentDay < data.getLong(NEXT_DAY_TAG)) continue;
@@ -133,6 +147,12 @@ public final class BedSiegeEvents {
 
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                 "§4ОСАДА УБЕЖИЩА! §cБольшая орда направляется к твоему дому."), false);
+    }
+
+    private static long getNextTenDayMilestone(long currentDay) {
+        if (currentDay <= 0L) return DAYS_BETWEEN_SIEGES;
+        return ((currentDay + DAYS_BETWEEN_SIEGES - 1L) / DAYS_BETWEEN_SIEGES)
+                * DAYS_BETWEEN_SIEGES;
     }
 
     private static void postponeSiege(net.minecraft.nbt.CompoundTag data, long currentDay) {
