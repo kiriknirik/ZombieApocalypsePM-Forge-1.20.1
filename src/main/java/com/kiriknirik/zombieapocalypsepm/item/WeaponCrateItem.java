@@ -54,8 +54,7 @@ public final class WeaponCrateItem extends Item {
         if (roll < 67) return new ItemStack(ModItems.DOUBLE_BARREL.get());
         if (roll < 74) return new ItemStack(ModItems.WINCHESTER_1894.get());
         if (roll < 82) return new ItemStack(ModItems.MOSBERG_500.get());
-        if (roll < 86) return new ItemStack(ModItems.APS.get());
-        if (roll < 94) return new ItemStack(ModItems.PP19_BIZON.get());
+        if (roll < 92) return new ItemStack(ModItems.PP19_BIZON.get());
         return new ItemStack(ModItems.SAIGA_12.get());
     }
 
@@ -89,7 +88,7 @@ public final class WeaponCrateItem extends Item {
 
                 spin.ticks++;
                 if (spin.ticks < 36 && spin.ticks % 3 == 0) {
-                    ItemStack shown = preview(player.getRandom().nextInt(11));
+                    ItemStack shown = preview(player.getRandom().nextInt(10));
                     player.displayClientMessage(Component.literal("§eРУЛЕТКА: §f").append(shown.getHoverName()), true);
                     player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                             SoundSource.PLAYERS, 0.25F, 0.8F + spin.ticks / 90.0F);
@@ -119,8 +118,7 @@ public final class WeaponCrateItem extends Item {
                 case 5 -> new ItemStack(ModItems.DOUBLE_BARREL.get());
                 case 6 -> new ItemStack(ModItems.WINCHESTER_1894.get());
                 case 7 -> new ItemStack(ModItems.MOSBERG_500.get());
-                case 8 -> new ItemStack(ModItems.APS.get());
-                case 9 -> new ItemStack(ModItems.PP19_BIZON.get());
+                case 8 -> new ItemStack(ModItems.PP19_BIZON.get());
                 default -> new ItemStack(ModItems.SAIGA_12.get());
             };
         }
