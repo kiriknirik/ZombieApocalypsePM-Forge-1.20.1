@@ -51,6 +51,8 @@ public final class ZombieApocalypsePM {
             event.accept(ModItems.MP5);
             event.accept(ModItems.MP5_AMMO);
             event.accept(ModItems.MP5_ARMOR_PIERCING_AMMO);
+            event.accept(ModItems.PP19_BIZON);
+            event.accept(ModItems.SAIGA_12);
             event.accept(ModItems.AKSU_74U);
             event.accept(ModItems.AKSU_AMMO);
             event.accept(ModItems.MOSBERG_500);
