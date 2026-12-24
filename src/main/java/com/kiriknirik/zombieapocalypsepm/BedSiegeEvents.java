@@ -173,8 +173,9 @@ public final class BedSiegeEvents {
                 home.getX() - TRACK_RADIUS, overworld.getMinBuildHeight(), home.getZ() - TRACK_RADIUS,
                 home.getX() + TRACK_RADIUS + 1, overworld.getMaxBuildHeight(),
                 home.getZ() + TRACK_RADIUS + 1);
+        String ownerId = player.getUUID().toString();
         boolean anySurvivors = !overworld.getEntitiesOfClass(
-                Zombie.class, searchArea, BedSiegeEvents::isSiegeZombieForPlayer
+                Zombie.class, searchArea, zombie -> isSiegeZombieForPlayer(zombie, ownerId)
         ).isEmpty();
 
         if (!anySurvivors) {
@@ -190,8 +191,9 @@ public final class BedSiegeEvents {
         }
     }
 
-    private static boolean isSiegeZombieForPlayer(Zombie zombie) {
-        return isSiegeZombie(zombie);
+    private static boolean isSiegeZombieForPlayer(Zombie zombie, String ownerId) {
+        return isSiegeZombie(zombie)
+                && ownerId.equals(zombie.getPersistentData().getString(SIEGE_OWNER_TAG));
     }
 
     private static boolean isSiegeAreaLoaded(ServerLevel level, BlockPos home) {
