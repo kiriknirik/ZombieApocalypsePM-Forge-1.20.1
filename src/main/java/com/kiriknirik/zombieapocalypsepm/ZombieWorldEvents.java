@@ -804,7 +804,7 @@ public final class ZombieWorldEvents {
         var shape = groundState.getCollisionShape(level, groundPos);
         if (shape.isEmpty()) return null;
 
-        double surfaceY = groundPos.getY() + shape.bounds().maxY();
+        double surfaceY = groundPos.getY() + shape.bounds().maxY;
         if (surfaceY <= groundPos.getY()) return null;
 
         // Require enough clear space for a standing zombie; plants with no
