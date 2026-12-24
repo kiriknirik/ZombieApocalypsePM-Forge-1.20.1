@@ -5,12 +5,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -34,12 +36,15 @@ public final class BedSiegeEvents {
     private static final String HOME_Z_TAG = "ZombieApocalypseBedSiegeHomeZ";
     private static final String SPAWN_INDEX_TAG = "ZombieApocalypseBedSiegeSpawnIndex";
     private static final String SPAWN_COMPLETE_TAG = "ZombieApocalypseBedSiegeSpawnComplete";
+    private static final String KILLED_COUNT_TAG = "ZombieApocalypseBedSiegeKilledCount";
 
     private static final String SIEGE_ZOMBIE_TAG = "ZombieApocalypseBedSiegeZombie";
     private static final String SIEGE_OWNER_TAG = "ZombieApocalypseBedSiegeOwner";
     private static final String ZOMBIE_HOME_X_TAG = "ZombieApocalypseBedSiegeZombieHomeX";
     private static final String ZOMBIE_HOME_Y_TAG = "ZombieApocalypseBedSiegeZombieHomeY";
     private static final String ZOMBIE_HOME_Z_TAG = "ZombieApocalypseBedSiegeZombieHomeZ";
+    private static final String SIEGE_WAVE_TAG = "ZombieApocalypseBedSiegeZombieWave";
+    private static final String KILL_CREDITED_TAG = "ZombieApocalypseBedSiegeKillCredited";
 
     private static final int DAYS_BETWEEN_SIEGES = 10;
     private static final int TOTAL_ZOMBIES = 30;
@@ -157,6 +162,7 @@ public final class BedSiegeEvents {
         data.putInt(HOME_Z_TAG, bed.getZ());
         data.putInt(SPAWN_INDEX_TAG, 0);
         data.putBoolean(SPAWN_COMPLETE_TAG, false);
+        data.putInt(KILLED_COUNT_TAG, 0);
 
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                 "§4ВОЛНА №" + waveNumber + " НАЧАЛАСЬ! §cБольшая орда из 30 зомби направляется к твоему убежищу."), false);
@@ -195,11 +201,18 @@ public final class BedSiegeEvents {
                 data.putBoolean(SPAWN_COMPLETE_TAG, true);
                 player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                         "§4ВОЛНА №" + data.getInt(WAVE_NUMBER_TAG) + " РАЗВЁРНУТА! §cВсе 30 зомби вышли к твоему убежищу."), false);
+                if (data.getInt(KILLED_COUNT_TAG) >= TOTAL_ZOMBIES) {
+                    completeSiege(player, currentDay);
+                }
             }
             return;
         }
 
-        if (!data.getBoolean(SPAWN_COMPLETE_TAG) || !isSiegeAreaLoaded(overworld, home)) {
+        // New waves finish from the death counter immediately. The old loaded-area
+        // scan remains only for a siege that was already active before this update.
+        if (data.contains(KILLED_COUNT_TAG)
+                || !data.getBoolean(SPAWN_COMPLETE_TAG)
+                || !isSiegeAreaLoaded(overworld, home)) {
             return;
         }
 
@@ -213,16 +226,72 @@ public final class BedSiegeEvents {
         ).isEmpty();
 
         if (!anySurvivors) {
-            data.putBoolean(ACTIVE_TAG, false);
-            data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
-            data.remove(HOME_X_TAG);
-            data.remove(HOME_Y_TAG);
-            data.remove(HOME_Z_TAG);
-            data.remove(SPAWN_INDEX_TAG);
-            data.remove(SPAWN_COMPLETE_TAG);
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    "§aВОЛНА №" + data.getInt(WAVE_NUMBER_TAG) + " ПОЛНОСТЬЮ ЗАЧИЩЕНА! §fТы уничтожил всю орду. Счётчик волны сброшен — следующая волна через 10 игровых дней."), false);
+            completeSiege(player, currentDay);
         }
+    }
+
+    @SubscribeEvent
+    public static void countSiegeZombieDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Zombie zombie)
+                || zombie.level().isClientSide
+                || !isSiegeZombie(zombie)
+                || !(zombie.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        var zombieData = zombie.getPersistentData();
+        if (zombieData.getBoolean(KILL_CREDITED_TAG)) return;
+
+        String ownerId = zombieData.getString(SIEGE_OWNER_TAG);
+        if (ownerId.isEmpty()) return;
+
+        ServerPlayer owner;
+        try {
+            owner = level.getServer().getPlayerList().getPlayer(UUID.fromString(ownerId));
+        } catch (IllegalArgumentException ignored) {
+            return;
+        }
+        if (owner == null) return;
+
+        var ownerData = owner.getPersistentData();
+        int zombieWave = zombieData.getInt(SIEGE_WAVE_TAG);
+        if (!ownerData.getBoolean(ACTIVE_TAG)
+                || !ownerData.contains(KILLED_COUNT_TAG)
+                || (zombieWave > 0 && zombieWave != ownerData.getInt(WAVE_NUMBER_TAG))) {
+            return;
+        }
+
+        zombieData.putBoolean(KILL_CREDITED_TAG, true);
+        int killed = Math.min(TOTAL_ZOMBIES, ownerData.getInt(KILLED_COUNT_TAG) + 1);
+        ownerData.putInt(KILLED_COUNT_TAG, killed);
+
+        if (killed >= TOTAL_ZOMBIES
+                && ownerData.getInt(SPAWN_INDEX_TAG) >= TOTAL_ZOMBIES
+                && ownerData.getBoolean(SPAWN_COMPLETE_TAG)) {
+            completeSiege(owner, level.getDayTime() / 24000L);
+        } else {
+            owner.displayClientMessage(Component.literal(
+                    "§eЗачистка орды: §f" + killed + "/" + TOTAL_ZOMBIES + " зомби уничтожено."), true);
+        }
+    }
+
+    private static void completeSiege(ServerPlayer player, long currentDay) {
+        var data = player.getPersistentData();
+        if (!data.getBoolean(ACTIVE_TAG)) return;
+
+        int waveNumber = data.getInt(WAVE_NUMBER_TAG);
+        data.putBoolean(ACTIVE_TAG, false);
+        data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
+        data.remove(HOME_X_TAG);
+        data.remove(HOME_Y_TAG);
+        data.remove(HOME_Z_TAG);
+        data.remove(SPAWN_INDEX_TAG);
+        data.remove(SPAWN_COMPLETE_TAG);
+        data.remove(KILLED_COUNT_TAG);
+
+        player.displayClientMessage(Component.literal(
+                "§aВОЛНА №" + waveNumber + " ПОЛНОСТЬЮ ЗАЧИЩЕНА! §fУничтожены все 30 зомби орды. "
+                        + "Счётчик зачистки сброшен — следующая волна через 10 игровых дней."), false);
     }
 
     private static boolean isSiegeZombieForPlayer(Zombie zombie, String ownerId) {
@@ -281,6 +350,7 @@ public final class BedSiegeEvents {
             zombieData.putInt(ZOMBIE_HOME_X_TAG, home.getX());
             zombieData.putInt(ZOMBIE_HOME_Y_TAG, home.getY());
             zombieData.putInt(ZOMBIE_HOME_Z_TAG, home.getZ());
+            zombieData.putInt(SIEGE_WAVE_TAG, owner.getPersistentData().getInt(WAVE_NUMBER_TAG));
             // Keep siege zombies in the surface area around the registered home.
             zombie.restrictTo(home, TRACK_RADIUS);
 
