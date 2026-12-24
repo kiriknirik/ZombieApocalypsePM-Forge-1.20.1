@@ -28,6 +28,7 @@ public final class BedSiegeEvents {
     private static final String ACTIVE_TAG = "ZombieApocalypseBedSiegeActive";
     private static final String NEXT_DAY_TAG = "ZombieApocalypseBedSiegeNextDay";
     private static final String SCHEDULE_VERSION_TAG = "ZombieApocalypseBedSiegeScheduleVersion";
+    private static final String WAVE_NUMBER_TAG = "ZombieApocalypseBedSiegeWaveNumber";
     private static final String HOME_X_TAG = "ZombieApocalypseBedSiegeHomeX";
     private static final String HOME_Y_TAG = "ZombieApocalypseBedSiegeHomeY";
     private static final String HOME_Z_TAG = "ZombieApocalypseBedSiegeHomeZ";
@@ -75,6 +76,14 @@ public final class BedSiegeEvents {
         long currentDay = overworld.getDayTime() / 24000L;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             var data = player.getPersistentData();
+
+            if (data.getBoolean(ACTIVE_TAG) && currentDay >= data.getLong(NEXT_DAY_TAG)) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "§eНОВАЯ ВОЛНА НЕ НАЧАЛАСЬ! §fПредыдущая орда ещё не уничтожена. "
+                                + "Добей всех зомби — после зачистки начнётся новый отсчёт в 10 дней."),
+                        false);
+                data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
+            }
 
             if (!data.getBoolean(ACTIVE_TAG)) {
                 BlockPos respawn = player.getRespawnPosition();
@@ -139,6 +148,9 @@ public final class BedSiegeEvents {
     private static void startSiege(ServerPlayer player, BlockPos bed, long currentDay) {
         var data = player.getPersistentData();
         data.putBoolean(ACTIVE_TAG, true);
+        int waveNumber = data.getInt(WAVE_NUMBER_TAG) + 1;
+        data.putInt(WAVE_NUMBER_TAG, waveNumber);
+        data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
         data.putInt(HOME_X_TAG, bed.getX());
         data.putInt(HOME_Y_TAG, bed.getY());
         data.putInt(HOME_Z_TAG, bed.getZ());
@@ -146,7 +158,7 @@ public final class BedSiegeEvents {
         data.putBoolean(SPAWN_COMPLETE_TAG, false);
 
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                "§4ОСАДА УБЕЖИЩА! §cБольшая орда направляется к твоему дому."), false);
+                "§4ВОЛНА №" + waveNumber + " НАЧАЛАСЬ! §cБольшая орда из 30 зомби направляется к твоему убежищу."), false);
     }
 
     private static long getNextTenDayMilestone(long currentDay) {
@@ -181,7 +193,7 @@ public final class BedSiegeEvents {
             if (spawned >= TOTAL_ZOMBIES) {
                 data.putBoolean(SPAWN_COMPLETE_TAG, true);
                 player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                        "§4ОСАДА НАЧАЛАСЬ! §c30 зомби вышли к твоему убежищу."), false);
+                        "§4ВОЛНА №" + data.getInt(WAVE_NUMBER_TAG) + " РАЗВЁРНУТА! §cВсе 30 зомби вышли к твоему убежищу."), false);
             }
             return;
         }
@@ -208,7 +220,7 @@ public final class BedSiegeEvents {
             data.remove(SPAWN_INDEX_TAG);
             data.remove(SPAWN_COMPLETE_TAG);
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    "§aОсада отбита! §fСледующая орда придёт через 10 игровых дней."), false);
+                    "§aВОЛНА №" + data.getInt(WAVE_NUMBER_TAG) + " ПОЛНОСТЬЮ ЗАЧИЩЕНА! §fТы уничтожил всю орду. Счётчик волны сброшен — следующая волна через 10 игровых дней."), false);
         }
     }
 
