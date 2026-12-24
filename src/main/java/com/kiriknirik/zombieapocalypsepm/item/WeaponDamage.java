@@ -20,6 +20,11 @@ public final class WeaponDamage {
     public static final float SUBMACHINE_GUN_ARMOR_PENETRATION = 0.60F;
     public static final float SKS_ARMOR_PENETRATION = 0.45F;
     public static final float M1_CARBINE_ARMOR_PENETRATION = 0.40F;
+    public static final float GLOCK_17_ARMOR_PENETRATION = 0.10F;
+    public static final float BERETTA_92FS_ARMOR_PENETRATION = 0.125F;
+    public static final float APS_ARMOR_PENETRATION = 0.20F;
+    public static final float AKSU_74U_ARMOR_PENETRATION = 0.33F;
+    public static final float WINCHESTER_1894_ARMOR_PENETRATION = 0.52F;
 
     private static final ResourceKey<DamageType> FIREARM_DAMAGE_TYPE = ResourceKey.create(
             Registries.DAMAGE_TYPE, new ResourceLocation("zombieapocalypsepm", "firearm"));
