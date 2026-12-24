@@ -16,6 +16,7 @@ public final class ModItems {
  public static final RegistryObject<Item> RIFLE_SILENCER=ITEMS.register("rifle_silencer",()->new SilencerItem(new Item.Properties().stacksTo(16),SilencerItem.Type.RIFLE));
  public static final RegistryObject<Item> WEAPON_CRATE=ITEMS.register("weapon_crate",()->new WeaponCrateItem(new Item.Properties()));
  public static final RegistryObject<Item> WEAPON_PARTS=ITEMS.register("weapon_parts",()->new Item(new Item.Properties()));
+ public static final RegistryObject<Item> AK_PART=ITEMS.register("ak_part",()->new Item(new Item.Properties().stacksTo(16)));
  public static final RegistryObject<Item> PM=ITEMS.register("pm",()->new PMItem(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> PM_AMMO=ITEMS.register("pm_ammo",()->new PMAmmoItem(new Item.Properties()));
  public static final RegistryObject<Item> DOUBLE_BARREL=ITEMS.register("double_barrel",()->new DoubleBarrelItem(new Item.Properties().stacksTo(1)));
