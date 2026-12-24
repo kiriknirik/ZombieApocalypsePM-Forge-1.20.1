@@ -109,5 +109,7 @@
         0.8
       ]
     }
-  }
+  },
+  "gui_light": "front",
+  "ambientocclusion": false
 }
