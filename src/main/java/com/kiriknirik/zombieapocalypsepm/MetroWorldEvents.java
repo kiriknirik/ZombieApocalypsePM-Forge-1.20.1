@@ -310,12 +310,24 @@ public final class MetroWorldEvents {
         }
         if (level.getBlockEntity(supplyChestPos) instanceof ChestBlockEntity chest
                 && !chest.getPersistentData().getBoolean(BLUE_CARD_CACHE_MARKER)) {
-            chest.setItem(0, new ItemStack(ModItems.BLUE_KEYCARD.get()));
+            chest.setItem(0, ItemStack.EMPTY);
             chest.setItem(1, new ItemStack(Items.IRON_INGOT, 4));
             chest.setItem(2, new ItemStack(Items.GUNPOWDER, 3));
             chest.setItem(3, new ItemStack(ModItems.BANDAGE.get(), 2));
             chest.getPersistentData().putBoolean(BLUE_CARD_CACHE_MARKER, true);
             chest.setChanged();
+        }
+        // Remove the blue card from already generated main-hall chests as well.
+        // Preserve all other loot and any items the player has placed there.
+        if (level.getBlockEntity(supplyChestPos) instanceof ChestBlockEntity chest) {
+            boolean changed = false;
+            for (int i = 0; i < chest.getContainerSize(); i++) {
+                if (chest.getItem(i).is(ModItems.BLUE_KEYCARD.get())) {
+                    chest.setItem(i, ItemStack.EMPTY);
+                    changed = true;
+                }
+            }
+            if (changed) chest.setChanged();
         }
 
         // The blue room already has its chest. Preserve its existing supplies and replace
