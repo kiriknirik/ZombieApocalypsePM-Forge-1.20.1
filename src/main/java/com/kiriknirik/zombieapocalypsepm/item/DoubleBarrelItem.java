@@ -148,7 +148,7 @@ public final class DoubleBarrelItem extends Item {
             } else {
                 float damage = (hits.count + hits.headshotCount) * PELLET_DAMAGE;
                 if (damage > 0.0F) {
-                    target.hurt(level.damageSources().playerAttack(shooter), damage);
+                    target.hurt(WeaponDamage.firearmDamageSource(level, shooter), damage);
                 }
             }
             if (hits.headshotCount > 0 && hits.firstHeadshotPoint != null) {
@@ -175,7 +175,7 @@ public final class DoubleBarrelItem extends Item {
         if (!zombie.isAlive()) return;
 
         if (distance <= POINT_BLANK_RANGE) {
-            zombie.hurt(level.damageSources().playerAttack(shooter), headshot ? 200.0F : 100.0F);
+            zombie.hurt(WeaponDamage.firearmDamageSource(level, shooter), headshot ? 200.0F : 100.0F);
             return;
         }
 
@@ -192,7 +192,7 @@ public final class DoubleBarrelItem extends Item {
         float criticalCap = headshot ? cap * 2.0F : cap;
         float nonLethalDamage = Math.min(criticalCap, Math.max(0.0F, zombie.getHealth() - 1.0F));
         if (nonLethalDamage > 0.0F) {
-            zombie.hurt(level.damageSources().playerAttack(shooter), nonLethalDamage);
+            zombie.hurt(WeaponDamage.firearmDamageSource(level, shooter), nonLethalDamage);
         }
     }
 
