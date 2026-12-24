@@ -307,7 +307,7 @@ public final class PMClientEvents {
                     : gun.getKind() == AdditionalGunItem.Kind.COLT_PYTHON ? "Colt Python"
                     : gun.getKind() == AdditionalGunItem.Kind.BERETTA_92FS ? "Beretta 92FS"
                     : gun.getKind() == AdditionalGunItem.Kind.APS ? "АПС"
-                    : gun.getKind() == AdditionalGunItem.Kind.BIZON ? "ПП-19 «Бизон»
+                    : gun.getKind() == AdditionalGunItem.Kind.BIZON ? "ПП-19 «Бизон»"
                     : gun.getKind() == AdditionalGunItem.Kind.SAIGA_12 ? "Сайга-12" : "Glock 17";
             label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity() + " | " + gun.accuracy() + "%";
             if (SilencerItem.isInstalled(stack)) label += " | С ГЛУШИТЕЛЕМ";
