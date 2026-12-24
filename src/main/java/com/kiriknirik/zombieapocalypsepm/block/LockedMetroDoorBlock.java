@@ -30,20 +30,6 @@ public class LockedMetroDoorBlock extends DoorBlock {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
-        // Iron doors normally reject hand interaction, even when the correct card is held.
-        // These access doors handle the keycard check and toggle both halves themselves.
-        if (!player.getItemInHand(hand).is(requiredKeycard.get())) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(
-                        Component.translatable("message.zombieapocalypsepm.keycard_denied"), true);
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-
-        if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
-        }
-
         BlockPos lowerPos = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
         BlockState lowerState = level.getBlockState(lowerPos);
         BlockState upperState = level.getBlockState(lowerPos.above());
@@ -55,8 +41,29 @@ public class LockedMetroDoorBlock extends DoorBlock {
         }
 
         boolean opening = !lowerState.getValue(OPEN);
+        ItemStack held = player.getItemInHand(hand);
+
+        // A matching card is required only to open a closed door. Once open,
+        // the player may close it by hand even though the one-use card is spent.
+        if (opening && !held.is(requiredKeycard.get())) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(
+                        Component.translatable("message.zombieapocalypsepm.keycard_denied"), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
         level.setBlock(lowerPos, lowerState.setValue(OPEN, opening), 10);
         level.setBlock(lowerPos.above(), upperState.setValue(OPEN, opening), 10);
+
+        // Cards are single-use: consume exactly one only after a successful unlock/open.
+        if (opening) {
+            held.shrink(1);
+        }
 
         level.playSound(null, lowerPos,
                 opening ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,

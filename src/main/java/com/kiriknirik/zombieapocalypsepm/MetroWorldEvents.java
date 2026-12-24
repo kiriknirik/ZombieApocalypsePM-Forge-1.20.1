@@ -38,7 +38,9 @@ public final class MetroWorldEvents {
     private static final String METRO_INSIDE = "ZombieApocalypseMetroInside";
     private static final String EXPOSURE_TICKS = "ZombieApocalypseMetroExposureTicks";
     private static final String RED_VAULT_LOOT_MARKER = "ZombieApocalypseMetroRedVaultLootPlaced";
-    private static final String RED_KEYCARD_MARKER = "ZombieApocalypseMetroRedKeycardPlaced";
+    private static final String BLUE_CARD_CACHE_MARKER = "ZombieApocalypseMetroBlueCardCachePlaced";
+    private static final String BLUE_ROOM_LOOT_MARKER = "ZombieApocalypseMetroBlueRoomLootPlaced";
+    private static final String YELLOW_ROOM_LOOT_MARKER = "ZombieApocalypseMetroYellowRoomLootPlaced";
     private MetroWorldEvents() {}
 
     @SubscribeEvent
@@ -76,7 +78,7 @@ public final class MetroWorldEvents {
             return 0;
         }
         // Safe in-place migration: add the red vault to both new and already generated metros.
-        ensureRedAccessRoom(level, destination);
+        ensureMetroAccessRooms(level, destination);
 
         int x = destination.getMinBlockX() + 8;
         int z = destination.getMinBlockZ() + 18;
@@ -269,42 +271,101 @@ public final class MetroWorldEvents {
     }
 
 
+
     /**
-     * Adds the red-card vault to the large green-floored chamber beside the stair landing.
-     * This is an in-place update so existing metro builds are not regenerated or wiped.
+     * Adds keycard doors and one-time loot to the three existing rooms.
+     * The existing room shells are left intact; only their doorway blocks and chests are updated.
      */
-    private static void ensureRedAccessRoom(ServerLevel level, ChunkPos chunk) {
+    private static void ensureMetroAccessRooms(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
         int floorY = findMetroFloor(level, chunk);
 
-        // Only touch the known large chamber from this metro layout.
+        // Only touch this known metro layout.
         if (!level.getBlockState(new BlockPos(x + 33, floorY - 1, z + 37)).is(Blocks.LIME_CONCRETE)) {
             return;
         }
 
         var wall = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
 
-        // Close the old wide opening, leaving one correctly sized door opening.
-        fill(level, x + 35, floorY + 1, z + 36, x + 38, floorY + 4, z + 36, wall);
+        // Blue room: existing left/nearest room. Close the old 4-wide opening around a 1-wide door.
+        fill(level, x + 9, floorY + 1, z + 36, x + 12, floorY + 4, z + 36, wall);
+        placeAccessDoor(level, new BlockPos(x + 10, floorY + 1, z + 36), ModBlocks.BLUE_ACCESS_DOOR.get());
 
-        // Seal the old side connection through the service room; the red door must be the only entrance.
+        // Yellow room: existing middle room.
+        fill(level, x + 24, floorY + 1, z + 36, x + 27, floorY + 4, z + 36, wall);
+        placeAccessDoor(level, new BlockPos(x + 25, floorY + 1, z + 36), ModBlocks.YELLOW_ACCESS_DOOR.get());
+
+        // Red room: existing large green-floored vault.
+        fill(level, x + 35, floorY + 1, z + 36, x + 38, floorY + 4, z + 36, wall);
+        placeAccessDoor(level, new BlockPos(x + 36, floorY + 1, z + 36), ModBlocks.RED_ACCESS_DOOR.get());
+
+        // Prevent entering the red vault through its old side connection.
         fill(level, x + 32, floorY + 1, z + 39, x + 32, floorY + 4, z + 41, wall);
 
-        BlockPos lowerPos = new BlockPos(x + 36, floorY + 1, z + 36);
-        DoorBlock redDoor = ModBlocks.RED_ACCESS_DOOR.get();
-        BlockState lower = redDoor.defaultBlockState()
-                .setValue(DoorBlock.FACING, Direction.NORTH)
-                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT)
-                .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)
-                .setValue(DoorBlock.OPEN, false)
-                .setValue(DoorBlock.POWERED, false);
-        BlockState upper = lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
-        level.setBlock(lowerPos, lower, 2);
-        level.setBlock(lowerPos.above(), upper, 3);
+        // First key: blue card in a new, accessible supply chest in the main station hall.
+        BlockPos supplyChestPos = new BlockPos(x + 8, floorY + 1, z + 30);
+        if (!level.getBlockState(supplyChestPos).is(Blocks.CHEST)) {
+            level.setBlock(supplyChestPos, Blocks.CHEST.defaultBlockState(), 3);
+        }
+        if (level.getBlockEntity(supplyChestPos) instanceof ChestBlockEntity chest
+                && !chest.getPersistentData().getBoolean(BLUE_CARD_CACHE_MARKER)) {
+            chest.setItem(0, new ItemStack(ModItems.BLUE_KEYCARD.get()));
+            chest.setItem(1, new ItemStack(Items.IRON_INGOT, 4));
+            chest.setItem(2, new ItemStack(Items.GUNPOWDER, 3));
+            chest.setItem(3, new ItemStack(ModItems.BANDAGE.get(), 2));
+            chest.getPersistentData().putBoolean(BLUE_CARD_CACHE_MARKER, true);
+            chest.setChanged();
+        }
 
-        // Place the rare cache inside the chamber. A block-entity marker prevents /metro
-        // from replenishing the cache after it has been looted.
+        // The blue room already has its chest. Preserve its existing supplies and replace
+        // the old misplaced red card with the yellow card needed for the next door.
+        BlockPos blueRoomChestPos = new BlockPos(x + 10, floorY + 1, z + 39);
+        if (level.getBlockEntity(blueRoomChestPos) instanceof ChestBlockEntity chest
+                && !chest.getPersistentData().getBoolean(BLUE_ROOM_LOOT_MARKER)) {
+            int cardSlot = -1;
+            for (int i = 0; i < chest.getContainerSize(); i++) {
+                if (chest.getItem(i).is(ModItems.RED_KEYCARD.get())) {
+                    cardSlot = i;
+                    break;
+                }
+            }
+            if (cardSlot < 0) {
+                for (int i = 0; i < chest.getContainerSize(); i++) {
+                    if (chest.getItem(i).isEmpty()) {
+                        cardSlot = i;
+                        break;
+                    }
+                }
+            }
+            if (cardSlot >= 0) {
+                chest.setItem(cardSlot, new ItemStack(ModItems.YELLOW_KEYCARD.get()));
+            }
+            chest.getPersistentData().putBoolean(BLUE_ROOM_LOOT_MARKER, true);
+            chest.setChanged();
+        }
+
+        // Yellow room: turn the existing barrel into a loot chest, then place the red card.
+        BlockPos yellowRoomChestPos = new BlockPos(x + 25, floorY + 1, z + 39);
+        if (!level.getBlockState(yellowRoomChestPos).is(Blocks.CHEST)) {
+            level.setBlock(yellowRoomChestPos, Blocks.CHEST.defaultBlockState(), 3);
+        }
+        if (level.getBlockEntity(yellowRoomChestPos) instanceof ChestBlockEntity chest
+                && !chest.getPersistentData().getBoolean(YELLOW_ROOM_LOOT_MARKER)) {
+            chest.setItem(0, new ItemStack(ModItems.SKS_AMMO.get(), 24));
+            chest.setItem(1, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 20));
+            chest.setItem(2, new ItemStack(ModItems.MP5_AMMO.get(), 32));
+            chest.setItem(3, new ItemStack(ModItems.MEDKIT.get(), 1));
+            chest.setItem(4, new ItemStack(ModItems.ANTIRAD.get(), 1));
+            chest.setItem(5, new ItemStack(ModItems.RIFLE_SILENCER.get(), 1));
+            chest.setItem(6, new ItemStack(Items.GOLD_INGOT, 4));
+            chest.setItem(7, new ItemStack(ModItems.RED_KEYCARD.get()));
+            chest.getPersistentData().putBoolean(YELLOW_ROOM_LOOT_MARKER, true);
+            chest.setChanged();
+        }
+
+        // Keep the high-tier VSS cache in the red vault. Its marker prevents /metro
+        // from refilling the chest after the player has taken the loot.
         BlockPos vaultChestPos = new BlockPos(x + 39, floorY, z + 40);
         if (!level.getBlockState(vaultChestPos).is(Blocks.CHEST)) {
             level.setBlock(vaultChestPos, Blocks.CHEST.defaultBlockState(), 3);
@@ -322,29 +383,18 @@ public final class MetroWorldEvents {
             chest.getPersistentData().putBoolean(RED_VAULT_LOOT_MARKER, true);
             chest.setChanged();
         }
+    }
 
-        // Put the red keycard in the existing, accessible station chest so the vault
-        // can be reached in survival. The saved marker prevents repeated /metro commands
-        // from duplicating the card after it has been taken.
-        BlockPos stationChestPos = new BlockPos(x + 10, floorY + 1, z + 39);
-        if (level.getBlockEntity(stationChestPos) instanceof ChestBlockEntity chest
-                && !chest.getPersistentData().getBoolean(RED_KEYCARD_MARKER)) {
-            int slot = 7;
-            if (!chest.getItem(slot).isEmpty()) {
-                slot = -1;
-                for (int i = 0; i < chest.getContainerSize(); i++) {
-                    if (chest.getItem(i).isEmpty()) {
-                        slot = i;
-                        break;
-                    }
-                }
-            }
-            if (slot >= 0) {
-                chest.setItem(slot, new ItemStack(ModItems.RED_KEYCARD.get()));
-            }
-            chest.getPersistentData().putBoolean(RED_KEYCARD_MARKER, true);
-            chest.setChanged();
-        }
+    private static void placeAccessDoor(ServerLevel level, BlockPos lowerPos, DoorBlock door) {
+        BlockState lower = door.defaultBlockState()
+                .setValue(DoorBlock.FACING, Direction.NORTH)
+                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT)
+                .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)
+                .setValue(DoorBlock.OPEN, false)
+                .setValue(DoorBlock.POWERED, false);
+        BlockState upper = lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+        level.setBlock(lowerPos, lower, 2);
+        level.setBlock(lowerPos.above(), upper, 3);
     }
 
     private static void buildCarriage(ServerLevel level,int x,int floorY,int z) {
