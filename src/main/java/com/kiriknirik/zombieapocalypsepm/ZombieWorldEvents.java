@@ -2882,8 +2882,9 @@ public final class ZombieWorldEvents {
         if (roll < 60) return new ItemStack(ModItems.COLT_PYTHON.get());
         if (roll < 75) return new ItemStack(ModItems.BERETTA_92FS.get());
         if (roll < 87) return new ItemStack(ModItems.DOUBLE_BARREL.get());
-        if (roll < 94) return new ItemStack(ModItems.WINCHESTER_1894.get());
-        return new ItemStack(ModItems.MOSBERG_500.get());
+        if (roll < 90) return new ItemStack(ModItems.WINCHESTER_1894.get());
+        if (roll < 96) return new ItemStack(ModItems.MOSBERG_500.get());
+        return new ItemStack(ModItems.APS.get());
     }
 
     private static void fillSurvivorChest(net.minecraft.world.level.block.entity.ChestBlockEntity chest,

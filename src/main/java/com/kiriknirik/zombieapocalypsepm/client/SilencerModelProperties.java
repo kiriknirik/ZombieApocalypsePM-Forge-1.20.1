@@ -32,6 +32,7 @@ public final class SilencerModelProperties {
             register(ModItems.NAGANT_M1895.get(), property);
             register(ModItems.COLT_PYTHON.get(), property);
             register(ModItems.BERETTA_92FS.get(), property);
+            register(ModItems.APS.get(), property);
         });
     }
 

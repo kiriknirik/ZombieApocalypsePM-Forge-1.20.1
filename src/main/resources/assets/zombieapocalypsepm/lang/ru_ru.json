@@ -3,7 +3,7 @@
   "item.zombieapocalypsepm.automatic_silencer": "Автоматный глушитель",
   "item.zombieapocalypsepm.rifle_silencer": "Винтовочный глушитель",
   "item.zombieapocalypsepm.pm": "Пистолет ПМ",
-  "item.zombieapocalypsepm.pm_ammo": "Патрон для ПМ",
+  "item.zombieapocalypsepm.pm_ammo": "Патрон 9×18 мм для ПМ и АПС",
   "key.zombieapocalypsepm.reload": "Перезарядить / передёрнуть цевьё",
   "key.zombieapocalypsepm.switch_mode": "Переключить режим Glock 17",
   "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM",
@@ -59,6 +59,7 @@
   "item.zombieapocalypsepm.colt_python": "Револьвер Colt Python",
   "item.zombieapocalypsepm.colt_python_ammo": "Патроны .357 Magnum для Colt Python",
   "item.zombieapocalypsepm.beretta_92fs": "Пистолет Beretta 92FS",
+  "item.zombieapocalypsepm.aps": "Автоматический пистолет Стечкина АПС",
   "item.zombieapocalypsepm.beretta_92fs_ammo": "Патроны 9×19 мм для Beretta 92FS",
   "item.zombieapocalypsepm.pp19_bizon": "Пистолет-пулемёт ПП-19 «Бизон»",
   "item.zombieapocalypsepm.saiga_12": "Полуавтоматический дробовик Сайга-12"

@@ -48,6 +48,7 @@ public final class ModItems {
  public static final RegistryObject<Item> COLT_PYTHON=ITEMS.register("colt_python",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.COLT_PYTHON));
  public static final RegistryObject<Item> COLT_PYTHON_AMMO=ITEMS.register("colt_python_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> BERETTA_92FS=ITEMS.register("beretta_92fs",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.BERETTA_92FS));
+ public static final RegistryObject<Item> APS=ITEMS.register("aps",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.APS));
  public static final RegistryObject<Item> BERETTA_92FS_AMMO=ITEMS.register("beretta_92fs_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> SIGNAL_FLARE=ITEMS.register("signal_flare",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.SIGNAL_FLARE));
  public static final RegistryObject<Item> NOISE_LURE=ITEMS.register("noise_lure",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.NOISE_LURE));

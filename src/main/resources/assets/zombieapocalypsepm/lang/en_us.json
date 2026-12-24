@@ -1,6 +1,6 @@
 {
   "item.zombieapocalypsepm.pm": "Makarov PM",
-  "item.zombieapocalypsepm.pm_ammo": "Makarov PM Cartridge",
+  "item.zombieapocalypsepm.pm_ammo": "9×18mm Makarov Cartridge (PM / APS)",
   "key.zombieapocalypsepm.reload": "Reload / pump shotgun",
   "key.zombieapocalypsepm.switch_mode": "Switch Glock 17 fire mode",
   "key.categories.zombieapocalypsepm": "Zombie Apocalypse PM",
@@ -59,6 +59,7 @@
   "item.zombieapocalypsepm.colt_python": "Colt Python Revolver",
   "item.zombieapocalypsepm.colt_python_ammo": "Colt Python .357 Magnum Cartridges",
   "item.zombieapocalypsepm.beretta_92fs": "Beretta 92FS Pistol",
+  "item.zombieapocalypsepm.aps": "Stechkin APS Automatic Pistol",
   "item.zombieapocalypsepm.beretta_92fs_ammo": "Beretta 92FS 9×19mm Cartridges",
   "item.zombieapocalypsepm.pp19_bizon": "PP-19 Bizon Submachine Gun",
   "item.zombieapocalypsepm.saiga_12": "Saiga-12 Semi-Automatic Shotgun"
