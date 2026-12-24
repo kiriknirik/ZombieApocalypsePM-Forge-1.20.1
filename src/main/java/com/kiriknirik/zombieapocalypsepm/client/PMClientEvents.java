@@ -110,7 +110,7 @@ public final class PMClientEvents {
         if (minecraft.player != null && minecraft.screen == null && minecraft.gameMode != null) {
             var item = minecraft.player.getMainHandItem().getItem();
             boolean automatic = item instanceof AK47Item
-                    || (item instanceof AdditionalGunItem gun && (gun.getKind() == AdditionalGunItem.Kind.MP5
+                    || (item instanceof AdditionalGunItem gun && (gun.getKind() == AdditionalGunItem.Kind.BIZON || gun.getKind() == AdditionalGunItem.Kind.MP5
                     || gun.getKind() == AdditionalGunItem.Kind.AKSU || gun.getKind() == AdditionalGunItem.Kind.P90));
             if (automatic && GLFW.glfwGetMouseButton(minecraft.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS)
                 minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
@@ -208,6 +208,8 @@ public final class PMClientEvents {
                 case NAGANT_M1895 -> new float[]{0.60F, 0.40F};
                 case COLT_PYTHON -> new float[]{1.35F, 0.78F};
                 case BERETTA_92FS -> new float[]{0.56F, 0.42F};
+                case BIZON -> new float[]{0.38F, 0.30F};
+                case SAIGA_12 -> new float[]{1.75F, 0.92F};
             };
         }
         return new float[]{0.5F, 0.3F};
@@ -299,7 +301,9 @@ public final class PMClientEvents {
                     : gun.getKind() == AdditionalGunItem.Kind.SKS ? "СКС"
                     : gun.getKind() == AdditionalGunItem.Kind.NAGANT_M1895 ? "Наган М1895"
                     : gun.getKind() == AdditionalGunItem.Kind.COLT_PYTHON ? "Colt Python"
-                    : gun.getKind() == AdditionalGunItem.Kind.BERETTA_92FS ? "Beretta 92FS" : "Glock 17";
+                    : gun.getKind() == AdditionalGunItem.Kind.BERETTA_92FS ? "Beretta 92FS"
+                    : gun.getKind() == AdditionalGunItem.Kind.BIZON ? "ПП-19 «Бизон»"
+                    : gun.getKind() == AdditionalGunItem.Kind.SAIGA_12 ? "Сайга-12" : "Glock 17";
             label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity() + " | " + gun.accuracy() + "%";
             if (SilencerItem.isInstalled(stack)) label += " | С ГЛУШИТЕЛЕМ";
             if (gun.getKind() == AdditionalGunItem.Kind.GLOCK)
