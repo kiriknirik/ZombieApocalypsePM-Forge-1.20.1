@@ -47,7 +47,8 @@ public final class BedSiegeEvents {
     private static final int MIN_SPAWN_RADIUS = 40;
     private static final int MAX_SPAWN_RADIUS = 60;
     private static final int TRACK_RADIUS = 72;
-    private static final double OWNER_ENGAGE_RADIUS = 64.0D;
+    private static final double OWNER_ENGAGE_RADIUS = 8.0D;
+    private static final double SURFACE_WAYPOINT_DISTANCE = 7.0D;
 
     private BedSiegeEvents() {}
 
@@ -301,6 +302,61 @@ public final class BedSiegeEvents {
     }
 
     /**
+     * Picks a walkable surface waypoint that makes measurable progress toward
+     * the bed while keeping the next path segment short and near the current
+     * surface height. The vanilla navigator then routes around local obstacles.
+     */
+    private static Vec3 findSurfaceWaypoint(ServerLevel level, Zombie zombie,
+                                            int homeX, int homeY, int homeZ) {
+        double toHomeX = homeX + 0.5D - zombie.getX();
+        double toHomeZ = homeZ + 0.5D - zombie.getZ();
+        double distance = Math.sqrt(toHomeX * toHomeX + toHomeZ * toHomeZ);
+        if (distance < 1.5D) return null;
+
+        double dirX = toHomeX / distance;
+        double dirZ = toHomeZ / distance;
+        double step = Math.min(SURFACE_WAYPOINT_DISTANCE, Math.max(2.0D, distance - 1.0D));
+        int centerX = (int) Math.floor(zombie.getX() + dirX * step);
+        int centerZ = (int) Math.floor(zombie.getZ() + dirZ * step);
+        double currentHomeDistance = distance;
+        Vec3 best = null;
+        double bestScore = Double.MAX_VALUE;
+
+        // Search a small fan ahead and to either side. Only real, dry ground
+        // with two blocks of clearance is accepted by findZombieSpawnPosition.
+        for (int radius = 0; radius <= 5; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    int x = centerX + dx;
+                    int z = centerZ + dz;
+                    BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
+                    if (!level.hasChunkAt(probe)) continue;
+
+                    Vec3 surface = ZombieWorldEvents.findZombieSpawnPosition(level, x, z);
+                    if (surface == null) continue;
+                    double verticalDelta = Math.abs(surface.y - zombie.getY());
+                    if (verticalDelta > 3.5D) continue;
+
+                    double nextHomeX = homeX + 0.5D - surface.x;
+                    double nextHomeZ = homeZ + 0.5D - surface.z;
+                    double nextHomeDistance = Math.sqrt(nextHomeX * nextHomeX + nextHomeZ * nextHomeZ);
+                    if (nextHomeDistance >= currentHomeDistance - 1.0D) continue;
+
+                    double lateralPenalty = Math.abs(dx * -dirZ + dz * dirX);
+                    double score = nextHomeDistance + verticalDelta * 2.5D + lateralPenalty * 0.7D;
+                    if (score < bestScore) {
+                        bestScore = score;
+                        best = surface;
+                    }
+                }
+            }
+            if (best != null) break;
+        }
+        return best;
+    }
+
+    /**
      * Siege zombies stay around the captured bed while their owner is away.
      * When that owner comes within range, they converge on the owner.
      */
@@ -320,35 +376,37 @@ public final class BedSiegeEvents {
             }
         }
 
-        double ownerDx = owner == null ? Double.MAX_VALUE : owner.getX() - (homeX + 0.5D);
-        double ownerDz = owner == null ? Double.MAX_VALUE : owner.getZ() - (homeZ + 0.5D);
-        double ownerHorizontalDistanceSqr = ownerDx * ownerDx + ownerDz * ownerDz;
-        double zombieDx = zombie.getX() - (homeX + 0.5D);
-        double zombieDz = zombie.getZ() - (homeZ + 0.5D);
-        double zombieHomeDistanceSqr = zombieDx * zombieDx + zombieDz * zombieDz;
+        double homeDx = zombie.getX() - (homeX + 0.5D);
+        double homeDz = zombie.getZ() - (homeZ + 0.5D);
+        double homeDistanceSqr = homeDx * homeDx + homeDz * homeDz;
 
-        // Never follow the owner into caves: the owner must be near the home's
-        // surface height. Also keep each siege zombie inside the tracked home area.
-        boolean ownerReturned = owner != null && owner.isAlive() && owner.serverLevel() == level
-                && ownerHorizontalDistanceSqr <= OWNER_ENGAGE_RADIUS * OWNER_ENGAGE_RADIUS
-                && Math.abs(owner.getY() - (homeY + 1.0D)) <= 8.0D
-                && zombieHomeDistanceSqr <= TRACK_RADIUS * TRACK_RADIUS;
-
-        if (ownerReturned) {
+        // The bed is the actual objective. Zombies only attack the owner when
+        // the owner is already right beside the bed, so they do not abandon the route.
+        boolean ownerAtHome = owner != null && owner.isAlive() && owner.serverLevel() == level
+                && owner.distanceToSqr(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D)
+                <= OWNER_ENGAGE_RADIUS * OWNER_ENGAGE_RADIUS;
+        if (ownerAtHome && homeDistanceSqr <= TRACK_RADIUS * TRACK_RADIUS) {
             zombie.setTarget(owner);
             return;
         }
 
-        // Clear targets every tick, so vanilla target goals cannot keep dragging
-        // a siege zombie after a player who has gone underground.
         zombie.setTarget(null);
-        double distanceSqr = zombie.distanceToSqr(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D);
-        if (distanceSqr > 4.0D) {
-            if (zombie.getNavigation().isDone() || zombie.tickCount % 20 == 0) {
-                zombie.getNavigation().moveTo(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D, 1.1D);
-            }
-        } else {
+        if (homeDistanceSqr <= 4.0D) {
             zombie.getNavigation().stop();
+            return;
+        }
+
+        // Recalculate a short surface-only waypoint regularly. Short legs keep
+        // vanilla pathfinding from choosing a long underground shortcut.
+        if (zombie.tickCount % 10 == 0 || zombie.getNavigation().isDone()) {
+            Vec3 waypoint = findSurfaceWaypoint(level, zombie, homeX, homeY, homeZ);
+            if (waypoint != null) {
+                zombie.getNavigation().moveTo(waypoint.x, waypoint.y, waypoint.z, 1.1D);
+            } else {
+                // If a cliff or structure blocks the direct leg, pause and retry
+                // from a fresh surface search instead of accepting a cave route.
+                zombie.getNavigation().stop();
+            }
         }
     }
 }
