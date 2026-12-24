@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "zombieapocalypsepm:nagant_m1895"
+    },
+    {
+      "item": "zombieapocalypsepm:pistol_silencer"
+    }
+  ],
+  "result": {
+    "item": "zombieapocalypsepm:nagant_m1895",
+    "count": 1
+  }
+}
