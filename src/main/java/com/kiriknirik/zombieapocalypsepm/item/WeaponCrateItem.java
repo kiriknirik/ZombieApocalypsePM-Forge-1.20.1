@@ -110,7 +110,7 @@ public final class WeaponCrateItem extends Item {
             return switch (index) {
                 case 0 -> new ItemStack(ModItems.PM.get());
                 case 1 -> new ItemStack(ModItems.GLOCK_17.get());
-                case 2 -> new ItemStack(ModItems.DOUBLE_BARREL.get());
+                case 2 -> new ItemStack(ModItems.NAGANT_M1895.get());
                 case 3 -> new ItemStack(ModItems.COLT_PYTHON.get());
                 case 4 -> new ItemStack(ModItems.BERETTA_92FS.get());
                 case 5 -> new ItemStack(ModItems.DOUBLE_BARREL.get());
