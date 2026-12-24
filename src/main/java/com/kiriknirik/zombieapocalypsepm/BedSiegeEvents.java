@@ -48,6 +48,7 @@ public final class BedSiegeEvents {
     private static final String STUCK_TICKS_TAG = "ZombieApocalypseBedSiegeStuckTicks";
     private static final String TRAVEL_TICKS_TAG = "ZombieApocalypseBedSiegeTravelTicks";
     private static final String LAST_HOME_DISTANCE_TAG = "ZombieApocalypseBedSiegeLastHomeDistance";
+    private static final String FINAL_RESCUE_TAG = "ZombieApocalypseBedSiegeFinalRescue";
 
     private static final int DAYS_BETWEEN_SIEGES = 10;
     private static final int TOTAL_ZOMBIES = 30;
@@ -61,6 +62,10 @@ public final class BedSiegeEvents {
     private static final int STUCK_TELEPORT_TICKS = 200;
     private static final int MAX_TRAVEL_TICKS = 900;
     private static final double MIN_HOME_PROGRESS_PER_CHECK = 0.75D;
+    private static final double STUCK_TELEPORT_MIN_RADIUS = 16.0D;
+    private static final double STUCK_TELEPORT_MAX_RADIUS = 26.0D;
+    private static final double FINAL_RESCUE_MIN_RADIUS = 24.0D;
+    private static final double FINAL_RESCUE_MAX_RADIUS = 34.0D;
 
     private BedSiegeEvents() {}
 
@@ -215,6 +220,16 @@ public final class BedSiegeEvents {
             return;
         }
 
+        if (data.getInt(KILLED_COUNT_TAG) == TOTAL_ZOMBIES - 1) {
+            int rescued = rescueLastSiegeZombies(overworld, player, home);
+            if (rescued > 0) {
+                player.displayClientMessage(Component.literal(
+                        "§eПОСЛЕДНИЙ ЗОМБИ ОРДЫ ПОДТЯНУТ К УБЕЖИЩУ И ПОДСВЕЧЕН. §fИщи его в радиусе 24–34 блоков от кровати."),
+                        false);
+            }
+            return;
+        }
+
         // New waves finish from the death counter immediately. The old loaded-area
         // scan remains only for a siege that was already active before this update.
         if (data.contains(KILLED_COUNT_TAG)
@@ -279,6 +294,16 @@ public final class BedSiegeEvents {
         } else {
             owner.displayClientMessage(Component.literal(
                     "§eЗачистка орды: §f" + killed + "/" + TOTAL_ZOMBIES + " зомби уничтожено."), true);
+            if (killed == TOTAL_ZOMBIES - 1 && ownerData.getBoolean(SPAWN_COMPLETE_TAG)) {
+                BlockPos home = new BlockPos(ownerData.getInt(HOME_X_TAG),
+                        ownerData.getInt(HOME_Y_TAG), ownerData.getInt(HOME_Z_TAG));
+                int rescued = rescueLastSiegeZombies(level, owner, home);
+                if (rescued > 0) {
+                    owner.displayClientMessage(Component.literal(
+                            "§eПОСЛЕДНИЙ ЗОМБИ ОРДЫ ПОДТЯНУТ К УБЕЖИЩУ И ПОДСВЕЧЕН. §fИщи его в радиусе 24–34 блоков от кровати."),
+                            false);
+                }
+            }
         }
     }
 
@@ -304,6 +329,93 @@ public final class BedSiegeEvents {
     private static boolean isSiegeZombieForPlayer(Zombie zombie, String ownerId) {
         return isSiegeZombie(zombie)
                 && ownerId.equals(zombie.getPersistentData().getString(SIEGE_OWNER_TAG));
+    }
+
+    private static boolean isSiegeZombieForWave(Zombie zombie, String ownerId, int waveNumber) {
+        return isSiegeZombieForPlayer(zombie, ownerId)
+                && zombie.getPersistentData().getInt(SIEGE_WAVE_TAG) == waveNumber;
+    }
+
+    /**
+     * Selects a safe, exposed surface point around the outside of the home area.
+     * The wider ring keeps the final straggler away from the bed itself, even
+     * when the player's base is large.
+     */
+    private static Vec3 findFinalRescuePosition(ServerLevel level, Zombie zombie,
+                                                 BlockPos home, ServerPlayer owner) {
+        Vec3 best = null;
+        double bestScore = Double.MAX_VALUE;
+
+        for (int attempt = 0; attempt < 256; attempt++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            double radius = FINAL_RESCUE_MIN_RADIUS
+                    + level.random.nextDouble() * (FINAL_RESCUE_MAX_RADIUS - FINAL_RESCUE_MIN_RADIUS);
+            int x = (int) Math.floor(home.getX() + 0.5D + Math.cos(angle) * radius);
+            int z = (int) Math.floor(home.getZ() + 0.5D + Math.sin(angle) * radius);
+            if (!level.hasChunkAt(new BlockPos(x, level.getMinBuildHeight(), z))) continue;
+
+            Vec3 surface = ZombieWorldEvents.findZombieSpawnPosition(level, x, z);
+            if (surface == null || surface.y + 2.0D >= level.getMaxBuildHeight()) continue;
+
+            double dx = surface.x - (home.getX() + 0.5D);
+            double dz = surface.z - (home.getZ() + 0.5D);
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            if (distance < FINAL_RESCUE_MIN_RADIUS - 1.0D
+                    || distance > FINAL_RESCUE_MAX_RADIUS + 1.0D) continue;
+
+            AABB destinationBox = zombie.getBoundingBox().move(
+                    surface.x - zombie.getX(), surface.y - zombie.getY(), surface.z - zombie.getZ());
+            if (!level.noCollision(zombie, destinationBox)) continue;
+            if (owner != null && owner.isAlive() && owner.serverLevel() == level
+                    && owner.distanceToSqr(surface.x, surface.y, surface.z) < 16.0D) {
+                continue;
+            }
+
+            double verticalPenalty = Math.abs(surface.y - (home.getY() + 1.0D));
+            double score = Math.abs(distance - 29.0D) + verticalPenalty * 0.12D;
+            if (score < bestScore) {
+                bestScore = score;
+                best = surface;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * If only one member of the current wave remains, move it (and any unexpected
+     * additional survivors) to a visible surface rally ring around the home.
+     * The search is retried every second until a loaded safe point is available.
+     */
+    private static int rescueLastSiegeZombies(ServerLevel level, ServerPlayer owner, BlockPos home) {
+        int rescueRadius = TRACK_RADIUS + 64;
+        AABB searchArea = new AABB(
+                home.getX() - rescueRadius, level.getMinBuildHeight(), home.getZ() - rescueRadius,
+                home.getX() + rescueRadius + 1, level.getMaxBuildHeight(),
+                home.getZ() + rescueRadius + 1);
+        String ownerId = owner.getUUID().toString();
+        int waveNumber = owner.getPersistentData().getInt(WAVE_NUMBER_TAG);
+        int rescued = 0;
+
+        for (Zombie zombie : level.getEntitiesOfClass(
+                Zombie.class, searchArea,
+                entity -> isSiegeZombieForWave(entity, ownerId, waveNumber)
+                        && !entity.getPersistentData().getBoolean(KILL_CREDITED_TAG)
+                        && !entity.getPersistentData().getBoolean(FINAL_RESCUE_TAG))) {
+            Vec3 destination = findFinalRescuePosition(level, zombie, home, owner);
+            if (destination == null) continue;
+
+            zombie.getNavigation().stop();
+            zombie.setTarget(null);
+            zombie.moveTo(destination.x, destination.y, destination.z,
+                    level.random.nextFloat() * 360.0F, 0.0F);
+            zombie.setDeltaMovement(Vec3.ZERO);
+            zombie.setGlowingTag(true);
+            zombie.getPersistentData().putBoolean(FINAL_RESCUE_TAG, true);
+            zombie.getPersistentData().putInt(STUCK_TICKS_TAG, 0);
+            zombie.getPersistentData().putInt(TRAVEL_TICKS_TAG, 0);
+            rescued++;
+        }
+        return rescued;
     }
 
     private static boolean isSiegeAreaLoaded(ServerLevel level, BlockPos home) {
@@ -446,10 +558,11 @@ public final class BedSiegeEvents {
     private static Vec3 findSiegeTeleportPosition(ServerLevel level, Zombie zombie,
                                                    int homeX, int homeZ, double currentDistance,
                                                    ServerPlayer owner) {
-        if (currentDistance <= 3.0D) return null;
+        if (currentDistance <= STUCK_TELEPORT_MIN_RADIUS + 2.5D) return null;
 
-        double maxRadius = Math.min(12.0D, currentDistance - 2.5D);
-        double minRadius = Math.min(5.0D, maxRadius * 0.5D);
+        double maxRadius = Math.min(STUCK_TELEPORT_MAX_RADIUS, currentDistance - 2.5D);
+        double minRadius = STUCK_TELEPORT_MIN_RADIUS;
+        if (maxRadius <= minRadius) return null;
         Vec3 best = null;
         double bestScore = Double.MAX_VALUE;
 
@@ -467,7 +580,9 @@ public final class BedSiegeEvents {
             double dx = surface.x - (homeX + 0.5D);
             double dz = surface.z - (homeZ + 0.5D);
             double distanceToHome = Math.sqrt(dx * dx + dz * dz);
-            if (distanceToHome >= currentDistance - 2.0D) continue;
+            if (distanceToHome < STUCK_TELEPORT_MIN_RADIUS
+                    || distanceToHome > STUCK_TELEPORT_MAX_RADIUS
+                    || distanceToHome >= currentDistance - 2.0D) continue;
 
             // Do not teleport into blocks, water, or directly on top of the player.
             AABB destinationBox = zombie.getBoundingBox().move(
@@ -478,7 +593,7 @@ public final class BedSiegeEvents {
                 continue;
             }
 
-            double score = Math.abs(distanceToHome - 8.0D)
+            double score = Math.abs(distanceToHome - 21.0D)
                     + Math.abs(surface.y - zombie.getY()) * 0.05D;
             if (score < bestScore) {
                 bestScore = score;
@@ -491,7 +606,7 @@ public final class BedSiegeEvents {
     /**
      * Detects a siege zombie that has not closed the distance to the bed for
      * ten seconds, or has been travelling for 45 seconds, and moves it to a
-     * safe surface point within roughly 2-12 blocks of the captured home.
+     * safe surface point within roughly 16-26 blocks of the captured home.
      */
     private static boolean recoverStuckSiegeZombie(Zombie zombie, ServerLevel level,
                                                     int homeX, int homeZ, double homeDistance,
@@ -569,6 +684,19 @@ public final class BedSiegeEvents {
             } catch (IllegalArgumentException ignored) {
                 // A malformed/missing owner id leaves the zombie waiting at its target.
             }
+        }
+
+        if (data.getBoolean(FINAL_RESCUE_TAG)) {
+            // The final straggler waits at the visible rally point until the owner
+            // approaches, instead of pathing back inside a large base and vanishing.
+            if (owner != null && owner.isAlive() && owner.serverLevel() == level
+                    && zombie.distanceToSqr(owner) <= 16.0D * 16.0D) {
+                zombie.setTarget(owner);
+            } else {
+                zombie.setTarget(null);
+                zombie.getNavigation().stop();
+            }
+            return;
         }
 
         double homeDx = zombie.getX() - (homeX + 0.5D);
