@@ -2809,21 +2809,14 @@ public final class ZombieWorldEvents {
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             fillSurvivorChest(chest, random, weapon);
 
-            // One in three ordinary survivor houses also contains a separate weapon crate.
-            // It is placed in the opposite corner of the room, without changing the house layout.
+            // One in three ordinary survivor houses contains an unopened weapon-crate item
+            // inside its regular supply chest. The player opens it with right-click.
             if (random.nextInt(3) == 0) {
-                BlockPos weaponCratePos = new BlockPos(x + 1, ground + 1, z + 1);
-                if (level.getBlockState(weaponCratePos).isAir()) {
-                    level.setBlock(weaponCratePos,
-                            net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
-                                    .setValue(net.minecraft.world.level.block.ChestBlock.FACING,
-                                            net.minecraft.core.Direction.SOUTH), 3);
-                    if (level.getBlockEntity(weaponCratePos)
-                            instanceof net.minecraft.world.level.block.entity.ChestBlockEntity weaponCrate) {
-                        weaponCrate.setCustomName(Component.translatable(
-                                "container.zombieapocalypsepm.weapon_crate"));
-                        weaponCrate.setItem(13, rollOrdinaryWeapon(random));
-                        weaponCrate.setChanged();
+                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                    if (chest.getItem(slot).isEmpty()) {
+                        chest.setItem(slot, new ItemStack(ModItems.WEAPON_CRATE.get()));
+                        chest.setChanged();
+                        break;
                     }
                 }
             }
