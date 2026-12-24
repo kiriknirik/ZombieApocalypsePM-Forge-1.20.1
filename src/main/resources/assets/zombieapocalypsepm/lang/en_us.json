@@ -59,5 +59,7 @@
   "item.zombieapocalypsepm.colt_python": "Colt Python Revolver",
   "item.zombieapocalypsepm.colt_python_ammo": "Colt Python .357 Magnum Cartridges",
   "item.zombieapocalypsepm.beretta_92fs": "Beretta 92FS Pistol",
-  "item.zombieapocalypsepm.beretta_92fs_ammo": "Beretta 92FS 9×19mm Cartridges"
+  "item.zombieapocalypsepm.beretta_92fs_ammo": "Beretta 92FS 9×19mm Cartridges",
+  "item.zombieapocalypsepm.pp19_bizon": "PP-19 Bizon Submachine Gun",
+  "item.zombieapocalypsepm.saiga_12": "Saiga-12 Semi-Automatic Shotgun"
 }
