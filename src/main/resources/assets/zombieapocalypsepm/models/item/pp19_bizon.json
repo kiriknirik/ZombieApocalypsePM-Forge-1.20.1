@@ -8,7 +8,7 @@
     "thirdperson_righthand": {
       "rotation": [
         -80,
-        80,
+        260,
         -40
       ],
       "translation": [
@@ -17,15 +17,15 @@
         0
       ],
       "scale": [
-        0.78,
-        0.78,
-        0.78
+        0.76,
+        0.76,
+        0.76
       ]
     },
     "thirdperson_lefthand": {
       "rotation": [
         -80,
-        280,
+        100,
         40
       ],
       "translation": [
@@ -34,9 +34,9 @@
         0
       ],
       "scale": [
-        0.78,
-        0.78,
-        0.78
+        0.76,
+        0.76,
+        0.76
       ]
     },
     "firstperson_righthand": {
@@ -76,7 +76,7 @@
     "gui": {
       "rotation": [
         15,
-        315,
+        135,
         0
       ],
       "scale": [
