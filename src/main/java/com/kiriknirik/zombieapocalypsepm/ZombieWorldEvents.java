@@ -131,6 +131,13 @@ public final class ZombieWorldEvents {
             applyArmoredZombieVariant(zombie);
             return;
         }
+        if (zombie.getPersistentData().getBoolean("ZombieApocalypseHordeRunner")) {
+            applyRunnerZombieVariant(zombie);
+            return;
+        }
+        if (zombie.getPersistentData().getBoolean("ZombieApocalypseBedSiegeNormal")) {
+            return;
+        }
 
         // Spawn eggs set a marker before the entity joins the world, so each egg
         // creates its exact variant instead of relying on the random variant roll.
@@ -294,7 +301,7 @@ public final class ZombieWorldEvents {
             }
 
             for (Player player : level.players()) {
-                if (player.isSpectator()) continue;
+                if (player.isSpectator() || BedSiegeEvents.hasActiveSiege(player)) continue;
 
                 // One major outbreak per player roughly every 20-30 in-game minutes.
                 long now = event.getServer().getTickCount();
@@ -404,6 +411,13 @@ public final class ZombieWorldEvents {
             }
 
             if (zombie.level() instanceof ServerLevel serverLevel) {
+                if (BedSiegeEvents.isSiegeZombie(zombie)) {
+                    BedSiegeEvents.tickSiegeZombie(zombie, serverLevel);
+                    if (zombie.getPersistentData().getBoolean(HEAVY_ZOMBIE_TAG)) {
+                        heavyZombieBreakBarricade(zombie, serverLevel);
+                    }
+                    return;
+                }
                 if (zombie.getPersistentData().getBoolean(HEAVY_ZOMBIE_TAG)) {
                     heavyZombieBreakBarricade(zombie, serverLevel);
                 }
