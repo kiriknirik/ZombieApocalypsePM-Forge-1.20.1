@@ -33,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -333,19 +334,13 @@ public final class ZombieWorldEvents {
                         int distance = 30 + level.random.nextInt(19);
                         int x = target.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
                         int z = target.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
-                        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                        BlockPos pos = new BlockPos(x, y, z);
-                        if (!level.hasChunkAt(pos)
-                                || !level.getBlockState(pos).isAir()
-                                || !level.getBlockState(pos.above()).isAir()
-                                || !level.getFluidState(pos).isEmpty()
-                                || !level.getBlockState(pos.below()).isSolid()) {
-                            continue;
-                        }
+                        Vec3 spawn = findZombieSpawnPosition(level, x, z);
+                        if (spawn == null) continue;
+                        BlockPos pos = BlockPos.containing(spawn);
 
                         Zombie zombie = EntityType.ZOMBIE.create(level);
                         if (zombie == null) break;
-                        zombie.moveTo(x + 0.5D, y, z + 0.5D,
+                        zombie.moveTo(spawn.x, spawn.y, spawn.z,
                                 level.random.nextFloat() * 360.0F, 0.0F);
                         if (!level.noCollision(zombie)) {
                             zombie.discard();
@@ -792,6 +787,40 @@ public final class ZombieWorldEvents {
     }
 
     /**
+     * Finds a safe surface for scripted zombie spawns in any Overworld biome.
+     * Unlike BlockState.isSolid(), the collision-shape check accepts thin snow
+     * layers and other legitimate walkable surfaces. The zombie is placed at
+     * the actual top of that surface, without modifying terrain.
+     */
+    public static Vec3 findZombieSpawnPosition(ServerLevel level, int x, int z) {
+        int height = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos groundPos = new BlockPos(x, height - 1, z);
+        if (!level.hasChunkAt(groundPos) || groundPos.getY() <= level.getMinBuildHeight()) {
+            return null;
+        }
+
+        var groundState = level.getBlockState(groundPos);
+        if (!level.getFluidState(groundPos).isEmpty()) return null;
+        var shape = groundState.getCollisionShape(level, groundPos);
+        if (shape.isEmpty()) return null;
+
+        double surfaceY = groundPos.getY() + shape.bounds().maxY();
+        if (surfaceY <= groundPos.getY()) return null;
+
+        // Require enough clear space for a standing zombie; plants with no
+        // collision are harmless, while solid blocks and fluids are rejected.
+        for (int dy = 1; dy <= 2; dy++) {
+            BlockPos clearance = groundPos.above(dy);
+            if (!level.getBlockState(clearance).getCollisionShape(level, clearance).isEmpty()
+                    || !level.getFluidState(clearance).isEmpty()) {
+                return null;
+            }
+        }
+
+        return new Vec3(x + 0.5D, surfaceY, z + 0.5D);
+    }
+
+    /**
      * Additional daytime outbreak spawns. Vanilla monster spawning is normally
      * blocked by daylight, so this creates a group of 1-3 zombies every 6 seconds
      * near each active non-spectator player, up to a local cap.
@@ -831,21 +860,15 @@ public final class ZombieWorldEvents {
                     for (int attempt = 0; attempt < 16; attempt++) {
                         int x = centerX + level.random.nextInt(7) - 3;
                         int z = centerZ + level.random.nextInt(7) - 3;
-                        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                        BlockPos pos = new BlockPos(x, y, z);
-
-                        if (!level.getBlockState(pos).isAir()
-                                || !level.getBlockState(pos.above()).isAir()
-                                || !level.getFluidState(pos).isEmpty()
-                                || !level.getBlockState(pos.below()).isSolid()) {
-                            continue;
-                        }
+                        Vec3 spawn = findZombieSpawnPosition(level, x, z);
+                        if (spawn == null) continue;
+                        BlockPos pos = BlockPos.containing(spawn);
 
                         Zombie zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
                         if (zombie == null) {
                             break;
                         }
-                        zombie.moveTo(x + 0.5D, y, z + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
+                        zombie.moveTo(spawn.x, spawn.y, spawn.z, level.random.nextFloat() * 360.0F, 0.0F);
                         if (!level.noCollision(zombie)) {
                             zombie.discard();
                             continue;
