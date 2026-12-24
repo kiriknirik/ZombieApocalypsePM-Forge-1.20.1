@@ -41,6 +41,12 @@ public final class ModItems {
  public static final RegistryObject<Item> MOSBERG_500=ITEMS.register("mosberg_500",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.MOSBERG));
  public static final RegistryObject<Item> GLOCK_17=ITEMS.register("glock_17",()->new AdditionalGunItem(new Item.Properties(),AdditionalGunItem.Kind.GLOCK));
  public static final RegistryObject<Item> GLOCK_AMMO=ITEMS.register("glock_ammo",()->new Item(new Item.Properties()));
+ public static final RegistryObject<Item> NAGANT_M1895=ITEMS.register("nagant_m1895",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.NAGANT_M1895));
+ public static final RegistryObject<Item> NAGANT_M1895_AMMO=ITEMS.register("nagant_m1895_ammo",()->new Item(new Item.Properties()));
+ public static final RegistryObject<Item> COLT_PYTHON=ITEMS.register("colt_python",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.COLT_PYTHON));
+ public static final RegistryObject<Item> COLT_PYTHON_AMMO=ITEMS.register("colt_python_ammo",()->new Item(new Item.Properties()));
+ public static final RegistryObject<Item> BERETTA_92FS=ITEMS.register("beretta_92fs",()->new AdditionalGunItem(new Item.Properties().stacksTo(1),AdditionalGunItem.Kind.BERETTA_92FS));
+ public static final RegistryObject<Item> BERETTA_92FS_AMMO=ITEMS.register("beretta_92fs_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> SIGNAL_FLARE=ITEMS.register("signal_flare",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.SIGNAL_FLARE));
  public static final RegistryObject<Item> NOISE_LURE=ITEMS.register("noise_lure",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.NOISE_LURE));
  public static final RegistryObject<Item> BANDAGE=ITEMS.register("bandage",()->new MedicalSupplyItem(new Item.Properties().stacksTo(16),MedicalSupplyItem.Type.BANDAGE));

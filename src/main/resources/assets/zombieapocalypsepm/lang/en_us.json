@@ -53,5 +53,11 @@
   "container.zombieapocalypsepm.weapon_crate": "Standard Weapon Crate",
   "item.zombieapocalypsepm.weapon_parts": "Weapon Parts",
   "item.zombieapocalypsepm.ak_part": "Automatic Rifle Part",
-  "item.zombieapocalypsepm.weapon_crate": "Standard Weapon Crate"
+  "item.zombieapocalypsepm.weapon_crate": "Standard Weapon Crate",
+  "item.zombieapocalypsepm.nagant_m1895": "Nagant M1895 Revolver",
+  "item.zombieapocalypsepm.nagant_m1895_ammo": "Nagant M1895 7.62×38mmR Cartridges",
+  "item.zombieapocalypsepm.colt_python": "Colt Python Revolver",
+  "item.zombieapocalypsepm.colt_python_ammo": "Colt Python .357 Magnum Cartridges",
+  "item.zombieapocalypsepm.beretta_92fs": "Beretta 92FS Pistol",
+  "item.zombieapocalypsepm.beretta_92fs_ammo": "Beretta 92FS 9×19mm Cartridges"
 }

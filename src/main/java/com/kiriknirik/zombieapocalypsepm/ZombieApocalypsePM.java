@@ -56,6 +56,12 @@ public final class ZombieApocalypsePM {
             event.accept(ModItems.MOSBERG_500);
             event.accept(ModItems.GLOCK_17);
             event.accept(ModItems.GLOCK_AMMO);
+            event.accept(ModItems.NAGANT_M1895);
+            event.accept(ModItems.NAGANT_M1895_AMMO);
+            event.accept(ModItems.COLT_PYTHON);
+            event.accept(ModItems.COLT_PYTHON_AMMO);
+            event.accept(ModItems.BERETTA_92FS);
+            event.accept(ModItems.BERETTA_92FS_AMMO);
             event.accept(ModItems.P90);
             event.accept(ModItems.P90_AMMO);
             event.accept(ModItems.VSS);

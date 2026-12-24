@@ -2602,8 +2602,8 @@ public final class ZombieWorldEvents {
 
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
-        // Keep the existing 26% chance for a firearm in a mini-town,
-        // but expand the ordinary weapon pool to all five civilian guns.
+        // Keep the existing 26% chance for a firearm in a mini-town;
+        // the ordinary weapon pool now includes eight civilian firearms.
         int weaponRoll = random.nextInt(100);
         ItemStack weapon = weaponRoll < 26 ? rollOrdinaryWeapon(random) : ItemStack.EMPTY;
         int weaponHouse = random.nextInt(6);
@@ -2839,10 +2839,13 @@ public final class ZombieWorldEvents {
     /** Rolls one civilian firearm from an ordinary weapon crate. */
     private static ItemStack rollOrdinaryWeapon(net.minecraft.util.RandomSource random) {
         int roll = random.nextInt(100);
-        if (roll < 30) return new ItemStack(ModItems.PM.get());
-        if (roll < 55) return new ItemStack(ModItems.GLOCK_17.get());
-        if (roll < 75) return new ItemStack(ModItems.DOUBLE_BARREL.get());
-        if (roll < 90) return new ItemStack(ModItems.WINCHESTER_1894.get());
+        if (roll < 22) return new ItemStack(ModItems.PM.get());
+        if (roll < 42) return new ItemStack(ModItems.GLOCK_17.get());
+        if (roll < 54) return new ItemStack(ModItems.NAGANT_M1895.get());
+        if (roll < 60) return new ItemStack(ModItems.COLT_PYTHON.get());
+        if (roll < 75) return new ItemStack(ModItems.BERETTA_92FS.get());
+        if (roll < 87) return new ItemStack(ModItems.DOUBLE_BARREL.get());
+        if (roll < 94) return new ItemStack(ModItems.WINCHESTER_1894.get());
         return new ItemStack(ModItems.MOSBERG_500.get());
     }
 
@@ -2855,7 +2858,11 @@ public final class ZombieWorldEvents {
             int choice = random.nextInt(100);
             ItemStack stack;
             if (choice < 24) {
-                stack = new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(4));
+                int ammoRoll = random.nextInt(100);
+                if (ammoRoll < 45) stack = new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(4));
+                else if (ammoRoll < 63) stack = new ItemStack(ModItems.NAGANT_M1895_AMMO.get(), 1 + random.nextInt(4));
+                else if (ammoRoll < 78) stack = new ItemStack(ModItems.COLT_PYTHON_AMMO.get(), 1 + random.nextInt(2));
+                else stack = new ItemStack(ModItems.BERETTA_92FS_AMMO.get(), 1 + random.nextInt(4));
             } else if (choice < 42) {
                 stack = new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(3));
             } else if (choice < 62) {

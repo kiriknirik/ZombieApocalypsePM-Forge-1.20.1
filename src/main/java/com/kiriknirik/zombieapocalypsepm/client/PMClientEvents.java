@@ -205,6 +205,9 @@ public final class PMClientEvents {
                 case M1_CARBINE -> new float[]{0.78F, 0.48F};
                 case SKS -> new float[]{0.92F, 0.56F};
                 case WINCHESTER -> new float[]{1.12F, 0.62F};
+                case NAGANT_M1895 -> new float[]{0.60F, 0.40F};
+                case COLT_PYTHON -> new float[]{1.35F, 0.78F};
+                case BERETTA_92FS -> new float[]{0.56F, 0.42F};
             };
         }
         return new float[]{0.5F, 0.3F};
@@ -293,7 +296,10 @@ public final class PMClientEvents {
                     : gun.getKind() == AdditionalGunItem.Kind.VSS ? "ВСС Винторез"
                     : gun.getKind() == AdditionalGunItem.Kind.M1_CARBINE ? "Карабин M1"
                     : gun.getKind() == AdditionalGunItem.Kind.WINCHESTER ? "Winchester 1894"
-                    : gun.getKind() == AdditionalGunItem.Kind.SKS ? "СКС" : "Glock 17";
+                    : gun.getKind() == AdditionalGunItem.Kind.SKS ? "СКС"
+                    : gun.getKind() == AdditionalGunItem.Kind.NAGANT_M1895 ? "Наган М1895"
+                    : gun.getKind() == AdditionalGunItem.Kind.COLT_PYTHON ? "Colt Python"
+                    : gun.getKind() == AdditionalGunItem.Kind.BERETTA_92FS ? "Beretta 92FS" : "Glock 17";
             label = name + " | " + AdditionalGunItem.getAmmo(stack) + "/" + gun.capacity() + " | " + gun.accuracy() + "%";
             if (SilencerItem.isInstalled(stack)) label += " | С ГЛУШИТЕЛЕМ";
             if (gun.getKind() == AdditionalGunItem.Kind.GLOCK)
