@@ -89,10 +89,13 @@ public final class WeaponCrateItem extends Item {
                             SoundSource.PLAYERS, 0.25F, 0.8F + spin.ticks / 90.0F);
                 } else if (spin.ticks >= 36) {
                     ItemStack reward = spin.reward.copy();
+                    // Inventory.add may empty the stack when insertion succeeds.
+                    // Capture its display name before handing the stack to the inventory.
+                    Component rewardName = reward.getHoverName();
                     if (!player.getInventory().add(reward)) {
                         player.drop(reward, false);
                     }
-                    player.displayClientMessage(Component.literal("§aВЫПАЛО: §f").append(reward.getHoverName()), true);
+                    player.displayClientMessage(Component.literal("§aВЫПАЛО: §f").append(rewardName), true);
                     player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
                             SoundSource.PLAYERS, 0.7F, 1.15F);
                     iterator.remove();
