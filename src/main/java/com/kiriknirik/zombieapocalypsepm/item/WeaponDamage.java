@@ -1,17 +1,30 @@
 package com.kiriknirik.zombieapocalypsepm.item;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Shared hit-location and partial armor-penetration logic for firearms. */
+/** Shared firearm damage, hit-location and partial armor-penetration logic. */
 public final class WeaponDamage {
     public static final float SUBMACHINE_GUN_ARMOR_PENETRATION = 0.60F;
     public static final float SKS_ARMOR_PENETRATION = 0.45F;
     public static final float M1_CARBINE_ARMOR_PENETRATION = 0.40F;
+
+    private static final ResourceKey<DamageType> FIREARM_DAMAGE_TYPE = ResourceKey.create(
+            Registries.DAMAGE_TYPE, new ResourceLocation("zombieapocalypsepm", "firearm"));
+    private static final ResourceKey<DamageType> ARMOR_PIERCING_FIREARM_DAMAGE_TYPE = ResourceKey.create(
+            Registries.DAMAGE_TYPE, new ResourceLocation("zombieapocalypsepm", "firearm_armor_piercing"));
 
     private static final String PARTIAL_ARMOR_PENETRATION_TAG = "ZombieApocalypsePartialRiflePenetration";
     private static final String PARTIAL_ARMOR_MULTIPLIER_TAG = "ZombieApocalypsePartialRifleArmorMultiplier";
@@ -19,7 +32,21 @@ public final class WeaponDamage {
 
     private WeaponDamage() {}
 
-    /** Applies player-attributed damage while partially bypassing the target's vanilla armor. */
+    /** Normal firearm damage bypasses Minecraft's generic hurt cooldown, but still respects armor. */
+    public static DamageSource firearmDamageSource(Level level, Entity shooter) {
+        Holder<DamageType> type = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(FIREARM_DAMAGE_TYPE);
+        return new DamageSource(type, shooter);
+    }
+
+    /** Armor-piercing firearm damage also bypasses armor, preserving the MP5 AP round behavior. */
+    public static DamageSource armorPiercingFirearmDamageSource(Level level, Entity shooter) {
+        Holder<DamageType> type = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(ARMOR_PIERCING_FIREARM_DAMAGE_TYPE);
+        return new DamageSource(type, shooter);
+    }
+
+    /** Applies player-attributed firearm damage while partially bypassing the target's vanilla armor. */
     public static void hurtWithPartialArmorPenetration(LivingEntity target, Player shooter,
                                                        float damage, float armorPenetration) {
         float armor = target.getArmorValue();
@@ -35,7 +62,7 @@ public final class WeaponDamage {
         target.getPersistentData().putFloat(PARTIAL_ARMOR_MULTIPLIER_TAG, normalDamageMultiplier);
         target.getPersistentData().putFloat(PARTIAL_ARMOR_PENETRATION_AMOUNT_TAG, penetration);
         try {
-            target.hurt(target.level().damageSources().playerAttack(shooter), damage);
+            target.hurt(firearmDamageSource(target.level(), shooter), damage);
         } finally {
             target.getPersistentData().remove(PARTIAL_ARMOR_PENETRATION_TAG);
             target.getPersistentData().remove(PARTIAL_ARMOR_MULTIPLIER_TAG);
