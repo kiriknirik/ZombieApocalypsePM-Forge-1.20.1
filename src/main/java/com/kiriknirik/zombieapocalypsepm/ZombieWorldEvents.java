@@ -2206,6 +2206,17 @@ public final class ZombieWorldEvents {
                 };
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
             }
+            // Weapon parts are rare checkpoint-only loot: a small 1–2 piece stack.
+            if (random.nextInt(12) == 0) {
+                int startSlot = random.nextInt(chest.getContainerSize());
+                for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+                    int slot = (startSlot + offset) % chest.getContainerSize();
+                    if (chest.getItem(slot).isEmpty()) {
+                        chest.setItem(slot, new ItemStack(ModItems.WEAPON_PARTS.get(), 1 + random.nextInt(2)));
+                        break;
+                    }
+                }
+            }
             chest.setChanged();
         }
     }
