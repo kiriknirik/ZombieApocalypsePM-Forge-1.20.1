@@ -592,7 +592,8 @@ public final class ZombieWorldEvents {
             event.setAmount(event.getAmount() * 0.68F);
         }
         if (event.getEntity() instanceof Zombie zombie
-                && zombie.getPersistentData().getBoolean(ARMORED_ZOMBIE_TAG)) {
+                && zombie.getPersistentData().getBoolean(ARMORED_ZOMBIE_TAG)
+                && !zombie.getPersistentData().getBoolean("ZombieApocalypseMP5APBypassArmoredReduction")) {
             event.setAmount(event.getAmount() * 0.62F);
         }
         if (event.getEntity() instanceof Zombie zombie
