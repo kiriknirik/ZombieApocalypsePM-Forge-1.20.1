@@ -49,5 +49,6 @@
   "block.zombieapocalypsepm.blue_access_door": "Дверь с синим считывателем",
   "block.zombieapocalypsepm.yellow_access_door": "Дверь с жёлтым считывателем",
   "block.zombieapocalypsepm.red_access_door": "Дверь с красным считывателем",
-  "message.zombieapocalypsepm.keycard_denied": "Доступ запрещён. Нужна соответствующая ключ-карта."
+  "message.zombieapocalypsepm.keycard_denied": "Доступ запрещён. Нужна соответствующая ключ-карта.",
+  "container.zombieapocalypsepm.weapon_crate": "Обычный ящик с оружием"
 }

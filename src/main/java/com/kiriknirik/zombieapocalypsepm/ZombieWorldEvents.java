@@ -1,6 +1,7 @@
 package com.kiriknirik.zombieapocalypsepm;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Mob;
@@ -2590,12 +2591,10 @@ public final class ZombieWorldEvents {
 
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
+        // Keep the existing 26% chance for a firearm in a mini-town,
+        // but expand the ordinary weapon pool to all five civilian guns.
         int weaponRoll = random.nextInt(100);
-        ItemStack weapon = weaponRoll < 6
-                ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM.get())
-                : weaponRoll < 26
-                ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.DOUBLE_BARREL.get())
-                : ItemStack.EMPTY;
+        ItemStack weapon = weaponRoll < 26 ? rollOrdinaryWeapon(random) : ItemStack.EMPTY;
         int weaponHouse = random.nextInt(6);
 
         // Compact 5x4 houses are deliberately spaced apart: two columns, three rows.
@@ -2809,9 +2808,38 @@ public final class ZombieWorldEvents {
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             fillSurvivorChest(chest, random, weapon);
+
+            // One in three ordinary survivor houses also contains a separate weapon crate.
+            // It is placed in the opposite corner of the room, without changing the house layout.
+            if (random.nextInt(3) == 0) {
+                BlockPos weaponCratePos = new BlockPos(x + 1, ground + 1, z + 1);
+                if (level.getBlockState(weaponCratePos).isAir()) {
+                    level.setBlock(weaponCratePos,
+                            net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
+                                    .setValue(net.minecraft.world.level.block.ChestBlock.FACING,
+                                            net.minecraft.core.Direction.SOUTH), 3);
+                    if (level.getBlockEntity(weaponCratePos)
+                            instanceof net.minecraft.world.level.block.entity.ChestBlockEntity weaponCrate) {
+                        weaponCrate.setCustomName(Component.translatable(
+                                "container.zombieapocalypsepm.weapon_crate"));
+                        weaponCrate.setItem(13, rollOrdinaryWeapon(random));
+                        weaponCrate.setChanged();
+                    }
+                }
+            }
             return true;
         }
         return false;
+    }
+
+    /** Rolls one civilian firearm from an ordinary weapon crate. */
+    private static ItemStack rollOrdinaryWeapon(net.minecraft.util.RandomSource random) {
+        int roll = random.nextInt(100);
+        if (roll < 30) return new ItemStack(ModItems.PM.get());
+        if (roll < 55) return new ItemStack(ModItems.GLOCK_17.get());
+        if (roll < 75) return new ItemStack(ModItems.DOUBLE_BARREL.get());
+        if (roll < 90) return new ItemStack(ModItems.WINCHESTER_1894.get());
+        return new ItemStack(ModItems.MOSBERG_500.get());
     }
 
     private static void fillSurvivorChest(net.minecraft.world.level.block.entity.ChestBlockEntity chest,

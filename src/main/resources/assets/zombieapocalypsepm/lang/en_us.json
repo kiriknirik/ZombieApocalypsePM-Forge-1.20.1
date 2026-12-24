@@ -49,5 +49,6 @@
   "message.zombieapocalypsepm.keycard_denied": "Access denied. The matching keycard is required.",
   "item.zombieapocalypsepm.pistol_silencer": "Pistol Suppressor",
   "item.zombieapocalypsepm.automatic_silencer": "Submachine Gun Suppressor",
-  "item.zombieapocalypsepm.rifle_silencer": "Rifle Suppressor"
+  "item.zombieapocalypsepm.rifle_silencer": "Rifle Suppressor",
+  "container.zombieapocalypsepm.weapon_crate": "Standard Weapon Crate"
 }
