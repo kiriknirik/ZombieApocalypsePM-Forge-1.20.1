@@ -109,5 +109,82 @@
         0.8
       ]
     }
-  }
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        6
+      ],
+      "to": [
+        16,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            128,
+            128
+          ],
+          "texture": "#layer0",
+          "shade": false
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            128,
+            128
+          ],
+          "texture": "#layer0",
+          "shade": false
+        },
+        "east": {
+          "uv": [
+            126,
+            0,
+            128,
+            128
+          ],
+          "texture": "#layer0",
+          "shade": false
+        },
+        "west": {
+          "uv": [
+            126,
+            0,
+            128,
+            128
+          ],
+          "texture": "#layer0",
+          "shade": false
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            128,
+            2
+          ],
+          "texture": "#layer0",
+          "shade": false
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            128,
+            2
+          ],
+          "texture": "#layer0",
+          "shade": false
+        }
+      }
+    }
+  ]
 }
