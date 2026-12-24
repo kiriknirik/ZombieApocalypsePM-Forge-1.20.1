@@ -15,6 +15,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -458,6 +459,116 @@ public final class MetroWorldEvents {
             }
         }
         return null;
+    }
+
+    /**
+     * The metro is a deliberately dangerous indoor location: small groups enter
+     * the station every three seconds, regardless of daylight or block light.
+     * Spawns are restricted to the actual station rooms and platform, never the surface.
+     */
+    @SubscribeEvent
+    public static void spawnMetroZombies(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 60L != 0L) {
+            return;
+        }
+
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            if (level.dimension() != Level.OVERWORLD
+                    || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL
+                    || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) {
+                continue;
+            }
+
+            // Do not multiply the spawn rate when several players share one station.
+            java.util.Set<Long> handledMetros = new java.util.HashSet<>();
+            for (Player player : level.players()) {
+                if (player.isSpectator()) {
+                    continue;
+                }
+
+                BlockPos marker = findMetroMarker(player);
+                if (marker == null
+                        || player.getY() < marker.getY() - 2
+                        || player.getY() > marker.getY() + 8
+                        || !handledMetros.add(marker.asLong())) {
+                    continue;
+                }
+
+                AABB stationBounds = new AABB(
+                        marker.getX() - 2, marker.getY() - 2, marker.getZ() - 2,
+                        marker.getX() + 46, marker.getY() + 9, marker.getZ() + 44);
+                int existing = level.getEntitiesOfClass(
+                        net.minecraft.world.entity.monster.Zombie.class, stationBounds).size();
+                if (existing >= 18) {
+                    continue;
+                }
+
+                int groupSize = Math.min(1 + level.random.nextInt(2), 18 - existing);
+                for (int i = 0; i < groupSize; i++) {
+                    for (int attempt = 0; attempt < 64; attempt++) {
+                        int spawnX;
+                        int spawnY;
+                        int spawnZ;
+                        int zone = level.random.nextInt(10);
+
+                        if (zone < 6) {
+                            // Main platform and hall.
+                            spawnX = marker.getX() + 3 + level.random.nextInt(38);
+                            spawnY = marker.getY() + 1;
+                            spawnZ = marker.getZ() + 11 + level.random.nextInt(21);
+                        } else if (zone == 6) {
+                            // First side room.
+                            spawnX = marker.getX() + 3 + level.random.nextInt(13);
+                            spawnY = marker.getY() + 1;
+                            spawnZ = marker.getZ() + 34 + level.random.nextInt(9);
+                        } else if (zone == 7) {
+                            // Second side room.
+                            spawnX = marker.getX() + 18 + level.random.nextInt(12);
+                            spawnY = marker.getY() + 1;
+                            spawnZ = marker.getZ() + 34 + level.random.nextInt(9);
+                        } else {
+                            // Lower access chamber.
+                            spawnX = marker.getX() + 30 + level.random.nextInt(13);
+                            spawnY = marker.getY();
+                            spawnZ = marker.getZ() + 34 + level.random.nextInt(9);
+                        }
+
+                        BlockPos spawnPos = new BlockPos(spawnX, spawnY, spawnZ);
+                        if (!level.hasChunkAt(spawnPos)
+                                || !level.getBlockState(spawnPos).isAir()
+                                || !level.getBlockState(spawnPos.above()).isAir()
+                                || !level.getBlockState(spawnPos.below()).isSolid()) {
+                            continue;
+                        }
+
+                        double distanceSqr = player.distanceToSqr(
+                                spawnX + 0.5D, spawnY, spawnZ + 0.5D);
+                        if (distanceSqr < 36.0D || distanceSqr > 625.0D) {
+                            continue;
+                        }
+
+                        net.minecraft.world.entity.monster.Zombie zombie =
+                                net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        if (zombie == null) {
+                            break;
+                        }
+                        zombie.moveTo(spawnX + 0.5D, spawnY, spawnZ + 0.5D,
+                                level.random.nextFloat() * 360.0F, 0.0F);
+                        if (!level.noCollision(zombie) || player.hasLineOfSight(zombie)) {
+                            zombie.discard();
+                            continue;
+                        }
+
+                        zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos),
+                                net.minecraft.world.entity.MobSpawnType.EVENT, null, null);
+                        if (level.addFreshEntity(zombie)) {
+                            break;
+                        }
+                        zombie.discard();
+                    }
+                }
+            }
+        }
     }
 
     @SubscribeEvent
