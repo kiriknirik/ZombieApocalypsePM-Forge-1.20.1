@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "zombieapocalypsepm:pp19_bizon"
+    },
+    {
+      "item": "zombieapocalypsepm:automatic_silencer"
+    }
+  ],
+  "result": {
+    "item": "zombieapocalypsepm:pp19_bizon"
+  }
+}
