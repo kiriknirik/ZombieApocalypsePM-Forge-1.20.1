@@ -1,0 +1,313 @@
+package com.kiriknirik.zombieapocalypsepm;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.UUID;
+
+/**
+ * A recurring siege that targets each player's registered Overworld bed.
+ *
+ * The raid is stored on the player, while spawned zombies carry the owner's UUID
+ * and the captured home coordinates. This keeps an active siege tied to the old
+ * home even if its bed is moved or destroyed.
+ */
+@Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID)
+public final class BedSiegeEvents {
+    private static final String ACTIVE_TAG = "ZombieApocalypseBedSiegeActive";
+    private static final String NEXT_DAY_TAG = "ZombieApocalypseBedSiegeNextDay";
+    private static final String HOME_X_TAG = "ZombieApocalypseBedSiegeHomeX";
+    private static final String HOME_Y_TAG = "ZombieApocalypseBedSiegeHomeY";
+    private static final String HOME_Z_TAG = "ZombieApocalypseBedSiegeHomeZ";
+    private static final String SPAWN_INDEX_TAG = "ZombieApocalypseBedSiegeSpawnIndex";
+    private static final String SPAWN_COMPLETE_TAG = "ZombieApocalypseBedSiegeSpawnComplete";
+
+    private static final String SIEGE_ZOMBIE_TAG = "ZombieApocalypseBedSiegeZombie";
+    private static final String SIEGE_OWNER_TAG = "ZombieApocalypseBedSiegeOwner";
+    private static final String ZOMBIE_HOME_X_TAG = "ZombieApocalypseBedSiegeZombieHomeX";
+    private static final String ZOMBIE_HOME_Y_TAG = "ZombieApocalypseBedSiegeZombieHomeY";
+    private static final String ZOMBIE_HOME_Z_TAG = "ZombieApocalypseBedSiegeZombieHomeZ";
+
+    private static final int DAYS_BETWEEN_SIEGES = 10;
+    private static final int TOTAL_ZOMBIES = 30;
+    private static final int ZOMBIES_PER_TICK = 3;
+    private static final int MIN_SPAWN_RADIUS = 40;
+    private static final int MAX_SPAWN_RADIUS = 60;
+    private static final int TRACK_RADIUS = 72;
+    private static final double OWNER_ENGAGE_RADIUS = 64.0D;
+
+    private BedSiegeEvents() {}
+
+    public static boolean hasActiveSiege(ServerPlayer player) {
+        return player.getPersistentData().getBoolean(ACTIVE_TAG);
+    }
+
+    public static boolean isSiegeZombie(Zombie zombie) {
+        return zombie.getPersistentData().getBoolean(SIEGE_ZOMBIE_TAG);
+    }
+
+    /**
+     * Check each online player's ten-day schedule once per second.
+     * If the home chunks are unloaded, the siege remains pending rather than
+     * force-loading a large area; spawning begins when that area is loaded.
+     */
+    @SubscribeEvent
+    public static void tickBedSieges(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) {
+            return;
+        }
+
+        ServerLevel overworld = event.getServer().getLevel(Level.OVERWORLD);
+        if (overworld == null) return;
+
+        long currentDay = overworld.getDayTime() / 24000L;
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            var data = player.getPersistentData();
+
+            if (!data.getBoolean(ACTIVE_TAG)) {
+                BlockPos respawn = player.getRespawnPosition();
+
+                // A player's first ten-day countdown begins only after a spawn point
+                // has been registered in the Overworld. No bed means no siege schedule.
+                if (!data.contains(NEXT_DAY_TAG)) {
+                    if (respawn != null && player.getRespawnDimension().equals(Level.OVERWORLD)) {
+                        data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
+                    }
+                    continue;
+                }
+
+                if (currentDay < data.getLong(NEXT_DAY_TAG)) continue;
+
+                // A removed bed or a spawn point in another dimension skips this cycle.
+                // The next check is ten days later; placing a new bed does not cause
+                // an immediate surprise attack.
+                if (respawn == null || !player.getRespawnDimension().equals(Level.OVERWORLD)) {
+                    postponeSiege(data, currentDay);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "§7Осада пропущена: нет зарегистрированной кровати в обычном мире. "
+                                    + "Следующая проверка через 10 игровых дней."), false);
+                    continue;
+                }
+
+                // Do not load a distant home chunk just to inspect it. Validate the
+                // actual bed as soon as the chunk is naturally loaded.
+                if (!overworld.hasChunkAt(respawn)) continue;
+
+                if (!(overworld.getBlockState(respawn).getBlock()
+                        instanceof net.minecraft.world.level.block.BedBlock)) {
+                    postponeSiege(data, currentDay);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "§7Осада пропущена: зарегистрированная кровать уничтожена. "
+                                    + "Установи и зарегистрируй новую кровать; следующая проверка через 10 игровых дней."),
+                            false);
+                    continue;
+                }
+
+                startSiege(player, respawn, currentDay);
+            }
+
+            if (data.getBoolean(ACTIVE_TAG)) {
+                updateActiveSiege(player, overworld, currentDay);
+            }
+        }
+    }
+
+    private static void startSiege(ServerPlayer player, BlockPos bed, long currentDay) {
+        var data = player.getPersistentData();
+        data.putBoolean(ACTIVE_TAG, true);
+        data.putInt(HOME_X_TAG, bed.getX());
+        data.putInt(HOME_Y_TAG, bed.getY());
+        data.putInt(HOME_Z_TAG, bed.getZ());
+        data.putInt(SPAWN_INDEX_TAG, 0);
+        data.putBoolean(SPAWN_COMPLETE_TAG, false);
+
+        player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                "§4ОСАДА УБЕЖИЩА! §cБольшая орда направляется к твоему дому."), false);
+    }
+
+    private static void postponeSiege(net.minecraft.nbt.CompoundTag data, long currentDay) {
+        data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
+    }
+
+    private static void updateActiveSiege(ServerPlayer player, ServerLevel overworld, long currentDay) {
+        var data = player.getPersistentData();
+        BlockPos home = new BlockPos(data.getInt(HOME_X_TAG),
+                data.getInt(HOME_Y_TAG), data.getInt(HOME_Z_TAG));
+        int spawned = data.getInt(SPAWN_INDEX_TAG);
+
+        if (spawned < TOTAL_ZOMBIES) {
+            int createdThisTick = 0;
+            while (spawned < TOTAL_ZOMBIES && createdThisTick < ZOMBIES_PER_TICK) {
+                if (!spawnSiegeZombie(overworld, player, home, spawned)) {
+                    // The ring around the home is not currently loaded or has no
+                    // safe ground. Retry later instead of loading or altering terrain.
+                    break;
+                }
+                spawned++;
+                createdThisTick++;
+                data.putInt(SPAWN_INDEX_TAG, spawned);
+            }
+
+            if (spawned >= TOTAL_ZOMBIES) {
+                data.putBoolean(SPAWN_COMPLETE_TAG, true);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "§4ОСАДА НАЧАЛАСЬ! §c30 зомби вышли к твоему убежищу."), false);
+            }
+            return;
+        }
+
+        if (!data.getBoolean(SPAWN_COMPLETE_TAG) || !isSiegeAreaLoaded(overworld, home)) {
+            return;
+        }
+
+        AABB searchArea = new AABB(
+                home.getX() - TRACK_RADIUS, overworld.getMinBuildHeight(), home.getZ() - TRACK_RADIUS,
+                home.getX() + TRACK_RADIUS + 1, overworld.getMaxBuildHeight(),
+                home.getZ() + TRACK_RADIUS + 1);
+        boolean anySurvivors = !overworld.getEntitiesOfClass(
+                Zombie.class, searchArea, BedSiegeEvents::isSiegeZombieForPlayer
+        ).isEmpty();
+
+        if (!anySurvivors) {
+            data.putBoolean(ACTIVE_TAG, false);
+            data.putLong(NEXT_DAY_TAG, currentDay + DAYS_BETWEEN_SIEGES);
+            data.remove(HOME_X_TAG);
+            data.remove(HOME_Y_TAG);
+            data.remove(HOME_Z_TAG);
+            data.remove(SPAWN_INDEX_TAG);
+            data.remove(SPAWN_COMPLETE_TAG);
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "§aОсада отбита! §fСледующая орда придёт через 10 игровых дней."), false);
+        }
+    }
+
+    private static boolean isSiegeZombieForPlayer(Zombie zombie) {
+        return isSiegeZombie(zombie);
+    }
+
+    private static boolean isSiegeAreaLoaded(ServerLevel level, BlockPos home) {
+        int minChunkX = (home.getX() - TRACK_RADIUS) >> 4;
+        int maxChunkX = (home.getX() + TRACK_RADIUS) >> 4;
+        int minChunkZ = (home.getZ() - TRACK_RADIUS) >> 4;
+        int maxChunkZ = (home.getZ() + TRACK_RADIUS) >> 4;
+
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                BlockPos probe = new BlockPos(chunkX << 4, level.getMinBuildHeight(), chunkZ << 4);
+                if (!level.hasChunkAt(probe)) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean spawnSiegeZombie(ServerLevel level, ServerPlayer owner,
+                                             BlockPos home, int index) {
+        for (int attempt = 0; attempt < 128; attempt++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            int radius = MIN_SPAWN_RADIUS
+                    + level.random.nextInt(MAX_SPAWN_RADIUS - MIN_SPAWN_RADIUS + 1);
+            int x = home.getX() + (int) Math.round(Math.cos(angle) * radius);
+            int z = home.getZ() + (int) Math.round(Math.sin(angle) * radius);
+
+            BlockPos chunkProbe = new BlockPos(x, level.getMinBuildHeight(), z);
+            if (!level.hasChunkAt(chunkProbe)) continue;
+
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos spawnPos = new BlockPos(x, y, z);
+            if (y <= level.getMinBuildHeight() || y + 1 >= level.getMaxBuildHeight()
+                    || !level.getBlockState(spawnPos).isAir()
+                    || !level.getBlockState(spawnPos.above()).isAir()
+                    || !level.getFluidState(spawnPos).isEmpty()
+                    || !level.getBlockState(spawnPos.below()).isSolid()) {
+                continue;
+            }
+
+            Zombie zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            if (zombie == null) return false;
+
+            zombie.moveTo(x + 0.5D, y, z + 0.5D,
+                    level.random.nextFloat() * 360.0F, 0.0F);
+            if (!level.noCollision(zombie)) {
+                zombie.discard();
+                continue;
+            }
+
+            zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos),
+                    MobSpawnType.EVENT, null, null);
+            zombie.setPersistenceRequired();
+
+            var zombieData = zombie.getPersistentData();
+            zombieData.putBoolean(SIEGE_ZOMBIE_TAG, true);
+            zombieData.putString(SIEGE_OWNER_TAG, owner.getUUID().toString());
+            zombieData.putInt(ZOMBIE_HOME_X_TAG, home.getX());
+            zombieData.putInt(ZOMBIE_HOME_Y_TAG, home.getY());
+            zombieData.putInt(ZOMBIE_HOME_Z_TAG, home.getZ());
+
+            // Keep the proposed 30-zombie composition fixed for now.
+            if (index < 20) {
+                zombieData.putBoolean("ZombieApocalypseBedSiegeNormal", true);
+            } else if (index < 22) {
+                zombieData.putBoolean("ZombieApocalypseHordeRunner", true);
+            } else if (index < 28) {
+                zombieData.putBoolean("ZombieApocalypseHordeArmored", true);
+            } else {
+                zombieData.putBoolean("ZombieApocalypseHordeHeavy", true);
+            }
+
+            if (level.addFreshEntity(zombie)) return true;
+            zombie.discard();
+        }
+        return false;
+    }
+
+    /**
+     * Siege zombies stay around the captured bed while their owner is away.
+     * When that owner comes within range, they converge on the owner.
+     */
+    public static void tickSiegeZombie(Zombie zombie, ServerLevel level) {
+        if (zombie.tickCount % 10 != 0) return;
+
+        var data = zombie.getPersistentData();
+        int homeX = data.getInt(ZOMBIE_HOME_X_TAG);
+        int homeY = data.getInt(ZOMBIE_HOME_Y_TAG);
+        int homeZ = data.getInt(ZOMBIE_HOME_Z_TAG);
+
+        ServerPlayer owner = null;
+        String ownerId = data.getString(SIEGE_OWNER_TAG);
+        if (!ownerId.isEmpty()) {
+            try {
+                owner = level.getServer().getPlayerList().getPlayer(UUID.fromString(ownerId));
+            } catch (IllegalArgumentException ignored) {
+                // A malformed/missing owner id leaves the zombie waiting at its target.
+            }
+        }
+
+        boolean ownerReturned = owner != null && owner.isAlive() && owner.serverLevel() == level
+                && owner.distanceToSqr(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D)
+                <= OWNER_ENGAGE_RADIUS * OWNER_ENGAGE_RADIUS;
+
+        if (ownerReturned) {
+            zombie.setTarget(owner);
+            return;
+        }
+
+        zombie.setTarget(null);
+        double distanceSqr = zombie.distanceToSqr(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D);
+        if (distanceSqr > 4.0D) {
+            if (zombie.getNavigation().isDone()) {
+                zombie.getNavigation().moveTo(homeX + 0.5D, homeY + 1.0D, homeZ + 0.5D, 1.1D);
+            }
+        } else {
+            zombie.getNavigation().stop();
+        }
+    }
+}
