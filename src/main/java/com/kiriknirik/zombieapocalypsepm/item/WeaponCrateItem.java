@@ -55,14 +55,6 @@ public final class WeaponCrateItem extends Item {
 
     public static final class RouletteHandler {
         private static final Map<UUID, Spin> ACTIVE = new HashMap<>();
-        private static final ItemStack[] PREVIEW = {
-                new ItemStack(ModItems.PM.get()),
-                new ItemStack(ModItems.GLOCK_17.get()),
-                new ItemStack(ModItems.DOUBLE_BARREL.get()),
-                new ItemStack(ModItems.WINCHESTER_1894.get()),
-                new ItemStack(ModItems.MOSBERG_500.get())
-        };
-
         private RouletteHandler() {}
 
         public static boolean isSpinning(UUID playerId) {
@@ -91,7 +83,7 @@ public final class WeaponCrateItem extends Item {
 
                 spin.ticks++;
                 if (spin.ticks < 36 && spin.ticks % 3 == 0) {
-                    ItemStack shown = PREVIEW[player.getRandom().nextInt(PREVIEW.length)];
+                    ItemStack shown = preview(player.getRandom().nextInt(5));
                     player.displayClientMessage(Component.literal("§eРУЛЕТКА: §f").append(shown.getHoverName()), true);
                     player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                             SoundSource.PLAYERS, 0.25F, 0.8F + spin.ticks / 90.0F);
@@ -106,6 +98,16 @@ public final class WeaponCrateItem extends Item {
                     iterator.remove();
                 }
             }
+        }
+
+        private static ItemStack preview(int index) {
+            return switch (index) {
+                case 0 -> new ItemStack(ModItems.PM.get());
+                case 1 -> new ItemStack(ModItems.GLOCK_17.get());
+                case 2 -> new ItemStack(ModItems.DOUBLE_BARREL.get());
+                case 3 -> new ItemStack(ModItems.WINCHESTER_1894.get());
+                default -> new ItemStack(ModItems.MOSBERG_500.get());
+            };
         }
 
         private static final class Spin {
