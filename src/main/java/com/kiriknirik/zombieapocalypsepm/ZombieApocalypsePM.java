@@ -5,6 +5,7 @@ import com.kiriknirik.zombieapocalypsepm.registry.ModCreativeTabs;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import com.kiriknirik.zombieapocalypsepm.registry.ModBlocks;
 import com.kiriknirik.zombieapocalypsepm.registry.ModEntities;
+import com.kiriknirik.zombieapocalypsepm.item.WeaponCrateItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -22,6 +23,7 @@ public final class ZombieApocalypsePM {
         ModEntities.register(bus);
         ModCreativeTabs.register(bus);
         ModNetwork.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(WeaponCrateItem.RouletteHandler.class);
         bus.addListener(this::addCreative);
     }
 
