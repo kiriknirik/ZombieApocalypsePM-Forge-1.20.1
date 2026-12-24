@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -47,7 +48,7 @@ public final class BedSiegeEvents {
 
     private BedSiegeEvents() {}
 
-    public static boolean hasActiveSiege(ServerPlayer player) {
+    public static boolean hasActiveSiege(Player player) {
         return player.getPersistentData().getBoolean(ACTIVE_TAG);
     }
 
