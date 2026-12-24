@@ -113,7 +113,7 @@ public final class AK47Item extends Item {
             boolean headshot = WeaponDamage.isHeadshot(target, nearestPoint);
             float damage = headshot ? BODY_DAMAGE * 2.0F : BODY_DAMAGE;
             if (headshot) WeaponDamage.showHeadshot(level, shooter, nearestPoint);
-            target.hurt(level.damageSources().playerAttack(shooter), damage);
+            target.hurt(WeaponDamage.firearmDamageSource(level, shooter), damage);
             end = nearestPoint;
             level.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z,
                     6, 0.09D, 0.09D, 0.09D, 0.03D);
