@@ -1,10 +1,3 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": ["III", "IWI", " S "],
-  "key": {
-    "I": {"item": "minecraft:iron_ingot"},
-    "W": {"item": "minecraft:dark_oak_planks"},
-    "S": {"item": "minecraft:stick"}
-  },
-  "result": {"item": "zombieapocalypsepm:ak47", "count": 1}
+  "type": "zombieapocalypsepm:ak47_assembly"
 }
