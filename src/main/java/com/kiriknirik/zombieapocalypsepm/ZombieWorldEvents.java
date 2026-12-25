@@ -2301,7 +2301,7 @@ public final class ZombieWorldEvents {
     private static int getMilitaryBaseFootprintChunks(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
-        if (hasBlockAtColumn(level, x + 48, z + 48,
+        if (hasBlockAtColumn(level, x + 1, z + 1,
                 net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) return 6;
         if (hasChestAtColumn(level, x + 32, z + 32)) return 4;
         return 0;
@@ -2487,7 +2487,8 @@ public final class ZombieWorldEvents {
         }
 
         // The command-building supply chest also marks a new 96x96 base.
-        level.setBlock(new BlockPos(x + 48, ground - 1, z + 48),
+        // Hidden in the origin chunk so the base is detectable even when the far chunks are unloaded.
+        level.setBlock(new BlockPos(x + 1, ground - 1, z + 1),
                 net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
         BlockPos chestPos = new BlockPos(x + 48, ground + 1, z + 48);
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
