@@ -2283,21 +2283,26 @@ public final class ZombieWorldEvents {
         return false;
     }
 
-    private static boolean hasChestAtColumn(ServerLevel level, int x, int z) {
+    private static boolean hasBlockAtColumn(ServerLevel level, int x, int z,
+                                             net.minecraft.world.level.block.Block block) {
         BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
         if (!level.hasChunkAt(probe)) return false;
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
-            if (level.getBlockState(new BlockPos(x, y, z))
-                    .is(net.minecraft.world.level.block.Blocks.CHEST)) return true;
+            if (level.getBlockState(new BlockPos(x, y, z)).is(block)) return true;
         }
         return false;
     }
 
-    /** +48 marks new 96x96 bases; +32 keeps old 64x64 bases compatible. */
+    private static boolean hasChestAtColumn(ServerLevel level, int x, int z) {
+        return hasBlockAtColumn(level, x, z, net.minecraft.world.level.block.Blocks.CHEST);
+    }
+
+    /** A hidden crying-obsidian marker identifies new 96x96 bases; +32 chest marks old 64x64 bases. */
     private static int getMilitaryBaseFootprintChunks(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
-        if (hasChestAtColumn(level, x + 48, z + 48)) return 6;
+        if (hasBlockAtColumn(level, x + 48, z + 48,
+                net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) return 6;
         if (hasChestAtColumn(level, x + 32, z + 32)) return 4;
         return 0;
     }
@@ -2367,9 +2372,9 @@ public final class ZombieWorldEvents {
         // Continuous five-block perimeter with a central six-block gate on the south side.
         for (int i = 0; i < size; i++) {
             for (int h = 1; h <= 5; h++) {
-                boolean gate = i >= 45 && i <= 50;
-                if (gate && h <= 3) continue;
                 for (int[] p : new int[][]{{i, 0}, {i, size - 1}, {0, i}, {size - 1, i}}) {
+                    boolean gate = p[1] == 0 && p[0] >= 45 && p[0] <= 50;
+                    if (gate && h <= 3) continue;
                     boolean corner = (p[0] == 0 || p[0] == size - 1)
                             && (p[1] == 0 || p[1] == size - 1);
                     level.setBlock(new BlockPos(x + p[0], ground + h, z + p[1]),
@@ -2482,6 +2487,8 @@ public final class ZombieWorldEvents {
         }
 
         // The command-building supply chest also marks a new 96x96 base.
+        level.setBlock(new BlockPos(x + 48, ground - 1, z + 48),
+                net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
         BlockPos chestPos = new BlockPos(x + 48, ground + 1, z + 48);
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(chestPos)
