@@ -1,15 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " C ",
-    "IGI",
-    " P "
+    " G ",
+    "CIP",
+    "GGG"
   ],
   "key": {
-    "C": { "item": "minecraft:copper_ingot" },
-    "I": { "item": "minecraft:iron_nugget" },
-    "G": { "item": "minecraft:gunpowder" },
-    "P": { "item": "minecraft:paper" }
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
   },
   "result": {
     "item": "zombieapocalypsepm:sks_ammo",

@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " C ",
-    "IGI",
-    " P "
+    "GGG",
+    "CIP",
+    "GGG"
   ],
   "key": {
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
     "C": {
       "item": "minecraft:copper_ingot"
     },
     "I": {
-      "item": "minecraft:iron_nugget"
-    },
-    "G": {
-      "item": "minecraft:gunpowder"
+      "item": "minecraft:iron_ingot"
     },
     "P": {
       "item": "minecraft:paper"
@@ -21,6 +21,6 @@
   },
   "result": {
     "item": "zombieapocalypsepm:vss_ammo",
-    "count": 12
+    "count": 6
   }
 }

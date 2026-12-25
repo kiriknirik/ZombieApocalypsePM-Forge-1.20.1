@@ -1,18 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " G ",
-    "PIP",
-    "   "
+    "GNG",
+    "GGN",
+    "GNG"
   ],
   "key": {
     "G": {
       "item": "minecraft:gunpowder"
     },
-    "P": {
-      "item": "minecraft:paper"
-    },
-    "I": {
+    "N": {
       "item": "minecraft:iron_nugget"
     }
   },
