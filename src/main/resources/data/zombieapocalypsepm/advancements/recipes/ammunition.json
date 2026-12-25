@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_gunpowder": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:gunpowder"
+            ]
+          }
+        ]
+      }
+    },
+    "has_paper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:paper"
+            ]
+          }
+        ]
+      }
+    },
+    "has_copper_ingot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:copper_ingot"
+            ]
+          }
+        ]
+      }
+    },
+    "has_iron_ingot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:iron_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_gunpowder",
+      "has_paper",
+      "has_copper_ingot",
+      "has_iron_ingot"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zombieapocalypsepm:pm_ammo",
+      "zombieapocalypsepm:aks_74u_ammo",
+      "zombieapocalypsepm:mp5_ammo",
+      "zombieapocalypsepm:sks_ammo",
+      "zombieapocalypsepm:m1_carbine_ammo",
+      "zombieapocalypsepm:glock_ammo",
+      "zombieapocalypsepm:nagant_m1895_ammo",
+      "zombieapocalypsepm:colt_python_ammo",
+      "zombieapocalypsepm:beretta_92fs_ammo",
+      "zombieapocalypsepm:p90_ammo",
+      "zombieapocalypsepm:winchester_ammo",
+      "zombieapocalypsepm:ak47_ammo",
+      "zombieapocalypsepm:vss_ammo",
+      "zombieapocalypsepm:shotgun_shell"
+    ]
+  }
+}
