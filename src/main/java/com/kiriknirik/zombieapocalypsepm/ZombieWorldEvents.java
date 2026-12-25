@@ -2460,6 +2460,136 @@ public final class ZombieWorldEvents {
                     net.minecraft.world.level.block.DoorBlock.HALF,
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
         }
+
+        ensureMilitaryBaseLootRooms(level, chunk, baseX, baseZ, ground);
+    }
+
+    /**
+     * Adds five one-time supply chests behind the five military access doors.
+     * Existing player containers are never overwritten; each generated chest carries
+     * its own marker so revisiting or migrating a base cannot refill looted supplies.
+     */
+    private static void ensureMilitaryBaseLootRooms(ServerLevel level, ChunkPos chunk,
+                                                     int baseX, int baseZ, int ground) {
+        BlockPos[] chestPositions = {
+                new BlockPos(baseX + 17, ground + 1, baseZ + 23), // Barracks: materials
+                new BlockPos(baseX + 67, ground + 1, baseZ + 25), // Armory: ammunition
+                new BlockPos(baseX + 17, ground + 1, baseZ + 76), // Infirmary: medical
+                new BlockPos(baseX + 67, ground + 1, baseZ + 76), // Garage: repairs
+                new BlockPos(baseX + 43, ground + 1, baseZ + 52)  // Command: armory reserve
+        };
+
+        for (int room = 0; room < chestPositions.length; room++) {
+            BlockPos chestPos = chestPositions[room];
+            if (!level.getBlockState(chestPos).isAir()) {
+                // Never replace a chest or block that a player may have placed here.
+                continue;
+            }
+            level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            if (!(level.getBlockEntity(chestPos)
+                    instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) {
+                continue;
+            }
+
+            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                    level.getSeed() ^ chunk.toLong() * 341873128712L
+                            ^ (0x9E3779B97F4A7C15L + room * 0x632BE59BD9B4E019L));
+            fillMilitaryBaseLootChest(chest, random, room);
+            chest.getPersistentData().putBoolean(
+                    "ZombieApocalypseMilitaryBaseLootRoom" + room + "Placed", true);
+            chest.setChanged();
+        }
+    }
+
+    private static void fillMilitaryBaseLootChest(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.util.RandomSource random, int room) {
+        if (room == 0) { // Barracks: material storage.
+            if (random.nextInt(100) < 80) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(Items.IRON_INGOT, 6 + random.nextInt(3)));
+            }
+            if (random.nextInt(100) < 70) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(Items.COPPER_INGOT, 3 + random.nextInt(3)));
+            }
+            if (random.nextInt(100) < 65) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(Items.GUNPOWDER, 4 + random.nextInt(3)));
+            }
+        } else if (room == 1) { // Armory: common and rare ammunition.
+            if (random.nextInt(100) < 90) addMilitaryBaseLoot(chest, random, rollMilitaryBaseAmmo(random));
+            if (random.nextInt(100) < 80) addMilitaryBaseLoot(chest, random, rollMilitaryBaseAmmo(random));
+            if (random.nextInt(100) < 45) addMilitaryBaseLoot(chest, random, rollMilitaryBaseAmmo(random));
+            if (random.nextInt(100) < 70) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(Items.GUNPOWDER, 4 + random.nextInt(3)));
+            }
+        } else if (room == 2) { // Infirmary: medical supplies.
+            if (random.nextInt(100) < 70) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MEDKIT.get(), 2));
+            }
+            if (random.nextInt(100) < 85) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.BANDAGE.get(), 4 + random.nextInt(3)));
+            }
+            if (random.nextInt(100) < 45) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.ANTIRAD.get(), 1));
+            }
+        } else if (room == 3) { // Garage: weapon repair.
+            if (random.nextInt(100) < 75) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.WEAPON_PARTS.get(), 2 + random.nextInt(2)));
+            }
+            if (random.nextInt(100) < 60) {
+                ItemStack silencer = switch (random.nextInt(3)) {
+                    case 0 -> new ItemStack(ModItems.PISTOL_SILENCER.get());
+                    case 1 -> new ItemStack(ModItems.AUTOMATIC_SILENCER.get());
+                    default -> new ItemStack(ModItems.RIFLE_SILENCER.get());
+                };
+                addMilitaryBaseLoot(chest, random, silencer);
+            }
+        } else { // Command: reserve armory.
+            if (random.nextInt(100) < 35) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.WEAPON_CRATE.get()));
+            }
+            if (random.nextInt(100) < 85) addMilitaryBaseLoot(chest, random, rollMilitaryBaseAmmo(random));
+            if (random.nextInt(100) < 60) addMilitaryBaseLoot(chest, random, rollMilitaryBaseAmmo(random));
+            if (random.nextInt(100) < 50) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MEDKIT.get(), 1));
+            }
+        }
+    }
+
+    private static ItemStack rollMilitaryBaseAmmo(net.minecraft.util.RandomSource random) {
+        boolean rare = random.nextInt(100) < 30;
+        int type = random.nextInt(6);
+        if (rare) {
+            return switch (type) {
+                case 0 -> new ItemStack(ModItems.GLOCK_AMMO.get(), 6 + random.nextInt(11));
+                case 1 -> new ItemStack(ModItems.NAGANT_M1895_AMMO.get(), 6 + random.nextInt(11));
+                case 2 -> new ItemStack(ModItems.COLT_PYTHON_AMMO.get(), 6 + random.nextInt(11));
+                case 3 -> new ItemStack(ModItems.BERETTA_92FS_AMMO.get(), 6 + random.nextInt(11));
+                case 4 -> new ItemStack(ModItems.P90_AMMO.get(), 6 + random.nextInt(11));
+                default -> new ItemStack(ModItems.WINCHESTER_AMMO.get(), 6 + random.nextInt(11));
+            };
+        }
+        return switch (type) {
+            case 0 -> new ItemStack(ModItems.PM_AMMO.get(), 12 + random.nextInt(13));
+            case 1 -> new ItemStack(ModItems.SHOTGUN_SHELL.get(), 8 + random.nextInt(13));
+            case 2 -> new ItemStack(ModItems.AKSU_AMMO.get(), 12 + random.nextInt(13));
+            case 3 -> new ItemStack(ModItems.MP5_AMMO.get(), 12 + random.nextInt(13));
+            case 4 -> new ItemStack(ModItems.SKS_AMMO.get(), 12 + random.nextInt(13));
+            default -> new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 12 + random.nextInt(13));
+        };
+    }
+
+    private static void addMilitaryBaseLoot(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.util.RandomSource random, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        int start = random.nextInt(chest.getContainerSize());
+        for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+            int slot = (start + offset) % chest.getContainerSize();
+            if (chest.getItem(slot).isEmpty()) {
+                chest.setItem(slot, stack);
+                return;
+            }
+        }
     }
 
     /**
@@ -2632,6 +2762,10 @@ public final class ZombieWorldEvents {
             chest.setItem(3, new ItemStack(Items.ARROW, 16));
             chest.setChanged();
         }
+
+        // Add five separate loot chests behind the five card-locked facility doors.
+        // The original fixed command-building supply chest above remains unchanged.
+        ensureMilitaryBaseLootRooms(level, chunk, x, z, ground);
 
         // Eight ordinary guards cover the gate, facility approaches and outer lanes.
         int[][] standardGuards = {
@@ -3253,9 +3387,8 @@ public final class ZombieWorldEvents {
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             fillSurvivorChest(chest, random, weapon);
 
-            // One in three ordinary survivor houses contains an unopened weapon-crate item
-            // inside its regular supply chest. The player opens it with right-click.
-            if (random.nextInt(3) == 0) {
+            // Rare weapon crates and more common ammunition crates are rolled independently.
+            if (random.nextInt(100) < 6) {
                 for (int slot = 0; slot < chest.getContainerSize(); slot++) {
                     if (chest.getItem(slot).isEmpty()) {
                         chest.setItem(slot, new ItemStack(ModItems.WEAPON_CRATE.get()));
@@ -3264,8 +3397,8 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
-            // One in three ordinary survivor houses can also contain an unopened ammo crate.
-            if (random.nextInt(3) == 0) {
+            // Ammunition crates are more common than weapon crates.
+            if (random.nextInt(100) < 15) {
                 for (int slot = 0; slot < chest.getContainerSize(); slot++) {
                     if (chest.getItem(slot).isEmpty()) {
                         chest.setItem(slot, new ItemStack(ModItems.AMMO_CRATE.get()));
