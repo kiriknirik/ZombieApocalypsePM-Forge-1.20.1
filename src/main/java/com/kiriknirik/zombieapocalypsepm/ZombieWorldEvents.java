@@ -2255,8 +2255,8 @@ public final class ZombieWorldEvents {
                 };
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
             }
-            // Rare single-use military keycard: one in ten checkpoint supply chests.
-            if (random.nextInt(10) == 0) {
+            // Rare single-use military keycard: one in eight checkpoint supply chests.
+            if (random.nextInt(8) == 0) {
                 int startSlot = random.nextInt(chest.getContainerSize());
                 for (int offset = 0; offset < chest.getContainerSize(); offset++) {
                     int slot = (startSlot + offset) % chest.getContainerSize();
@@ -2282,7 +2282,7 @@ public final class ZombieWorldEvents {
         }
     }
 
-    /** Adds the same one-in-ten keycard roll to old checkpoints without disturbing their loot. */
+    /** Adds the same one-in-eight keycard roll to old checkpoints without disturbing their loot. */
     private static void ensureMilitaryCheckpointKeycard(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
@@ -2306,7 +2306,7 @@ public final class ZombieWorldEvents {
 
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                 level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0xCBBB9D5DC1059ED8L);
-        if (random.nextInt(10) == 0) {
+        if (random.nextInt(8) == 0) {
             int startSlot = random.nextInt(chest.getContainerSize());
             for (int offset = 0; offset < chest.getContainerSize(); offset++) {
                 int slot = (startSlot + offset) % chest.getContainerSize();
