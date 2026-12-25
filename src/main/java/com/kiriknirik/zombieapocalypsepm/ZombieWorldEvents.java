@@ -2557,7 +2557,7 @@ public final class ZombieWorldEvents {
                 boolean edge = dx == 0 || dx == width - 1 || dz == 0 || dz == depth - 1;
                 for (int h = 1; h <= 5; h++) {
                     if (edge) {
-                        boolean doorway = dz == 0 && dx >= width / 2 - 1 && dx <= width / 2 && h <= 2;
+                        boolean doorway = dz == 0 && dx == width / 2 && h <= 2;
                         boolean window = h == 3 && ((dx == 0 || dx == width - 1) && dz == depth / 2);
                         if (!doorway && !window) {
                             level.setBlock(new BlockPos(x + dx, ground + h, z + dz),
