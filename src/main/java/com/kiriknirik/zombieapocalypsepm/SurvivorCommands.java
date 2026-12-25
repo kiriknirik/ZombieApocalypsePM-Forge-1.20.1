@@ -172,7 +172,7 @@ public final class SurvivorCommands {
         player.teleportTo(level, arrival.getX() + 0.5D, arrival.getY(), arrival.getZ() + 0.5D,
                 player.getYRot(), player.getXRot());
         player.sendSystemMessage(Component.literal("Телепортация к военной базе: "
-                + targetX + " " + y + " " + targetZ));
+                + arrival.getX() + " " + arrival.getY() + " " + arrival.getZ()));
         return Command.SINGLE_SUCCESS;
     }
 
