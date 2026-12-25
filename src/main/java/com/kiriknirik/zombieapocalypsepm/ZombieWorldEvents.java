@@ -2265,17 +2265,6 @@ public final class ZombieWorldEvents {
                 };
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
             }
-            // Rare single-use military keycard: one in eight checkpoint supply chests.
-            if (random.nextInt(8) == 0) {
-                int startSlot = random.nextInt(chest.getContainerSize());
-                for (int offset = 0; offset < chest.getContainerSize(); offset++) {
-                    int slot = (startSlot + offset) % chest.getContainerSize();
-                    if (chest.getItem(slot).isEmpty()) {
-                        chest.setItem(slot, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
-                        break;
-                    }
-                }
-            }
             // Weapon parts are rare checkpoint-only loot: a small 1–2 piece stack.
             if (random.nextInt(12) == 0) {
                 int startSlot = random.nextInt(chest.getContainerSize());
@@ -2287,8 +2276,8 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
-            // Yellow cards come from military checkpoints, independently of the regular supplies.
-            tryAddKeycardToChest(chest, random, ModItems.YELLOW_KEYCARD.get(), 4);
+            // Exactly one access card at most: military 12.5%, yellow Metro 4%, or none.
+            rollExclusiveCheckpointKeycard(chest, random);
             chest.getPersistentData().putBoolean("ZombieApocalypseYellowMetroKeycardRollComplete", true);
             chest.getPersistentData().putBoolean("ZombieApocalypseMilitaryKeycardRollComplete", true);
             chest.setChanged();
@@ -2306,50 +2295,55 @@ public final class ZombieWorldEvents {
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
 
         var data = chest.getPersistentData();
+        String militaryMarker = "ZombieApocalypseMilitaryKeycardRollComplete";
+        String yellowMarker = "ZombieApocalypseYellowMetroKeycardRollComplete";
 
-        // One-time migration for checkpoints generated before yellow cards were added.
-        String yellowCardMarker = "ZombieApocalypseYellowMetroKeycardRollComplete";
-        if (!data.getBoolean(yellowCardMarker)) {
-            boolean alreadyHasYellowCard = false;
+        boolean hasMilitaryCard = false;
+        boolean hasYellowCard = false;
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            ItemStack stack = chest.getItem(slot);
+            if (stack.is(ModItems.MILITARY_KEYCARD.get())) hasMilitaryCard = true;
+            if (stack.is(ModItems.YELLOW_KEYCARD.get())) hasYellowCard = true;
+        }
+
+        // Older builds could roll both cards independently. Keep the military card
+        // if both are still in the chest; never leave both access cards together.
+        if (hasMilitaryCard && hasYellowCard) {
             for (int slot = 0; slot < chest.getContainerSize(); slot++) {
                 if (chest.getItem(slot).is(ModItems.YELLOW_KEYCARD.get())) {
-                    alreadyHasYellowCard = true;
-                    break;
+                    chest.setItem(slot, ItemStack.EMPTY);
                 }
             }
-            if (!alreadyHasYellowCard && !chest.isEmpty()) {
-                net.minecraft.util.RandomSource keycardRandom = net.minecraft.util.RandomSource.create(
-                        level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0xD1B54A32D192ED03L);
-                tryAddKeycardToChest(chest, keycardRandom, ModItems.YELLOW_KEYCARD.get(), 4);
-            }
-            data.putBoolean(yellowCardMarker, true);
-            chest.setChanged();
+            hasYellowCard = false;
         }
 
-        String marker = "ZombieApocalypseMilitaryKeycardRollComplete";
-        if (data.getBoolean(marker)) return;
+        // Preserve any card already found in a legacy chest. If no card exists,
+        // finish only the roll(s) that were not already processed by an older version.
+        if (!hasMilitaryCard && !hasYellowCard && !chest.isEmpty()) {
+            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                    level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0xD1B54A32D192ED03L);
+            boolean militaryRollDone = data.getBoolean(militaryMarker);
+            boolean yellowRollDone = data.getBoolean(yellowMarker);
 
-        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-            if (chest.getItem(slot).is(ModItems.MILITARY_KEYCARD.get())) {
-                data.putBoolean(marker, true);
-                chest.setChanged();
-                return;
-            }
-        }
-
-        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
-                level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0xCBBB9D5DC1059ED8L);
-        if (random.nextInt(8) == 0) {
-            int startSlot = random.nextInt(chest.getContainerSize());
-            for (int offset = 0; offset < chest.getContainerSize(); offset++) {
-                int slot = (startSlot + offset) % chest.getContainerSize();
-                if (chest.getItem(slot).isEmpty()) {
-                    chest.setItem(slot, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
-                    break;
+            if (!militaryRollDone && !yellowRollDone) {
+                rollExclusiveCheckpointKeycard(chest, random);
+            } else if (militaryRollDone && !yellowRollDone) {
+                // The 12.5% military roll already failed. Conditional odds keep
+                // the yellow card's overall chance at 4% across all checkpoints.
+                if (random.nextInt(7000) < 320) {
+                    addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.YELLOW_KEYCARD.get()));
+                }
+            } else if (!militaryRollDone && yellowRollDone) {
+                // The 4% yellow roll already failed. Conditional odds preserve
+                // the military card's 12.5% overall chance.
+                if (random.nextInt(192) < 25) {
+                    addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
                 }
             }
         }
-        data.putBoolean(marker, true);
+
+        data.putBoolean(militaryMarker, true);
+        data.putBoolean(yellowMarker, true);
         chest.setChanged();
     }
 
@@ -2658,6 +2652,18 @@ public final class ZombieWorldEvents {
             net.minecraft.util.RandomSource random, Item keycard, int chance) {
         if (random.nextInt(100) >= chance) return;
         addMilitaryBaseLoot(chest, random, new ItemStack(keycard));
+    }
+
+    /** One mutually exclusive checkpoint access-card roll: 12.5% military, 4% yellow. */
+    private static void rollExclusiveCheckpointKeycard(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.util.RandomSource random) {
+        int roll = random.nextInt(2000);
+        if (roll < 250) {
+            addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
+        } else if (roll < 330) {
+            addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.YELLOW_KEYCARD.get()));
+        }
     }
 
     /**
