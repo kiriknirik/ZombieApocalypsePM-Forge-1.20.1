@@ -23,13 +23,33 @@ public final class RepairWorkbenchScreen extends AbstractContainerScreen<RepairW
         graphics.fill(left, top, left + 1, top + imageHeight, 0xFF404040);
         graphics.fill(left + imageWidth - 1, top, left + imageWidth, top + imageHeight, 0xFFFFFFFF);
         graphics.fill(left, top + imageHeight - 1, left + imageWidth, top + imageHeight, 0xFFFFFFFF);
-        graphics.fill(left + 7, top + 79, left + 169, top + 159, 0xFF8B8B8B);
+        graphics.fill(left + 7, top + 79, left + 169, top + 159, 0xFF62686E);
         graphics.fill(left + 7, top + 79, left + 169, top + 80, 0xFF404040);
 
-        // Contrasting metal plates remain visible around the vanilla slot textures.
+        // Dark backing plates separate all player inventory slots from the panel.
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                drawInventorySlotPlate(graphics,
+                        left + 8 + column * 18, top + 84 + row * 18);
+            }
+        }
+        for (int column = 0; column < 9; column++) {
+            drawInventorySlotPlate(graphics, left + 8 + column * 18, top + 142);
+        }
+
+        // Contrasting metal plates remain visible around the three repair slots.
         drawSlotPlate(graphics, left + 44, top + 35, 0xFF42494F);
         drawSlotPlate(graphics, left + 80, top + 35, 0xFF4B5157);
         drawSlotPlate(graphics, left + 134, top + 35, 0xFF596168);
+    }
+
+    private static void drawInventorySlotPlate(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x, y, x + 18, y + 18, 0xFF30363B);
+        graphics.fill(x + 1, y + 1, x + 17, y + 17, 0xFF4A5259);
+        graphics.fill(x + 1, y + 1, x + 17, y + 2, 0xFF626B73);
+        graphics.fill(x + 1, y + 1, x + 2, y + 17, 0xFF626B73);
+        graphics.fill(x + 1, y + 16, x + 17, y + 17, 0xFF252A2F);
+        graphics.fill(x + 16, y + 1, x + 17, y + 17, 0xFF252A2F);
     }
 
     private static void drawSlotPlate(GuiGraphics graphics, int x, int y, int color) {
