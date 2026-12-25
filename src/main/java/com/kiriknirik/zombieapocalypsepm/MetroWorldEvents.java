@@ -46,6 +46,7 @@ public final class MetroWorldEvents {
     private static final String BLUE_ROOM_RANDOM_LOOT_MARKER = "ZombieApocalypseMetroBlueRoomLootRandomized";
     private static final String YELLOW_ROOM_RANDOM_LOOT_MARKER = "ZombieApocalypseMetroYellowRoomLootRandomized";
     private static final String RED_VAULT_RANDOM_LOOT_MARKER = "ZombieApocalypseMetroRedVaultLootRandomized";
+    private static final String METRO_KEYCARD_CLEANUP_MARKER = "ZombieApocalypseMetroColoredKeycardsRemoved";
     private MetroWorldEvents() {}
 
     @SubscribeEvent
@@ -333,42 +334,11 @@ public final class MetroWorldEvents {
             chest.getPersistentData().putBoolean(MAIN_HALL_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
         }
-        // Remove the blue card from already generated main-hall chests as well.
-        // Preserve all other loot and any items the player has placed there.
-        if (level.getBlockEntity(supplyChestPos) instanceof ChestBlockEntity chest) {
-            boolean changed = false;
-            for (int i = 0; i < chest.getContainerSize(); i++) {
-                if (chest.getItem(i).is(ModItems.BLUE_KEYCARD.get())) {
-                    chest.setItem(i, ItemStack.EMPTY);
-                    changed = true;
-                }
-            }
-            if (changed) chest.setChanged();
-        }
-
-        // The blue room already has its chest. Preserve its existing supplies and replace
-        // the old misplaced red card with the yellow card needed for the next door.
+        // Colored access cards are intentionally sourced outside the Metro.
+        // Keep the existing blue-room supplies, but never place a keycard in its chest.
         BlockPos blueRoomChestPos = new BlockPos(x + 10, floorY + 1, z + 39);
         if (level.getBlockEntity(blueRoomChestPos) instanceof ChestBlockEntity chest
                 && !chest.getPersistentData().getBoolean(BLUE_ROOM_LOOT_MARKER)) {
-            int cardSlot = -1;
-            for (int i = 0; i < chest.getContainerSize(); i++) {
-                if (chest.getItem(i).is(ModItems.RED_KEYCARD.get())) {
-                    cardSlot = i;
-                    break;
-                }
-            }
-            if (cardSlot < 0) {
-                for (int i = 0; i < chest.getContainerSize(); i++) {
-                    if (chest.getItem(i).isEmpty()) {
-                        cardSlot = i;
-                        break;
-                    }
-                }
-            }
-            if (cardSlot >= 0) {
-                chest.setItem(cardSlot, new ItemStack(ModItems.YELLOW_KEYCARD.get()));
-            }
             chest.getPersistentData().putBoolean(BLUE_ROOM_LOOT_MARKER, true);
             chest.setChanged();
         }
@@ -385,7 +355,8 @@ public final class MetroWorldEvents {
             chest.setChanged();
         }
 
-        // Yellow room: turn the existing barrel into a loot chest, then place the red card.
+        // Yellow room: turn the existing barrel into a loot chest. Colored keycards
+        // are deliberately not part of any Metro loot table.
         BlockPos yellowRoomChestPos = new BlockPos(x + 25, floorY + 1, z + 39);
         if (!level.getBlockState(yellowRoomChestPos).is(Blocks.CHEST)) {
             level.setBlock(yellowRoomChestPos, Blocks.CHEST.defaultBlockState(), 3);
@@ -400,7 +371,6 @@ public final class MetroWorldEvents {
             setMetroLootIfRolled(chest, 4, level.random, 40, new ItemStack(ModItems.ANTIRAD.get(), 1));
             setMetroLootIfRolled(chest, 5, level.random, 25, new ItemStack(ModItems.RIFLE_SILENCER.get(), 1));
             setMetroLootIfRolled(chest, 6, level.random, 20, new ItemStack(Items.GOLD_INGOT, 4));
-            chest.setItem(7, new ItemStack(ModItems.RED_KEYCARD.get()));
             chest.getPersistentData().putBoolean(YELLOW_ROOM_LOOT_MARKER, true);
             chest.getPersistentData().putBoolean(YELLOW_ROOM_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
@@ -452,6 +422,33 @@ public final class MetroWorldEvents {
             chest.getPersistentData().putBoolean(RED_VAULT_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
         }
+
+        // Remove any colored Metro keycards left in old station containers.
+        // Military keycards are separate and are not touched.
+        removeMetroKeycards(level, supplyChestPos);
+        removeMetroKeycards(level, blueRoomChestPos);
+        removeMetroKeycards(level, yellowRoomChestPos);
+        removeMetroKeycards(level, vaultChestPos);
+    }
+
+    private static void removeMetroKeycards(ServerLevel level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity chest)
+                || chest.getPersistentData().getBoolean(METRO_KEYCARD_CLEANUP_MARKER)) {
+            return;
+        }
+
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            ItemStack stack = chest.getItem(slot);
+            if (stack.is(ModItems.BLUE_KEYCARD.get())
+                    || stack.is(ModItems.YELLOW_KEYCARD.get())
+                    || stack.is(ModItems.RED_KEYCARD.get())) {
+                chest.setItem(slot, ItemStack.EMPTY);
+            }
+        }
+
+        chest.getPersistentData().putBoolean(METRO_KEYCARD_CLEANUP_MARKER, true);
+        // Persist the migration marker even when the chest contained no old keycards.
+        chest.setChanged();
     }
 
     private static void placeAccessDoor(ServerLevel level, BlockPos lowerPos, DoorBlock door) {
