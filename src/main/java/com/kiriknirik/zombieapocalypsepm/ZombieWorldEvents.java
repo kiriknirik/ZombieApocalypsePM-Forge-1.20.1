@@ -1872,6 +1872,8 @@ public final class ZombieWorldEvents {
                 campSupplyChest.setItem(level.random.nextInt(campSupplyChest.getContainerSize()),
                         new ItemStack(ModItems.MEDKIT.get(), 1));
             }
+            // A blue Metro keycard is rare survivor-camp loot.
+            tryAddKeycardToChest(campSupplyChest, level.random, ModItems.BLUE_KEYCARD.get(), 5);
             campSupplyChest.setChanged();
         }
         level.setBlock(new BlockPos(x + 10, ground + 1, z + 3), log, 3);
@@ -2025,6 +2027,8 @@ public final class ZombieWorldEvents {
                             : new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(5));
                     if (chest.getItem(slot).isEmpty()) chest.setItem(slot, loot);
                 }
+                // Roll independently for each of the two cargo chests.
+                tryAddKeycardToChest(chest, random, ModItems.YELLOW_KEYCARD.get(), 3);
                 chest.setChanged();
             }
         }
@@ -2283,6 +2287,9 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
+            // Yellow cards come from military checkpoints, independently of the regular supplies.
+            tryAddKeycardToChest(chest, random, ModItems.YELLOW_KEYCARD.get(), 4);
+            chest.getPersistentData().putBoolean("ZombieApocalypseYellowMetroKeycardRollComplete", true);
             chest.getPersistentData().putBoolean("ZombieApocalypseMilitaryKeycardRollComplete", true);
             chest.setChanged();
         }
@@ -2299,6 +2306,26 @@ public final class ZombieWorldEvents {
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
 
         var data = chest.getPersistentData();
+
+        // One-time migration for checkpoints generated before yellow cards were added.
+        String yellowCardMarker = "ZombieApocalypseYellowMetroKeycardRollComplete";
+        if (!data.getBoolean(yellowCardMarker)) {
+            boolean alreadyHasYellowCard = false;
+            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                if (chest.getItem(slot).is(ModItems.YELLOW_KEYCARD.get())) {
+                    alreadyHasYellowCard = true;
+                    break;
+                }
+            }
+            if (!alreadyHasYellowCard && !chest.isEmpty()) {
+                net.minecraft.util.RandomSource keycardRandom = net.minecraft.util.RandomSource.create(
+                        level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0xD1B54A32D192ED03L);
+                tryAddKeycardToChest(chest, keycardRandom, ModItems.YELLOW_KEYCARD.get(), 4);
+            }
+            data.putBoolean(yellowCardMarker, true);
+            chest.setChanged();
+        }
+
         String marker = "ZombieApocalypseMilitaryKeycardRollComplete";
         if (data.getBoolean(marker)) return;
 
@@ -2482,8 +2509,36 @@ public final class ZombieWorldEvents {
 
         for (int room = 0; room < chestPositions.length; room++) {
             BlockPos chestPos = chestPositions[room];
+            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                    level.getSeed() ^ chunk.toLong() * 341873128712L
+                            ^ (0x9E3779B97F4A7C15L + room * 0x632BE59BD9B4E019L));
             if (!level.getBlockState(chestPos).isAir()) {
                 // Never replace a chest or block that a player may have placed here.
+                // A marked reserve chest from an older version receives one safe keycard migration.
+                if (room == 4
+                        && level.getBlockState(chestPos).is(net.minecraft.world.level.block.Blocks.CHEST)
+                        && level.getBlockEntity(chestPos)
+                        instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest
+                        && chest.getPersistentData().getBoolean("ZombieApocalypseMilitaryBaseLootRoom4Placed")) {
+                    var data = chest.getPersistentData();
+                    String keycardMarker = "ZombieApocalypseMilitaryBaseRedKeycardRollComplete";
+                    if (!data.getBoolean(keycardMarker)) {
+                        boolean alreadyHasRedCard = false;
+                        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                            if (chest.getItem(slot).is(ModItems.RED_KEYCARD.get())) {
+                                alreadyHasRedCard = true;
+                                break;
+                            }
+                        }
+                        if (!alreadyHasRedCard && !chest.isEmpty()) {
+                            net.minecraft.util.RandomSource keycardRandom = net.minecraft.util.RandomSource.create(
+                                    level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0x94D049BB133111EBL);
+                            tryAddKeycardToChest(chest, keycardRandom, ModItems.RED_KEYCARD.get(), 8);
+                        }
+                        data.putBoolean(keycardMarker, true);
+                        chest.setChanged();
+                    }
+                }
                 continue;
             }
             level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
@@ -2492,12 +2547,16 @@ public final class ZombieWorldEvents {
                 continue;
             }
 
-            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
-                    level.getSeed() ^ chunk.toLong() * 341873128712L
-                            ^ (0x9E3779B97F4A7C15L + room * 0x632BE59BD9B4E019L));
             fillMilitaryBaseLootChest(chest, random, room);
             chest.getPersistentData().putBoolean(
                     "ZombieApocalypseMilitaryBaseLootRoom" + room + "Placed", true);
+            if (room == 4) {
+                net.minecraft.util.RandomSource keycardRandom = net.minecraft.util.RandomSource.create(
+                        level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0x94D049BB133111EBL);
+                tryAddKeycardToChest(chest, keycardRandom, ModItems.RED_KEYCARD.get(), 8);
+                chest.getPersistentData().putBoolean(
+                        "ZombieApocalypseMilitaryBaseRedKeycardRollComplete", true);
+            }
             chest.setChanged();
         }
     }
@@ -2591,6 +2650,14 @@ public final class ZombieWorldEvents {
                 return;
             }
         }
+    }
+
+    /** Adds a rare keycard to a free chest slot without replacing any existing loot. */
+    private static void tryAddKeycardToChest(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.util.RandomSource random, Item keycard, int chance) {
+        if (random.nextInt(100) >= chance) return;
+        addMilitaryBaseLoot(chest, random, new ItemStack(keycard));
     }
 
     /**
@@ -3408,6 +3475,9 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
+            // Blue cards are limited to ordinary survivor houses, not every house-like structure.
+            tryAddKeycardToChest(chest, random, ModItems.BLUE_KEYCARD.get(), 3);
+            chest.setChanged();
             return true;
         }
         return false;
