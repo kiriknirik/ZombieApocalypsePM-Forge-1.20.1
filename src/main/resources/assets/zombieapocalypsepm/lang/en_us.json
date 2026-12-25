@@ -65,7 +65,7 @@
   "item.zombieapocalypsepm.saiga_12": "Saiga-12 Semi-Automatic Shotgun",
   "item.zombieapocalypsepm.military_keycard": "Military Access Keycard",
   "block.zombieapocalypsepm.military_access_door": "Military Keycard Door",
-  "message.zombieapocalypsepm.military_access_denied": "Access denied. A military keycard with remaining charges is required.",
-  "tooltip.zombieapocalypsepm.military_keycard_charges": "Charges remaining: %1$s / %2$s",
-  "tooltip.zombieapocalypsepm.military_keycard_description": "One charge is used the first time a new room is unlocked."
+  "message.zombieapocalypsepm.military_access_denied": "Access denied. A military keycard is required.",
+  "tooltip.zombieapocalypsepm.military_keycard_charges": "Uses: %1$s / %2$s",
+  "tooltip.zombieapocalypsepm.military_keycard_description": "One keycard permanently unlocks one room."
 }

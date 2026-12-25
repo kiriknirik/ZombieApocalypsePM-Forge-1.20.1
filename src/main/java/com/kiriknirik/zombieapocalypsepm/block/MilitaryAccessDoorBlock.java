@@ -7,7 +7,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -22,7 +21,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * One card charge permanently unlocks one military room.
+ * One military keycard permanently unlocks one room.
  * The unlocked flag is saved as part of the block state.
  */
 public final class MilitaryAccessDoorBlock extends DoorBlock {
@@ -58,7 +57,7 @@ public final class MilitaryAccessDoorBlock extends DoorBlock {
         boolean hasChargedCard = held.is(ModItems.MILITARY_KEYCARD.get())
                 && held.getDamageValue() < held.getMaxDamage();
 
-        if (opening && !unlocked && !hasChargedCard) {
+        if (opening && !unlocked && !player.getAbilities().instabuild && !hasChargedCard) {
             if (!level.isClientSide) {
                 player.displayClientMessage(
                         Component.translatable("message.zombieapocalypsepm.military_access_denied"), true);
@@ -74,9 +73,8 @@ public final class MilitaryAccessDoorBlock extends DoorBlock {
             newLower = newLower.setValue(UNLOCKED, true);
             newUpper = newUpper.setValue(UNLOCKED, true);
             if (!player.getAbilities().instabuild) {
-                EquipmentSlot slot = hand == InteractionHand.MAIN_HAND
-                        ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-                held.hurtAndBreak(1, player, broken -> broken.broadcastBreakEvent(slot));
+                held.shrink(1);
+                if (held.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
             }
         }
 

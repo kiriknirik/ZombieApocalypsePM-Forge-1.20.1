@@ -65,7 +65,7 @@
   "item.zombieapocalypsepm.saiga_12": "Полуавтоматический дробовик Сайга-12",
   "item.zombieapocalypsepm.military_keycard": "Военная карта доступа",
   "block.zombieapocalypsepm.military_access_door": "Военная дверь с картой доступа",
-  "message.zombieapocalypsepm.military_access_denied": "Доступ запрещён. Нужна военная карта доступа с оставшимися зарядами.",
-  "tooltip.zombieapocalypsepm.military_keycard_charges": "Осталось зарядов: %1$s / %2$s",
-  "tooltip.zombieapocalypsepm.military_keycard_description": "Один заряд расходуется при первом отпирании нового помещения."
+  "message.zombieapocalypsepm.military_access_denied": "Доступ запрещён. Нужна военная карта доступа.",
+  "tooltip.zombieapocalypsepm.military_keycard_charges": "Использований: %1$s / %2$s",
+  "tooltip.zombieapocalypsepm.military_keycard_description": "Одна карта открывает одно помещение навсегда."
 }
