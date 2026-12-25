@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 
 public final class RepairWorkbenchScreen extends AbstractContainerScreen<RepairWorkbenchMenu> {
     public RepairWorkbenchScreen(RepairWorkbenchMenu menu, Inventory inventory, Component title) {
@@ -27,42 +26,10 @@ public final class RepairWorkbenchScreen extends AbstractContainerScreen<RepairW
         graphics.fill(left + 7, top + 79, left + 169, top + 159, 0xFF8B8B8B);
         graphics.fill(left + 7, top + 79, left + 169, top + 80, 0xFF404040);
 
-        // Metal backing plates make the three special-purpose slots stand apart
-        // from the ordinary inventory grid beneath them.
+        // Contrasting metal plates remain visible around the vanilla slot textures.
         drawSlotPlate(graphics, left + 44, top + 35, 0xFF42494F);
         drawSlotPlate(graphics, left + 80, top + 35, 0xFF4B5157);
         drawSlotPlate(graphics, left + 134, top + 35, 0xFF596168);
-    }
-
-    @Override
-    protected void renderSlot(GuiGraphics graphics, Slot slot) {
-        super.renderSlot(graphics, slot);
-
-        // The menu's first three slots are weapon input, repair part and output.
-        // Tint only their empty interiors so inserted items remain crisp and readable.
-        int specialSlot = menu.slots.indexOf(slot);
-        if (specialSlot < 0 || specialSlot > 2) return;
-
-        int x = leftPos + slot.x;
-        int y = topPos + slot.y;
-        if (!slot.hasItem()) {
-            int tint = switch (specialSlot) {
-                case 0 -> 0x90778188;
-                case 1 -> 0x90707880;
-                default -> 0x908A9298;
-            };
-            graphics.fill(x + 1, y + 1, x + 17, y + 17, tint);
-        }
-
-        int edge = switch (specialSlot) {
-            case 0 -> 0xFF414950;
-            case 1 -> 0xFF4B535A;
-            default -> 0xFF626B73;
-        };
-        graphics.fill(x - 1, y - 1, x + 17, y, edge);
-        graphics.fill(x - 1, y + 17, x + 17, y + 18, 0xFF30363B);
-        graphics.fill(x - 1, y, x, y + 17, edge);
-        graphics.fill(x + 17, y, x + 18, y + 17, 0xFF30363B);
     }
 
     private static void drawSlotPlate(GuiGraphics graphics, int x, int y, int color) {
