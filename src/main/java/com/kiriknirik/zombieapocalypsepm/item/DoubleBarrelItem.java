@@ -13,6 +13,9 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.TooltipFlag;
+import java.util.List;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -86,16 +89,26 @@ public final class DoubleBarrelItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (!WeaponDurability.canFire(held, player)) return InteractionResultHolder.fail(held);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(held);
         if (getAmmo(held) <= 0) return InteractionResultHolder.fail(held);
 
         if (!level.isClientSide) {
             if (!player.getAbilities().instabuild) setAmmo(held, getAmmo(held) - 1);
-            if (level instanceof ServerLevel serverLevel) fire(serverLevel, player);
+            if (level instanceof ServerLevel serverLevel) {
+                fire(serverLevel, player);
+                WeaponDurability.damageShot(held, player);
+            }
         }
 
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         return InteractionResultHolder.sidedSuccess(held, level.isClientSide());
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        WeaponDurability.appendTooltip(stack, tooltip);
     }
 
     private static void fire(ServerLevel level, Player shooter) {

@@ -67,5 +67,13 @@
   "block.zombieapocalypsepm.military_access_door": "Военная дверь с картой доступа",
   "message.zombieapocalypsepm.military_access_denied": "Доступ запрещён. Нужна военная карта доступа.",
   "tooltip.zombieapocalypsepm.military_keycard_charges": "Использований: %1$s / %2$s",
-  "tooltip.zombieapocalypsepm.military_keycard_description": "Одна карта открывает одно помещение навсегда."
+  "tooltip.zombieapocalypsepm.military_keycard_description": "Одна карта открывает одно помещение навсегда.",
+  "block.zombieapocalypsepm.repair_workbench": "Ремонтный верстак",
+  "item.zombieapocalypsepm.repair_workbench": "Ремонтный верстак",
+  "container.zombieapocalypsepm.repair_workbench": "Ремонтный верстак",
+  "gui.zombieapocalypsepm.repair_weapon": "Оружие",
+  "gui.zombieapocalypsepm.repair_part": "Деталь",
+  "gui.zombieapocalypsepm.repair_result": "Результат",
+  "tooltip.zombieapocalypsepm.weapon_durability": "Прочность: %1$s / %2$s выстр.",
+  "message.zombieapocalypsepm.weapon_broken": "Оружие сломано. Почините его на ремонтном верстаке."
 }

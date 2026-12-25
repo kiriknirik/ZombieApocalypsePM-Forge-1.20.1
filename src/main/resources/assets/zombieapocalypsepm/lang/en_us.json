@@ -67,5 +67,13 @@
   "block.zombieapocalypsepm.military_access_door": "Military Keycard Door",
   "message.zombieapocalypsepm.military_access_denied": "Access denied. A military keycard is required.",
   "tooltip.zombieapocalypsepm.military_keycard_charges": "Uses: %1$s / %2$s",
-  "tooltip.zombieapocalypsepm.military_keycard_description": "One keycard permanently unlocks one room."
+  "tooltip.zombieapocalypsepm.military_keycard_description": "One keycard permanently unlocks one room.",
+  "block.zombieapocalypsepm.repair_workbench": "Repair Workbench",
+  "item.zombieapocalypsepm.repair_workbench": "Repair Workbench",
+  "container.zombieapocalypsepm.repair_workbench": "Repair Workbench",
+  "gui.zombieapocalypsepm.repair_weapon": "Weapon",
+  "gui.zombieapocalypsepm.repair_part": "Part",
+  "gui.zombieapocalypsepm.repair_result": "Result",
+  "tooltip.zombieapocalypsepm.weapon_durability": "Durability: %1$s / %2$s shots",
+  "message.zombieapocalypsepm.weapon_broken": "This weapon is broken. Repair it at a Repair Workbench."
 }

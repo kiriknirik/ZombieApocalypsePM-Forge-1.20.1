@@ -6,6 +6,8 @@ import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import com.kiriknirik.zombieapocalypsepm.registry.ModBlocks;
 import com.kiriknirik.zombieapocalypsepm.registry.ModEntities;
 import com.kiriknirik.zombieapocalypsepm.registry.ModRecipeSerializers;
+import com.kiriknirik.zombieapocalypsepm.registry.ModBlockEntities;
+import com.kiriknirik.zombieapocalypsepm.registry.ModMenus;
 import com.kiriknirik.zombieapocalypsepm.recipe.AK47CraftingHandler;
 import com.kiriknirik.zombieapocalypsepm.item.WeaponCrateItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -21,6 +23,8 @@ public final class ZombieApocalypsePM {
     public ZombieApocalypsePM() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.register(bus);
+        ModBlockEntities.register(bus);
+        ModMenus.register(bus);
         ModItems.register(bus);
         ModEntities.register(bus);
         ModRecipeSerializers.register(bus);
@@ -74,6 +78,8 @@ public final class ZombieApocalypsePM {
             event.accept(ModItems.SKS_AMMO);
             event.accept(ModItems.WINCHESTER_1894);
             event.accept(ModItems.WINCHESTER_AMMO);
+        } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(ModItems.REPAIR_WORKBENCH);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ModItems.RUNNER_ZOMBIE_SPAWN_EGG);
             event.accept(ModItems.ARMORED_ZOMBIE_SPAWN_EGG);

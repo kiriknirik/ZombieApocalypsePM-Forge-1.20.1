@@ -1,0 +1,40 @@
+package com.kiriknirik.zombieapocalypsepm.client.screen;
+
+import com.kiriknirik.zombieapocalypsepm.menu.RepairWorkbenchMenu;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class RepairWorkbenchScreen extends AbstractContainerScreen<RepairWorkbenchMenu> {
+    public RepairWorkbenchScreen(RepairWorkbenchMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        imageWidth = 176;
+        imageHeight = 166;
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        int left = (width - imageWidth) / 2;
+        int top = (height - imageHeight) / 2;
+
+        graphics.fill(left, top, left + imageWidth, top + imageHeight, 0xFFC6C6C6);
+        graphics.fill(left, top, left + imageWidth, top + 1, 0xFF404040);
+        graphics.fill(left, top, left + 1, top + imageHeight, 0xFF404040);
+        graphics.fill(left + imageWidth - 1, top, left + imageWidth, top + imageHeight, 0xFFFFFFFF);
+        graphics.fill(left, top + imageHeight - 1, left + imageWidth, top + imageHeight, 0xFFFFFFFF);
+        graphics.fill(left + 7, top + 79, left + 169, top + 159, 0xFF8B8B8B);
+        graphics.fill(left + 7, top + 79, left + 169, top + 80, 0xFF404040);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, title, 8, 6, 0x404040, false);
+        graphics.drawString(font, Component.translatable("gui.zombieapocalypsepm.repair_weapon"),
+                30, 23, 0x404040, false);
+        graphics.drawString(font, Component.translatable("gui.zombieapocalypsepm.repair_part"),
+                69, 23, 0x404040, false);
+        graphics.drawString(font, Component.translatable("gui.zombieapocalypsepm.repair_result"),
+                121, 23, 0x404040, false);
+    }
+}

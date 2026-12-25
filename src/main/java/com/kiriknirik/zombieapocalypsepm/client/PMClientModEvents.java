@@ -2,11 +2,14 @@ package com.kiriknirik.zombieapocalypsepm.client;
 
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.registry.ModEntities;
+import com.kiriknirik.zombieapocalypsepm.registry.ModMenus;
+import com.kiriknirik.zombieapocalypsepm.client.screen.RepairWorkbenchScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RegisterMenuScreensEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -25,6 +28,11 @@ public final class PMClientModEvents {
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(RELOAD);
         event.register(SWITCH_MODE);
+    }
+
+    @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.REPAIR_WORKBENCH.get(), RepairWorkbenchScreen::new);
     }
 
     @SubscribeEvent

@@ -3,6 +3,7 @@ package com.kiriknirik.zombieapocalypsepm.registry;
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.block.LockedMetroDoorBlock;
 import com.kiriknirik.zombieapocalypsepm.block.MilitaryAccessDoorBlock;
+import com.kiriknirik.zombieapocalypsepm.block.RepairWorkbenchBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -26,6 +27,8 @@ public final class ModBlocks {
             () -> new LockedMetroDoorBlock(Block.Properties.copy(Blocks.IRON_DOOR), () -> ModItems.RED_KEYCARD.get()));
     public static final RegistryObject<DoorBlock> MILITARY_ACCESS_DOOR = BLOCKS.register("military_access_door",
             () -> new MilitaryAccessDoorBlock(Block.Properties.copy(Blocks.IRON_DOOR)));
+    public static final RegistryObject<RepairWorkbenchBlock> REPAIR_WORKBENCH = BLOCKS.register("repair_workbench",
+            () -> new RepairWorkbenchBlock(Block.Properties.copy(Blocks.CRAFTING_TABLE).strength(3.5F)));
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);

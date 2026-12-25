@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "PWP",
+    "PPP"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "W": {
+      "item": "zombieapocalypsepm:weapon_parts"
+    }
+  },
+  "result": {
+    "item": "zombieapocalypsepm:repair_workbench"
+  }
+}
