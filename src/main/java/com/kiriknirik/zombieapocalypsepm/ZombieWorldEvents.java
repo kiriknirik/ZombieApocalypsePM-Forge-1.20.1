@@ -2386,6 +2386,8 @@ public final class ZombieWorldEvents {
             for (int h = 1; h <= 6; h++) level.setBlock(new BlockPos(x + gx, ground + h, z), concrete, 3);
         }
         for (int gx = 45; gx <= 50; gx++) {
+            // Keep a two-block opening in the middle so the entrance is passable without breaking the bars.
+            if (gx == 47 || gx == 48) continue;
             for (int h = 1; h <= 3; h++) {
                 level.setBlock(new BlockPos(x + gx, ground + h, z),
                         net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
