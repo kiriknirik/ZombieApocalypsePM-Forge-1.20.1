@@ -23,7 +23,7 @@ public final class MilitaryKeycardItem extends Item {
         super.appendHoverText(stack, level, tooltip, flag);
         int remaining = MAX_USES;
         tooltip.add(Component.translatable(
-                "tooltip.zombieapocalypsepm.military_keycard_charges", remaining, stack.getMaxDamage()));
+                "tooltip.zombieapocalypsepm.military_keycard_charges", remaining, MAX_USES));
         tooltip.add(Component.translatable("tooltip.zombieapocalypsepm.military_keycard_description"));
     }
 }
