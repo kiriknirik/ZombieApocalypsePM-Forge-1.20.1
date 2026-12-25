@@ -2954,8 +2954,20 @@ public final class ZombieWorldEvents {
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
 
         int rolls = room == 1 ? 4 + random.nextInt(2) : 3 + random.nextInt(3);
-        for (int slot = 0; slot < rolls; slot++) {
-            chest.setItem(slot, rollGasStationLoot(random, room));
+
+        // Scatter the supplies through the chest instead of filling its first
+        // slots in a neat row. This keeps the same loot count and loot tables,
+        // but makes each abandoned station chest look naturally rummaged.
+        int[] slots = new int[chest.getContainerSize()];
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = i;
+        }
+        for (int i = 0; i < rolls; i++) {
+            int selected = i + random.nextInt(slots.length - i);
+            int temp = slots[i];
+            slots[i] = slots[selected];
+            slots[selected] = temp;
+            chest.setItem(slots[i], rollGasStationLoot(random, room));
         }
         chest.setChanged();
     }
