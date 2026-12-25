@@ -1410,9 +1410,13 @@ public final class ZombieWorldEvents {
             String militaryKey = military.level().dimension().location() + ":" + military.pos().toLong() + ":military";
             try {
                 if (military.level().hasChunkAt(new BlockPos(military.pos().getMinBlockX(), 64,
-                        military.pos().getMinBlockZ())) && !hasMilitaryBase(military.level(), military.pos())
-                        && !hasNearbyStructure(military.level(), military.pos(), 6)) {
-                    buildMilitaryBase(military.level(), military.pos());
+                        military.pos().getMinBlockZ()))) {
+                    // Load the old marker chunk as well so pre-96x96 bases remain detectable.
+                    military.level().getChunk(military.pos().x + 2, military.pos().z + 2);
+                    if (!hasMilitaryBase(military.level(), military.pos())
+                            && !hasNearbyStructure(military.level(), military.pos(), 6)) {
+                        buildMilitaryBase(military.level(), military.pos());
+                    }
                 }
             } finally {
                 QUEUED_MILITARY_BASES.remove(militaryKey);
@@ -2266,6 +2270,8 @@ public final class ZombieWorldEvents {
         if (random.nextInt(12000) != 0) return false;
 
         level.getChunk(chunk.x, chunk.z);
+        // Older 64x64 bases stored their identifying chest in chunk +2,+2.
+        level.getChunk(chunk.x + 2, chunk.z + 2);
         if (hasMilitaryBase(level, chunk)) return true;
         if (checkpointInMilitaryFootprint(level, chunk) || hasNearbyStructure(level, chunk, 6)) return false;
         buildMilitaryBase(level, chunk);
