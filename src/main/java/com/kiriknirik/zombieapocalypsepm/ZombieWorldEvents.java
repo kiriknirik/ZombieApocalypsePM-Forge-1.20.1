@@ -3123,6 +3123,16 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
+            // One in three ordinary survivor houses can also contain an unopened ammo crate.
+            if (random.nextInt(3) == 0) {
+                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                    if (chest.getItem(slot).isEmpty()) {
+                        chest.setItem(slot, new ItemStack(ModItems.AMMO_CRATE.get()));
+                        chest.setChanged();
+                        break;
+                    }
+                }
+            }
             return true;
         }
         return false;
