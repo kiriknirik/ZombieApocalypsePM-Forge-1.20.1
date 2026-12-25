@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "minecraft:block/crafting_table_side",
-    "down": "minecraft:block/oak_planks",
-    "up": "minecraft:block/crafting_table_top",
-    "north": "minecraft:block/crafting_table_side",
-    "south": "minecraft:block/crafting_table_side",
-    "east": "minecraft:block/crafting_table_side",
-    "west": "minecraft:block/crafting_table_side"
+    "particle": "zombieapocalypsepm:block/repair_workbench_front",
+    "down": "zombieapocalypsepm:block/repair_workbench_bottom",
+    "up": "zombieapocalypsepm:block/repair_workbench_top",
+    "north": "zombieapocalypsepm:block/repair_workbench_back",
+    "south": "zombieapocalypsepm:block/repair_workbench_front",
+    "east": "zombieapocalypsepm:block/repair_workbench_right",
+    "west": "zombieapocalypsepm:block/repair_workbench_left"
   }
 }
