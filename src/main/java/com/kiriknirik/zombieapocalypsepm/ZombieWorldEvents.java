@@ -2407,8 +2407,9 @@ public final class ZombieWorldEvents {
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
         level.getChunk(chunk.x + 3, chunk.z + 3);
+        // Read the cleared road outside the command-building chest so the chest cannot skew the floor height.
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                baseX + 48, baseZ + 48) - 1;
+                baseX + 48, baseZ + 38) - 1;
 
         int[][] doors = {
                 {23, 14}, {73, 14}, {23, 66}, {73, 66}, {48, 40}
