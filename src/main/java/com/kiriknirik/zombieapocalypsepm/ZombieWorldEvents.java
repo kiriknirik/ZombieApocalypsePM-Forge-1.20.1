@@ -1418,6 +1418,8 @@ public final class ZombieWorldEvents {
                         military.pos().getMinBlockZ()))) {
                     // Load the old marker chunk as well so pre-96x96 bases remain detectable.
                     military.level().getChunk(military.pos().x + 2, military.pos().z + 2);
+                    // The first 96x96 versions had no hidden marker; load the central chest chunk too.
+                    military.level().getChunk(military.pos().x + 3, military.pos().z + 3);
                     if (hasMilitaryBase(military.level(), military.pos())) {
                         ensureMilitaryBaseAccessDoors(military.level(), military.pos());
                     } else if (!hasNearbyStructure(military.level(), military.pos(), 6)) {
@@ -2328,6 +2330,8 @@ public final class ZombieWorldEvents {
         level.getChunk(chunk.x, chunk.z);
         // Older 64x64 bases stored their identifying chest in chunk +2,+2.
         level.getChunk(chunk.x + 2, chunk.z + 2);
+        // Also load the center chunk to recognize 96x96 bases generated before their hidden marker existed.
+        level.getChunk(chunk.x + 3, chunk.z + 3);
         if (hasMilitaryBase(level, chunk)) {
             ensureMilitaryBaseAccessDoors(level, chunk);
             return true;
@@ -2368,6 +2372,8 @@ public final class ZombieWorldEvents {
         int z = chunk.getMinBlockZ();
         if (hasBlockAtColumn(level, x + 1, z + 1,
                 net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) return 6;
+        // Compatibility: early 96x96 bases stored their main chest at the center but had no marker.
+        if (hasChestAtColumn(level, x + 48, z + 48)) return 6;
         if (hasChestAtColumn(level, x + 32, z + 32)) return 4;
         return 0;
     }
@@ -2410,6 +2416,12 @@ public final class ZombieWorldEvents {
         // Read the cleared road outside the command-building chest so the chest cannot skew the floor height.
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 baseX + 48, baseZ + 38) - 1;
+
+        // Upgrade older 96x96 bases to the origin-chunk marker so they remain detectable permanently.
+        BlockPos marker = new BlockPos(baseX + 1, ground - 1, baseZ + 1);
+        if (!level.getBlockState(marker).is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) {
+            level.setBlock(marker, net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+        }
 
         int[][] doors = {
                 {23, 14}, {73, 14}, {23, 66}, {73, 66}, {48, 40}
