@@ -46,6 +46,7 @@ public final class MetroWorldEvents {
     private static final String BLUE_ROOM_RANDOM_LOOT_MARKER = "ZombieApocalypseMetroBlueRoomLootRandomized";
     private static final String YELLOW_ROOM_RANDOM_LOOT_MARKER = "ZombieApocalypseMetroYellowRoomLootRandomized";
     private static final String RED_VAULT_RANDOM_LOOT_MARKER = "ZombieApocalypseMetroRedVaultLootRandomized";
+    private static final String RED_VAULT_ELITE_CRATE_MARKER = "ZombieApocalypseMetroRedVaultEliteCratePlaced";
     private static final String METRO_KEYCARD_CLEANUP_MARKER = "ZombieApocalypseMetroColoredKeycardsRemoved";
     private MetroWorldEvents() {}
 
@@ -388,39 +389,67 @@ public final class MetroWorldEvents {
             chest.setChanged();
         }
 
-        // Keep the high-tier VSS cache in the red vault. Its marker prevents /metro
-        // from refilling the chest after the player has taken the loot.
+        // Keep the high-tier VSS cache and rare elite weapon crate in the red vault.
         BlockPos vaultChestPos = new BlockPos(x + 39, floorY, z + 40);
         if (!level.getBlockState(vaultChestPos).is(Blocks.CHEST)) {
             level.setBlock(vaultChestPos, Blocks.CHEST.defaultBlockState(), 3);
         }
-        if (level.getBlockEntity(vaultChestPos) instanceof ChestBlockEntity chest
-                && !chest.getPersistentData().getBoolean(RED_VAULT_LOOT_MARKER)) {
-            chest.clearContent();
-            setMetroLootIfRolled(chest, 0, level.random, 25, new ItemStack(ModItems.VSS.get()));
-            setMetroLootIfRolled(chest, 1, level.random, 65, new ItemStack(ModItems.VSS_AMMO.get(), 24));
-            setMetroLootIfRolled(chest, 2, level.random, 40, new ItemStack(ModItems.MP5_ARMOR_PIERCING_AMMO.get(), 16));
-            setMetroLootIfRolled(chest, 3, level.random, 60, new ItemStack(ModItems.MEDKIT.get(), 2));
-            setMetroLootIfRolled(chest, 4, level.random, 50, new ItemStack(ModItems.ANTIRAD.get(), 2));
-            setMetroLootIfRolled(chest, 5, level.random, 35, new ItemStack(ModItems.RIFLE_SILENCER.get()));
-            setMetroLootIfRolled(chest, 6, level.random, 45, new ItemStack(ModItems.SKS_AMMO.get(), 16));
-            setMetroLootIfRolled(chest, 7, level.random, 45, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 16));
-            chest.getPersistentData().putBoolean(RED_VAULT_LOOT_MARKER, true);
-            chest.getPersistentData().putBoolean(RED_VAULT_RANDOM_LOOT_MARKER, true);
-            chest.setChanged();
-        }
-        if (level.getBlockEntity(vaultChestPos) instanceof ChestBlockEntity chest
-                && !chest.getPersistentData().getBoolean(RED_VAULT_RANDOM_LOOT_MARKER)) {
-            applyExistingMetroLootChance(chest, level.random, ModItems.VSS.get(), 25);
-            applyExistingMetroLootChance(chest, level.random, ModItems.VSS_AMMO.get(), 65);
-            applyExistingMetroLootChance(chest, level.random, ModItems.MP5_ARMOR_PIERCING_AMMO.get(), 40);
-            applyExistingMetroLootChance(chest, level.random, ModItems.MEDKIT.get(), 60);
-            applyExistingMetroLootChance(chest, level.random, ModItems.ANTIRAD.get(), 50);
-            applyExistingMetroLootChance(chest, level.random, ModItems.RIFLE_SILENCER.get(), 35);
-            applyExistingMetroLootChance(chest, level.random, ModItems.SKS_AMMO.get(), 45);
-            applyExistingMetroLootChance(chest, level.random, ModItems.M1_CARBINE_AMMO.get(), 45);
-            chest.getPersistentData().putBoolean(RED_VAULT_RANDOM_LOOT_MARKER, true);
-            chest.setChanged();
+        if (level.getBlockEntity(vaultChestPos) instanceof ChestBlockEntity chest) {
+            var data = chest.getPersistentData();
+            boolean createdVaultLoot = !data.getBoolean(RED_VAULT_LOOT_MARKER);
+
+            if (createdVaultLoot) {
+                chest.clearContent();
+                setMetroLootIfRolled(chest, 0, level.random, 25, new ItemStack(ModItems.VSS.get()));
+                setMetroLootIfRolled(chest, 1, level.random, 65, new ItemStack(ModItems.VSS_AMMO.get(), 24));
+                setMetroLootIfRolled(chest, 2, level.random, 40, new ItemStack(ModItems.MP5_ARMOR_PIERCING_AMMO.get(), 16));
+                setMetroLootIfRolled(chest, 3, level.random, 60, new ItemStack(ModItems.MEDKIT.get(), 2));
+                setMetroLootIfRolled(chest, 4, level.random, 50, new ItemStack(ModItems.ANTIRAD.get(), 2));
+                setMetroLootIfRolled(chest, 5, level.random, 35, new ItemStack(ModItems.RIFLE_SILENCER.get()));
+                setMetroLootIfRolled(chest, 6, level.random, 45, new ItemStack(ModItems.SKS_AMMO.get(), 16));
+                setMetroLootIfRolled(chest, 7, level.random, 45, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 16));
+                data.putBoolean(RED_VAULT_LOOT_MARKER, true);
+                data.putBoolean(RED_VAULT_RANDOM_LOOT_MARKER, true);
+                chest.setChanged();
+            }
+
+            if (!data.getBoolean(RED_VAULT_RANDOM_LOOT_MARKER)) {
+                applyExistingMetroLootChance(chest, level.random, ModItems.VSS.get(), 25);
+                applyExistingMetroLootChance(chest, level.random, ModItems.VSS_AMMO.get(), 65);
+                applyExistingMetroLootChance(chest, level.random, ModItems.MP5_ARMOR_PIERCING_AMMO.get(), 40);
+                applyExistingMetroLootChance(chest, level.random, ModItems.MEDKIT.get(), 60);
+                applyExistingMetroLootChance(chest, level.random, ModItems.ANTIRAD.get(), 50);
+                applyExistingMetroLootChance(chest, level.random, ModItems.RIFLE_SILENCER.get(), 35);
+                applyExistingMetroLootChance(chest, level.random, ModItems.SKS_AMMO.get(), 45);
+                applyExistingMetroLootChance(chest, level.random, ModItems.M1_CARBINE_AMMO.get(), 45);
+                data.putBoolean(RED_VAULT_RANDOM_LOOT_MARKER, true);
+                chest.setChanged();
+            }
+
+            // Existing unopened vaults get a one-time migration roll. Completely
+            // emptied chests are treated as already looted and are never refilled.
+            if (!data.getBoolean(RED_VAULT_ELITE_CRATE_MARKER)) {
+                boolean alreadyHasEliteCrate = false;
+                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                    if (chest.getItem(slot).is(ModItems.ELITE_WEAPON_CRATE.get())) {
+                        alreadyHasEliteCrate = true;
+                        break;
+                    }
+                }
+
+                if (!alreadyHasEliteCrate && (createdVaultLoot || !chest.isEmpty())
+                        && level.random.nextInt(100) < 60) {
+                    for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                        if (chest.getItem(slot).isEmpty()) {
+                            chest.setItem(slot, new ItemStack(ModItems.ELITE_WEAPON_CRATE.get()));
+                            break;
+                        }
+                    }
+                }
+
+                data.putBoolean(RED_VAULT_ELITE_CRATE_MARKER, true);
+                chest.setChanged();
+            }
         }
 
         // Remove any colored Metro keycards left in old station containers.

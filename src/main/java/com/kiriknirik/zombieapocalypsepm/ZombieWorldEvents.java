@@ -893,6 +893,7 @@ public final class ZombieWorldEvents {
     public static void generateSurvivorOutposts(net.minecraftforge.event.level.ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)
                 || !(event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)
+                || !event.isNewChunk()
                 || level.dimension() != Level.OVERWORLD) {
             return;
         }
