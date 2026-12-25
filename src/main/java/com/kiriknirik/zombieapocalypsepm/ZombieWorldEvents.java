@@ -13,6 +13,8 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.trading.MerchantOffer;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
+import com.kiriknirik.zombieapocalypsepm.registry.ModBlocks;
+import com.kiriknirik.zombieapocalypsepm.block.MilitaryAccessDoorBlock;
 import com.kiriknirik.zombieapocalypsepm.item.WeaponDamage;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.core.particles.ParticleTypes;
@@ -1135,6 +1137,7 @@ public final class ZombieWorldEvents {
                         return 0;
                     }
                     level.getChunk(destination.x, destination.z);
+                    ensureMilitaryCheckpointKeycard(level, destination);
                     int x = destination.getMinBlockX() + 8, z = destination.getMinBlockZ() + 8;
                     int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
                     player.teleportTo(level, x + 0.5D, y, z + 0.5D, player.getYRot(), player.getXRot());
@@ -1393,11 +1396,13 @@ public final class ZombieWorldEvents {
             try {
                 ServerLevel checkpointLevel = checkpoint.level();
                 ChunkPos checkpointPos = checkpoint.pos();
-                if (checkpointLevel.hasChunkAt(new BlockPos(checkpointPos.getMinBlockX(), 64, checkpointPos.getMinBlockZ()))
-                        && !hasCheckpoint(checkpointLevel, checkpointPos)
-                        && !hasNearbyStructure(checkpointLevel, checkpointPos, 4)) {
-                    buildMilitaryCheckpoint(checkpointLevel, checkpointPos,
-                            net.minecraft.util.RandomSource.create(checkpointLevel.getSeed() ^ checkpointPos.toLong() * 341873128712L ^ 0x510E527FADE682D1L));
+                if (checkpointLevel.hasChunkAt(new BlockPos(checkpointPos.getMinBlockX(), 64, checkpointPos.getMinBlockZ()))) {
+                    if (hasCheckpoint(checkpointLevel, checkpointPos)) {
+                        ensureMilitaryCheckpointKeycard(checkpointLevel, checkpointPos);
+                    } else if (!hasNearbyStructure(checkpointLevel, checkpointPos, 4)) {
+                        buildMilitaryCheckpoint(checkpointLevel, checkpointPos,
+                                net.minecraft.util.RandomSource.create(checkpointLevel.getSeed() ^ checkpointPos.toLong() * 341873128712L ^ 0x510E527FADE682D1L));
+                    }
                 }
             } finally {
                 QUEUED_CHECKPOINTS.remove(checkpointKey);
@@ -1413,8 +1418,9 @@ public final class ZombieWorldEvents {
                         military.pos().getMinBlockZ()))) {
                     // Load the old marker chunk as well so pre-96x96 bases remain detectable.
                     military.level().getChunk(military.pos().x + 2, military.pos().z + 2);
-                    if (!hasMilitaryBase(military.level(), military.pos())
-                            && !hasNearbyStructure(military.level(), military.pos(), 6)) {
+                    if (hasMilitaryBase(military.level(), military.pos())) {
+                        ensureMilitaryBaseAccessDoors(military.level(), military.pos());
+                    } else if (!hasNearbyStructure(military.level(), military.pos(), 6)) {
                         buildMilitaryBase(military.level(), military.pos());
                     }
                 }
@@ -2247,6 +2253,17 @@ public final class ZombieWorldEvents {
                 };
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
             }
+            // Rare military access card: one in sixteen checkpoints contains a five-use card.
+            if (random.nextInt(16) == 0) {
+                int startSlot = random.nextInt(chest.getContainerSize());
+                for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+                    int slot = (startSlot + offset) % chest.getContainerSize();
+                    if (chest.getItem(slot).isEmpty()) {
+                        chest.setItem(slot, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
+                        break;
+                    }
+                }
+            }
             // Weapon parts are rare checkpoint-only loot: a small 1–2 piece stack.
             if (random.nextInt(12) == 0) {
                 int startSlot = random.nextInt(chest.getContainerSize());
@@ -2258,8 +2275,47 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
+            chest.getPersistentData().putBoolean("ZombieApocalypseMilitaryKeycardRollComplete", true);
             chest.setChanged();
         }
+    }
+
+    /** Adds the same one-in-sixteen keycard roll to old checkpoints without disturbing their loot. */
+    private static void ensureMilitaryCheckpointKeycard(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX();
+        int z = chunk.getMinBlockZ();
+        level.getChunk(chunk.x, chunk.z);
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
+        BlockPos chestPos = new BlockPos(x + 2, ground + 1, z + 3);
+        if (!(level.getBlockEntity(chestPos)
+                instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
+
+        var data = chest.getPersistentData();
+        String marker = "ZombieApocalypseMilitaryKeycardRollComplete";
+        if (data.getBoolean(marker)) return;
+
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            if (chest.getItem(slot).is(ModItems.MILITARY_KEYCARD.get())) {
+                data.putBoolean(marker, true);
+                chest.setChanged();
+                return;
+            }
+        }
+
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
+                level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0xCBBB9D5DC1059ED8L);
+        if (random.nextInt(16) == 0) {
+            int startSlot = random.nextInt(chest.getContainerSize());
+            for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+                int slot = (startSlot + offset) % chest.getContainerSize();
+                if (chest.getItem(slot).isEmpty()) {
+                    chest.setItem(slot, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
+                    break;
+                }
+            }
+        }
+        data.putBoolean(marker, true);
+        chest.setChanged();
     }
 
     /** Locate command helper: generate the rare, large military compound if it has not been built yet. */
@@ -2272,7 +2328,10 @@ public final class ZombieWorldEvents {
         level.getChunk(chunk.x, chunk.z);
         // Older 64x64 bases stored their identifying chest in chunk +2,+2.
         level.getChunk(chunk.x + 2, chunk.z + 2);
-        if (hasMilitaryBase(level, chunk)) return true;
+        if (hasMilitaryBase(level, chunk)) {
+            ensureMilitaryBaseAccessDoors(level, chunk);
+            return true;
+        }
         if (checkpointInMilitaryFootprint(level, chunk) || hasNearbyStructure(level, chunk, 6)) return false;
         buildMilitaryBase(level, chunk);
         return hasMilitaryBase(level, chunk);
@@ -2336,6 +2395,53 @@ public final class ZombieWorldEvents {
         int z = chunk.getMinBlockZ() + (footprint >= 6 ? 10 : 17);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
         return new BlockPos(x, y, z);
+    }
+
+    /**
+     * Converts doors in previously generated 96x96 bases. The unlocked state of
+     * new doors is persisted by Minecraft as part of each block state.
+     */
+    private static void ensureMilitaryBaseAccessDoors(ServerLevel level, ChunkPos chunk) {
+        if (getMilitaryBaseFootprintChunks(level, chunk) < 6) return;
+
+        int baseX = chunk.getMinBlockX();
+        int baseZ = chunk.getMinBlockZ();
+        level.getChunk(chunk.x + 3, chunk.z + 3);
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                baseX + 48, baseZ + 48) - 1;
+
+        int[][] doors = {
+                {23, 14}, {73, 14}, {23, 66}, {73, 66}, {48, 40}
+        };
+        for (int[] offset : doors) {
+            BlockPos lowerPos = new BlockPos(baseX + offset[0], ground + 1, baseZ + offset[1]);
+            level.getChunk(lowerPos.getX() >> 4, lowerPos.getZ() >> 4);
+            var oldLower = level.getBlockState(lowerPos);
+            var oldUpper = level.getBlockState(lowerPos.above());
+            if (!oldLower.is(net.minecraft.world.level.block.Blocks.IRON_DOOR)
+                    || !oldUpper.is(net.minecraft.world.level.block.Blocks.IRON_DOOR)
+                    || oldLower.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
+                    != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
+                    || oldUpper.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
+                    != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
+                continue;
+            }
+
+            var newLower = ModBlocks.MILITARY_ACCESS_DOOR.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.DoorBlock.FACING,
+                            oldLower.getValue(net.minecraft.world.level.block.DoorBlock.FACING))
+                    .setValue(net.minecraft.world.level.block.DoorBlock.HINGE,
+                            oldLower.getValue(net.minecraft.world.level.block.DoorBlock.HINGE))
+                    .setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)
+                    .setValue(net.minecraft.world.level.block.DoorBlock.OPEN, false)
+                    .setValue(net.minecraft.world.level.block.DoorBlock.POWERED, false)
+                    .setValue(MilitaryAccessDoorBlock.UNLOCKED, false);
+            level.setBlock(lowerPos, newLower, 3);
+            level.setBlock(lowerPos.above(), newLower.setValue(
+                    net.minecraft.world.level.block.DoorBlock.HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+        }
     }
 
     /**
@@ -2578,12 +2684,12 @@ public final class ZombieWorldEvents {
             }
         }
         BlockPos door = new BlockPos(x + width / 2, ground + 1, z);
-        level.setBlock(door, net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.DoorBlock.HALF,
-                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
-        level.setBlock(door.above(), net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.DoorBlock.HALF,
-                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+        var lowerDoor = ModBlocks.MILITARY_ACCESS_DOOR.get().defaultBlockState()
+                .setValue(MilitaryAccessDoorBlock.UNLOCKED, false);
+        level.setBlock(door, lowerDoor.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+        level.setBlock(door.above(), lowerDoor.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
         if (commandBuilding) {
             level.setBlock(new BlockPos(x + width / 2, ground + 1, z + depth / 2),
                     net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);

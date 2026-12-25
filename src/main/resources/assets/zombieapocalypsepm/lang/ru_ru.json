@@ -62,5 +62,10 @@
   "item.zombieapocalypsepm.aps": "Автоматический пистолет Стечкина АПС",
   "item.zombieapocalypsepm.beretta_92fs_ammo": "Патроны 9×19 мм для Beretta 92FS",
   "item.zombieapocalypsepm.pp19_bizon": "Пистолет-пулемёт ПП-19 «Бизон»",
-  "item.zombieapocalypsepm.saiga_12": "Полуавтоматический дробовик Сайга-12"
+  "item.zombieapocalypsepm.saiga_12": "Полуавтоматический дробовик Сайга-12",
+  "item.zombieapocalypsepm.military_keycard": "Военная карта доступа",
+  "block.zombieapocalypsepm.military_access_door": "Военная дверь с картой доступа",
+  "message.zombieapocalypsepm.military_access_denied": "Доступ запрещён. Нужна военная карта доступа с оставшимися зарядами.",
+  "tooltip.zombieapocalypsepm.military_keycard_charges": "Осталось зарядов: %1$s / %2$s",
+  "tooltip.zombieapocalypsepm.military_keycard_description": "Один заряд расходуется при первом отпирании нового помещения."
 }

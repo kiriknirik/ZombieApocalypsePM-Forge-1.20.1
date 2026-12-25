@@ -60,8 +60,10 @@ public final class ModItems {
  public static final RegistryObject<Item> BLUE_KEYCARD=ITEMS.register("blue_keycard",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> YELLOW_KEYCARD=ITEMS.register("yellow_keycard",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> RED_KEYCARD=ITEMS.register("red_keycard",()->new Item(new Item.Properties().stacksTo(1)));
+ public static final RegistryObject<Item> MILITARY_KEYCARD=ITEMS.register("military_keycard",()->new MilitaryKeycardItem(new Item.Properties().stacksTo(1).durability(MilitaryKeycardItem.MAX_USES)));
  public static final RegistryObject<Item> BLUE_ACCESS_DOOR=ITEMS.register("blue_access_door",()->new BlockItem(ModBlocks.BLUE_ACCESS_DOOR.get(),new Item.Properties()));
  public static final RegistryObject<Item> YELLOW_ACCESS_DOOR=ITEMS.register("yellow_access_door",()->new BlockItem(ModBlocks.YELLOW_ACCESS_DOOR.get(),new Item.Properties()));
  public static final RegistryObject<Item> RED_ACCESS_DOOR=ITEMS.register("red_access_door",()->new BlockItem(ModBlocks.RED_ACCESS_DOOR.get(),new Item.Properties()));
+ public static final RegistryObject<Item> MILITARY_ACCESS_DOOR=ITEMS.register("military_access_door",()->new BlockItem(ModBlocks.MILITARY_ACCESS_DOOR.get(),new Item.Properties()));
  public static void register(IEventBus bus){ITEMS.register(bus);}
 }
