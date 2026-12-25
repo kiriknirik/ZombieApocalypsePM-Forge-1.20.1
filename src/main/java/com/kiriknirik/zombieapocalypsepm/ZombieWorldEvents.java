@@ -1411,7 +1411,7 @@ public final class ZombieWorldEvents {
             try {
                 if (military.level().hasChunkAt(new BlockPos(military.pos().getMinBlockX(), 64,
                         military.pos().getMinBlockZ())) && !hasMilitaryBase(military.level(), military.pos())
-                        && !hasNearbyStructure(military.level(), military.pos(), 5)) {
+                        && !hasNearbyStructure(military.level(), military.pos(), 6)) {
                     buildMilitaryBase(military.level(), military.pos());
                 }
             } finally {
@@ -2267,23 +2267,25 @@ public final class ZombieWorldEvents {
 
         level.getChunk(chunk.x, chunk.z);
         if (hasMilitaryBase(level, chunk)) return true;
+        if (checkpointInMilitaryFootprint(level, chunk) || hasNearbyStructure(level, chunk, 6)) return false;
         buildMilitaryBase(level, chunk);
         return hasMilitaryBase(level, chunk);
     }
 
-    /** The central supply chest is the unique marker for the large compound. */
     private static boolean checkpointInMilitaryFootprint(ServerLevel level, ChunkPos origin) {
-        for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
-            ChunkPos part = new ChunkPos(origin.x + dx, origin.z + dz);
-            BlockPos probe = new BlockPos(part.getMinBlockX(), 64, part.getMinBlockZ());
-            if (level.hasChunkAt(probe) && hasCheckpoint(level, part)) return true;
+        for (int dx = 0; dx < 6; dx++) {
+            for (int dz = 0; dz < 6; dz++) {
+                ChunkPos part = new ChunkPos(origin.x + dx, origin.z + dz);
+                BlockPos probe = new BlockPos(part.getMinBlockX(), 64, part.getMinBlockZ());
+                if (level.hasChunkAt(probe) && hasCheckpoint(level, part)) return true;
+            }
         }
         return false;
     }
 
-    private static boolean hasMilitaryBase(ServerLevel level, ChunkPos chunk) {
-        int x = chunk.getMinBlockX() + 32;
-        int z = chunk.getMinBlockZ() + 32;
+    private static boolean hasChestAtColumn(ServerLevel level, int x, int z) {
+        BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
+        if (!level.hasChunkAt(probe)) return false;
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
             if (level.getBlockState(new BlockPos(x, y, z))
                     .is(net.minecraft.world.level.block.Blocks.CHEST)) return true;
@@ -2291,36 +2293,52 @@ public final class ZombieWorldEvents {
         return false;
     }
 
-    /**
-     * A military base occupies its origin chunk and the next three chunks on
-     * each axis. Ordinary houses must never be placed inside that 4x4 footprint.
-     */
+    /** +48 marks new 96x96 bases; +32 keeps old 64x64 bases compatible. */
+    private static int getMilitaryBaseFootprintChunks(ServerLevel level, ChunkPos chunk) {
+        int x = chunk.getMinBlockX();
+        int z = chunk.getMinBlockZ();
+        if (hasChestAtColumn(level, x + 48, z + 48)) return 6;
+        if (hasChestAtColumn(level, x + 32, z + 32)) return 4;
+        return 0;
+    }
+
+    private static boolean hasMilitaryBase(ServerLevel level, ChunkPos chunk) {
+        return getMilitaryBaseFootprintChunks(level, chunk) > 0;
+    }
+
+    /** New bases occupy 6x6 chunks; previously generated bases retain their 4x4 footprint. */
     private static boolean isInsideMilitaryBaseFootprint(ServerLevel level, ChunkPos chunk) {
-        for (int dx = 0; dx < 4; dx++) {
-            for (int dz = 0; dz < 4; dz++) {
+        for (int dx = 0; dx < 6; dx++) {
+            for (int dz = 0; dz < 6; dz++) {
                 ChunkPos origin = new ChunkPos(chunk.x - dx, chunk.z - dz);
-                BlockPos marker = new BlockPos(origin.getMinBlockX() + 32,
-                        level.getMinBuildHeight(), origin.getMinBlockZ() + 32);
-                if (level.hasChunkAt(marker) && hasMilitaryBase(level, origin)) return true;
+                int footprint = getMilitaryBaseFootprintChunks(level, origin);
+                if (dx < footprint && dz < footprint) return true;
             }
         }
         return false;
     }
 
+    /** Spawn point just inside the entrance, with legacy coordinates for old bases. */
+    public static BlockPos getMilitaryBaseArrivalPosition(ServerLevel level, ChunkPos chunk) {
+        int footprint = getMilitaryBaseFootprintChunks(level, chunk);
+        int x = chunk.getMinBlockX() + (footprint >= 6 ? 48 : 32);
+        int z = chunk.getMinBlockZ() + (footprint >= 6 ? 10 : 17);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1;
+        return new BlockPos(x, y, z);
+    }
+
     /**
-     * Builds one large 64x64 abandoned military compound: a continuous concrete
-     * perimeter, gate, four watchtowers and several separate buildings inside.
+     * Builds a large 96x96 abandoned military compound with a perimeter wall,
+     * four corner watchtowers, five buildings, connected roads and a distributed garrison.
      */
     private static void buildMilitaryBase(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
         if (checkpointInMilitaryFootprint(level, chunk)) return;
-        int size = 64;
-        // Load the full 4x4-chunk footprint before placing blocks across chunk borders.
-        for (int cx = 0; cx < 4; cx++) {
-            for (int cz = 0; cz < 4; cz++) {
-                level.getChunk(chunk.x + cx, chunk.z + cz);
-            }
+
+        int size = 96;
+        for (int cx = 0; cx < 6; cx++) {
+            for (int cz = 0; cz < 6; cz++) level.getChunk(chunk.x + cx, chunk.z + cz);
         }
 
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -2330,10 +2348,11 @@ public final class ZombieWorldEvents {
         var floor = net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState();
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
 
-        // Level the interior and clear enough headroom for the buildings.
+        // Level the whole compound to a shared ground height.
         for (int dx = 0; dx < size; dx++) {
             for (int dz = 0; dz < size; dz++) {
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        x + dx, z + dz) - 1;
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 9; y++) {
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
                 }
@@ -2345,10 +2364,10 @@ public final class ZombieWorldEvents {
             }
         }
 
-        // Tall, continuous concrete perimeter with reinforced corner posts.
+        // Continuous five-block perimeter with a central six-block gate on the south side.
         for (int i = 0; i < size; i++) {
             for (int h = 1; h <= 5; h++) {
-                boolean gate = i >= 29 && i <= 34;
+                boolean gate = i >= 45 && i <= 50;
                 if (gate && h <= 3) continue;
                 for (int[] p : new int[][]{{i, 0}, {i, size - 1}, {0, i}, {size - 1, i}}) {
                     boolean corner = (p[0] == 0 || p[0] == size - 1)
@@ -2358,68 +2377,112 @@ public final class ZombieWorldEvents {
                 }
             }
         }
-        // Heavy gate pillars and iron-bar gate leaves.
-        for (int gx : new int[]{28, 35}) {
-            for (int h = 1; h <= 6; h++) {
-                level.setBlock(new BlockPos(x + gx, ground + h, z), concrete, 3);
-            }
+        for (int gx : new int[]{44, 51}) {
+            for (int h = 1; h <= 6; h++) level.setBlock(new BlockPos(x + gx, ground + h, z), concrete, 3);
         }
-        for (int gx = 29; gx <= 34; gx++) {
+        for (int gx = 45; gx <= 50; gx++) {
             for (int h = 1; h <= 3; h++) {
                 level.setBlock(new BlockPos(x + gx, ground + h, z),
                         net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
             }
         }
 
-        // Four enclosed watchtowers at the corners of the perimeter.
-        for (int[] tower : new int[][]{{3, 3}, {55, 3}, {3, 55}, {55, 55}}) {
-            for (int dx = 0; dx < 6; dx++) {
-                for (int dz = 0; dz < 6; dz++) {
-                    boolean edge = dx == 0 || dx == 5 || dz == 0 || dz == 5;
-                    for (int h = 1; h <= 8; h++) {
-                        if (edge || h == 8) {
+        // Four larger corner watchtowers.
+        for (int[] tower : new int[][]{{4, 4}, {84, 4}, {4, 84}, {84, 84}}) {
+            for (int dx = 0; dx < 8; dx++) {
+                for (int dz = 0; dz < 8; dz++) {
+                    boolean edge = dx == 0 || dx == 7 || dz == 0 || dz == 7;
+                    for (int h = 1; h <= 9; h++) {
+                        if (edge || h == 9) {
                             level.setBlock(new BlockPos(x + tower[0] + dx, ground + h,
-                                    z + tower[1] + dz), h == 8 ? concrete : crackedConcrete, 3);
+                                    z + tower[1] + dz), h == 9 ? concrete : crackedConcrete, 3);
                         }
                     }
                 }
             }
-            level.setBlock(new BlockPos(x + tower[0] + 2, ground + 8, z + tower[1] + 2),
+            level.setBlock(new BlockPos(x + tower[0] + 3, ground + 9, z + tower[1] + 3),
                     net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
-            // Access ladder on the inner face.
-            for (int h = 1; h <= 7; h++) {
-                level.setBlock(new BlockPos(x + tower[0] + 2, ground + h, z + tower[1] + 5),
+            for (int h = 1; h <= 8; h++) {
+                level.setBlock(new BlockPos(x + tower[0] + 3, ground + h, z + tower[1] + 7),
                         net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState()
                                 .setValue(net.minecraft.world.level.block.LadderBlock.FACING,
                                         net.minecraft.core.Direction.NORTH), 3);
             }
         }
 
-        // Main barracks, central command building, warehouse, garage and infirmary.
-        buildMilitaryBuilding(level, x + 12, z + 10, ground, 18, 12, concrete, true);
-        buildMilitaryBuilding(level, x + 35, z + 10, ground, 16, 12, crackedConcrete, false);
-        buildMilitaryBuilding(level, x + 12, z + 34, ground, 20, 14, concrete, false);
-        buildMilitaryBuilding(level, x + 39, z + 35, ground, 13, 12, crackedConcrete, false);
-        buildMilitaryBuilding(level, x + 27, z + 23, ground, 12, 10, concrete, true);
+        // Four main facilities around an open central yard and a separate command building.
+        buildMilitaryBuilding(level, x + 12, z + 14, ground, 22, 16, concrete, false);         // Barracks
+        buildMilitaryBuilding(level, x + 62, z + 14, ground, 22, 18, crackedConcrete, false); // Armory / warehouse
+        buildMilitaryBuilding(level, x + 12, z + 66, ground, 22, 17, concrete, false);         // Infirmary
+        buildMilitaryBuilding(level, x + 62, z + 66, ground, 22, 18, crackedConcrete, false); // Garage
+        buildMilitaryBuilding(level, x + 39, z + 40, ground, 18, 18, concrete, true);          // Command
 
-        // Internal paved roads and a central yard.
-        for (int i = 7; i < 57; i++) {
+        // Entrance and rear service roads, plus a loop around the command building.
+        for (int roadZ = 4; roadZ <= 38; roadZ++) {
             for (int w = -2; w <= 2; w++) {
-                level.setBlock(new BlockPos(x + 32 + w, ground, z + i),
-                        net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
-                level.setBlock(new BlockPos(x + i, ground, z + 30 + w),
+                level.setBlock(new BlockPos(x + 48 + w, ground, z + roadZ),
                         net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
             }
         }
-        for (int[] lamp : new int[][]{{24, 25}, {40, 25}, {24, 39}, {40, 39}, {32, 17}, {32, 47}}) {
+        for (int roadZ = 58; roadZ <= 92; roadZ++) {
+            for (int w = -2; w <= 2; w++) {
+                level.setBlock(new BlockPos(x + 48 + w, ground, z + roadZ),
+                        net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+            }
+        }
+        for (int roadX = 7; roadX < size - 7; roadX++) {
+            for (int w = -2; w <= 2; w++) {
+                level.setBlock(new BlockPos(x + roadX, ground, z + 36 + w),
+                        net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x + roadX, ground, z + 61 + w),
+                        net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+            }
+        }
+        for (int roadZ = 38; roadZ <= 60; roadZ++) {
+            for (int w = -1; w <= 1; w++) {
+                level.setBlock(new BlockPos(x + 35 + w, ground, z + roadZ),
+                        net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x + 60 + w, ground, z + roadZ),
+                        net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+            }
+        }
+        // A front service road connects the gate to the barracks and warehouse driveways.
+        for (int roadX = 12; roadX <= 84; roadX++) {
+            for (int w = -1; w <= 1; w++) {
+                level.setBlock(new BlockPos(x + roadX, ground, z + 10 + w),
+                        net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+            }
+        }
+        for (int roadZ = 8; roadZ <= 13; roadZ++) {
+            for (int w = -1; w <= 1; w++) {
+                for (int centerX : new int[]{23, 73}) {
+                    level.setBlock(new BlockPos(x + centerX + w, ground, z + roadZ),
+                            net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+                }
+            }
+        }
+        // The rear facilities use the same north-facing entrance orientation.
+        for (int roadZ = 63; roadZ <= 66; roadZ++) {
+            for (int w = -1; w <= 1; w++) {
+                for (int centerX : new int[]{23, 73}) {
+                    level.setBlock(new BlockPos(x + centerX + w, ground, z + roadZ),
+                            net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState(), 3);
+                }
+            }
+        }
+
+        for (int[] lamp : new int[][]{
+                {48, 19}, {23, 11}, {73, 11}, {36, 48},
+                {60, 48}, {23, 61}, {73, 61}, {48, 78}
+        }) {
             level.setBlock(new BlockPos(x + lamp[0], ground + 4, z + lamp[1]),
                     net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
             level.setBlock(new BlockPos(x + lamp[0], ground + 3, z + lamp[1]),
                     net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
         }
 
-        // Central supply chest doubles as a reliable structure marker for the locate command.
-        BlockPos chestPos = new BlockPos(x + 32, ground + 1, z + 32);
+        // The command-building supply chest also marks a new 96x96 base.
+        BlockPos chestPos = new BlockPos(x + 48, ground + 1, z + 48);
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(chestPos)
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
@@ -2430,12 +2493,39 @@ public final class ZombieWorldEvents {
             chest.setChanged();
         }
 
-        // Preserve the previously requested one or two armored guards per base.
-        int guards = 1 + level.random.nextInt(2);
-        for (int i = 0; i < guards; i++) {
-            int spawnX = x + (i == 0 ? 23 : 42);
-            int spawnZ = z + 28;
-            spawnMilitaryZombie(level, spawnX, ground + 1, spawnZ);
+        // Eight ordinary guards cover the gate, facility approaches and outer lanes.
+        int[][] standardGuards = {
+                {44, 8}, {52, 8},
+                {24, 34}, {72, 34},
+                {24, 62}, {72, 62},
+                {30, 54}, {66, 54}
+        };
+        for (int[] guard : standardGuards) {
+            spawnMilitaryGuard(level, x + guard[0], ground + 1, z + guard[1], MilitaryGuardRank.STANDARD);
+        }
+
+        // Two veterans hold the narrow routes around the command building.
+        int[][] veteranGuards = {{36, 49}, {60, 49}};
+        for (int[] guard : veteranGuards) {
+            spawnMilitaryGuard(level, x + guard[0], ground + 1, z + guard[1], MilitaryGuardRank.VETERAN);
+        }
+
+        // One heavy guard protects the direct approach to the command building.
+        spawnMilitaryGuard(level, x + 48, ground + 1, z + 37, MilitaryGuardRank.HEAVY);
+
+        // Add zero, one or two extra guards at distinct positions along the perimeter.
+        int[][] patrolSpots = {{8, 48}, {87, 48}, {48, 87}, {35, 61}, {61, 61}, {48, 16}};
+        boolean[] usedPatrolSpots = new boolean[patrolSpots.length];
+        int patrolCount = level.random.nextInt(3);
+        for (int i = 0; i < patrolCount; i++) {
+            int pick;
+            do {
+                pick = level.random.nextInt(patrolSpots.length);
+            } while (usedPatrolSpots[pick]);
+            usedPatrolSpots[pick] = true;
+            int[] patrol = patrolSpots[pick];
+            spawnMilitaryGuard(level, x + patrol[0], ground + 1, z + patrol[1],
+                    MilitaryGuardRank.STANDARD);
         }
     }
 
@@ -2486,30 +2576,60 @@ public final class ZombieWorldEvents {
         }
     }
 
-    private static void spawnMilitaryZombie(ServerLevel level, int x, int y, int z) {
+    private enum MilitaryGuardRank {
+        STANDARD,
+        VETERAN,
+        HEAVY
+    }
+
+    private static void spawnMilitaryGuard(ServerLevel level, int x, int y, int z,
+                                            MilitaryGuardRank rank) {
         Zombie zombie = EntityType.ZOMBIE.create(level);
         if (zombie == null) return;
+
         zombie.moveTo(x + 0.5D, y, z + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         zombie.finalizeSpawn(level, level.getCurrentDifficultyAt(zombie.blockPosition()),
                 MobSpawnType.STRUCTURE, null, null);
-        zombie.getPersistentData().putBoolean(MILITARY_ZOMBIE_TAG, true);
-        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
-                new ItemStack(Items.IRON_HELMET));
-        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,
-                new ItemStack(Items.CHAINMAIL_CHESTPLATE));
-        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS,
-                new ItemStack(Items.IRON_LEGGINGS));
-        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,
-                new ItemStack(Items.CHAINMAIL_BOOTS));
-        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 0.0F);
-        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.CHEST, 0.0F);
-        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.LEGS, 0.0F);
-        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.FEET, 0.0F);
-        var attack = zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-        if (attack != null) attack.setBaseValue(5.0D);
-        zombie.setTarget(level.players().stream().filter(p -> !p.isSpectator())
-                .filter(p -> p.distanceToSqr(zombie) < 64.0D * 64.0D)
-                .min(Comparator.comparingDouble(p -> p.distanceToSqr(zombie))).orElse(null));
+
+        if (rank == MilitaryGuardRank.HEAVY) {
+            applyHeavyZombieVariant(zombie);
+        } else {
+            zombie.getPersistentData().putBoolean(MILITARY_ZOMBIE_TAG, true);
+            boolean veteran = rank == MilitaryGuardRank.VETERAN;
+            if (veteran) {
+                setZombieAttribute(zombie, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 30.0D);
+                zombie.setHealth(30.0F);
+            }
+
+            zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                    new ItemStack(Items.IRON_HELMET));
+            zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,
+                    new ItemStack(veteran ? Items.IRON_CHESTPLATE : Items.CHAINMAIL_CHESTPLATE));
+            zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS,
+                    new ItemStack(Items.IRON_LEGGINGS));
+            zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,
+                    new ItemStack(veteran ? Items.IRON_BOOTS : Items.CHAINMAIL_BOOTS));
+
+            zombie.getPersistentData().putBoolean("ZombieApocalypseMilitaryVeteran", veteran);
+            var attack = zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            if (attack != null) attack.setBaseValue(veteran ? 6.0D : 5.0D);
+        }
+
+        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET
+        }) {
+            zombie.setDropChance(slot, 0.0F);
+        }
+
+        zombie.setPersistenceRequired();
+        zombie.setTarget(level.players().stream()
+                .filter(player -> !player.isSpectator())
+                .filter(player -> player.distanceToSqr(zombie) < 64.0D * 64.0D)
+                .min(Comparator.comparingDouble(player -> player.distanceToSqr(zombie)))
+                .orElse(null));
         level.addFreshEntity(zombie);
     }
 

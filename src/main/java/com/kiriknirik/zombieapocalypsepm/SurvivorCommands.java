@@ -3,6 +3,7 @@ package com.kiriknirik.zombieapocalypsepm;
 import com.mojang.brigadier.Command;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -167,10 +168,8 @@ public final class SurvivorCommands {
             return 0;
         }
 
-        int targetX = bestChunk.getMinBlockX() + 32;
-        int targetZ = bestChunk.getMinBlockZ() + 17;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, targetX, targetZ) + 1;
-        player.teleportTo(level, targetX + 0.5D, y, targetZ + 0.5D,
+        BlockPos arrival = ZombieWorldEvents.getMilitaryBaseArrivalPosition(level, bestChunk);
+        player.teleportTo(level, arrival.getX() + 0.5D, arrival.getY(), arrival.getZ() + 0.5D,
                 player.getYRot(), player.getXRot());
         player.sendSystemMessage(Component.literal("Телепортация к военной базе: "
                 + targetX + " " + y + " " + targetZ));
