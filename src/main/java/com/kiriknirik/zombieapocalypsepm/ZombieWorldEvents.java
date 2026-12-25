@@ -2864,9 +2864,11 @@ public final class ZombieWorldEvents {
         var frontDoor = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.NORTH);
         level.setBlock(new BlockPos(x + 7, ground + 1, z + 6),
-                frontDoor.setValue(net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+                frontDoor.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
         level.setBlock(new BlockPos(x + 7, ground + 2, z + 6),
-                frontDoor.setValue(net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+                frontDoor.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
 
         // Cashier counter and register. The barrel at its fixed coordinate is
         // also the long-standing marker used to find existing gas stations.
