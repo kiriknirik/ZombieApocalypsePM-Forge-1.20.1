@@ -21,7 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class BizonRepairGameTests {
     private BizonRepairGameTests() {}
 
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void everyFirearmCanBeRepairedThroughWorkbenchUntilSixRepairs(GameTestHelper helper) {
         BlockPos workbenchPos = new BlockPos(1, 1, 1);
         helper.setBlock(workbenchPos, ModBlocks.REPAIR_WORKBENCH.get());
@@ -144,7 +144,7 @@ public final class BizonRepairGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void fullAndPartiallyUsedWeaponsCanBothBeRepaired(GameTestHelper helper) {
         BlockPos workbenchPos = new BlockPos(1, 1, 1);
         helper.setBlock(workbenchPos, ModBlocks.REPAIR_WORKBENCH.get());
@@ -208,7 +208,7 @@ public final class BizonRepairGameTests {
 
         helper.succeed();
     }
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void lootWearContinuesAtTheNextLowerRepairTierForEveryFirearm(GameTestHelper helper) {
         Item[] firearms = {
                 ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
@@ -244,7 +244,7 @@ public final class BizonRepairGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void newlyGeneratedLootStoresItsInitialWearTier(GameTestHelper helper) {
         Item[] firearms = {
                 ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
