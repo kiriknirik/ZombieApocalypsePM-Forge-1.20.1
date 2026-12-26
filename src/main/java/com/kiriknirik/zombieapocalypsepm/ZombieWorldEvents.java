@@ -2116,8 +2116,8 @@ public final class ZombieWorldEvents {
         level.setBlock(new BlockPos(chunk.getMinBlockX() + 15, ground, chunk.getMinBlockZ() + 15),
                 net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
 
-        return level.getBlockState(firstChest).is(net.minecraft.world.level.block.Blocks.CHEST)
-                && level.getBlockState(secondChest).is(net.minecraft.world.level.block.Blocks.CHEST);
+        return level.getBlockState(cargoChestPositions[0]).is(net.minecraft.world.level.block.Blocks.CHEST)
+                && level.getBlockState(cargoChestPositions[1]).is(net.minecraft.world.level.block.Blocks.CHEST);
     }
 
     /** Small roadside checkpoint with a gate, guard booth, sandbags and a watch platform. */
