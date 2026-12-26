@@ -14,7 +14,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 
 @GameTestHolder(ZombieApocalypsePM.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -26,13 +26,13 @@ public final class BizonRepairGameTests {
         BlockPos workbenchPos = new BlockPos(1, 1, 1);
         helper.setBlock(workbenchPos, ModBlocks.REPAIR_WORKBENCH.get());
 
-        if (!(helper.getBlockEntity(helper.absolutePos(workbenchPos))
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(workbenchPos))
                 instanceof RepairWorkbenchBlockEntity workbench)) {
             helper.fail("Repair workbench block entity was not created in the test world.");
             return;
         }
 
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Player player = helper.makeMockPlayer();
         player.getAbilities().instabuild = false;
         RepairWorkbenchMenu menu = new RepairWorkbenchMenu(1, player.getInventory(), workbench);
 
