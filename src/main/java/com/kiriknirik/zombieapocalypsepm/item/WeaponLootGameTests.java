@@ -36,11 +36,12 @@ public final class WeaponLootGameTests {
                 ItemStack stack = new ItemStack(firearm);
                 WeaponDurability.initializeLootCondition(stack, RandomSource.create(seed));
                 int repairs = WeaponDurability.getRepairCount(stack);
-                helper.assertTrue(repairs >= 0 && repairs <= 3,
-                        "Loot wear must represent zero to three prior repairs: " + firearm);
-                int expectedMax = (int) Math.round(stack.getMaxDamage() * (1.0D - 0.15D * repairs));
-                helper.assertTrue(stack.getMaxDamage() - stack.getDamageValue() == expectedMax,
-                        "Loot durability does not match its repair history: " + firearm);
+                helper.assertTrue(repairs == 0,
+                        "Random loot wear must not consume any of the six repair uses: " + firearm);
+                int loss = WeaponDurability.getDurabilityLossPerRepair(stack);
+                int wear = stack.getDamageValue();
+                helper.assertTrue(wear >= 0 && wear <= loss * 3 && wear % loss == 0,
+                        "Loot wear must use one of the four expected starting conditions: " + firearm);
             }
         }
         helper.succeed();
@@ -106,6 +107,9 @@ public final class WeaponLootGameTests {
                             "Repaired weapon remained unusable: " + firearm);
                     helper.assertTrue(repairPreview.getDamageValue() < repairPreview.getMaxDamage(),
                             "Repair did not restore any durability: " + firearm);
+                    helper.assertTrue(repairPreview.getMaxDamage() - repairPreview.getDamageValue()
+                                    == WeaponDurability.getEffectiveMaxDurability(repairPreview),
+                            "Repair did not restore the exact next durability tier: " + firearm);
                     weapon = repairPreview;
                 } else {
                     helper.assertTrue(!WeaponDurability.canAcceptForRepair(weapon),
@@ -121,10 +125,11 @@ public final class WeaponLootGameTests {
     private static void assertCrateRewardHasLootWear(GameTestHelper helper, ItemStack reward) {
         if (!WeaponDurability.isWeapon(reward)) return; // Elite crate may award the AK component.
         int repairs = WeaponDurability.getRepairCount(reward);
-        helper.assertTrue(repairs >= 0 && repairs <= 3,
-                "Crate weapon must spawn with at most three prior repairs: " + reward.getItem());
-        int expectedMax = (int) Math.round(reward.getMaxDamage() * (1.0D - 0.15D * repairs));
-        helper.assertTrue(reward.getMaxDamage() - reward.getDamageValue() == expectedMax,
-                "Crate reward durability does not match its repair count: " + reward.getItem());
+        helper.assertTrue(repairs == 0,
+                "Random crate wear must not consume any of the six repair uses: " + reward.getItem());
+        int loss = WeaponDurability.getDurabilityLossPerRepair(reward);
+        int wear = reward.getDamageValue();
+        helper.assertTrue(wear >= 0 && wear <= loss * 3 && wear % loss == 0,
+                "Crate weapon wear must use one of the four expected starting conditions: " + reward.getItem());
     }
 }
