@@ -27,7 +27,7 @@ public final class CreativeWeaponWearGameTests {
         };
     }
 
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void everyFirearmKeepsLoadedAmmoAndLosesDurabilityInCreative(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getAbilities().instabuild = true;
@@ -53,7 +53,7 @@ public final class CreativeWeaponWearGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void creativeWeaponsIgnoreAndClearVanillaUnbreakableFlag(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getAbilities().instabuild = true;
@@ -79,7 +79,7 @@ public final class CreativeWeaponWearGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void everyFirearmIsBlockedWithAnEmptyMagazineInCreative(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getAbilities().instabuild = true;
