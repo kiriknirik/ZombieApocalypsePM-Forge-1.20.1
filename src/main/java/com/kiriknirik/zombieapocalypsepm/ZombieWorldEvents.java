@@ -2020,7 +2020,7 @@ public final class ZombieWorldEvents {
             level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
             if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-                // Six rolls per cargo chest; gunpowder is excluded from these repeated rolls.
+                // Three reduced loot rolls per cargo chest; gunpowder is excluded from these repeated rolls.
                 for (int i = 0; i < 3; i++) {
                     int slot = random.nextInt(chest.getContainerSize());
                     int roll = random.nextInt(100);
@@ -3196,9 +3196,8 @@ public final class ZombieWorldEvents {
 
         int rolls = 2 + random.nextInt(2);
 
-        // Scatter the supplies through the chest instead of filling its first
-        // slots in a neat row. This keeps the same loot count and loot tables,
-        // but makes each abandoned station chest look naturally rummaged.
+        // Scatter a smaller number of supplies through the chest instead of filling its first
+        // slots in a neat row. This keeps the reduced ammunition supply naturally distributed.
         int[] slots = new int[chest.getContainerSize()];
         for (int i = 0; i < slots.length; i++) {
             slots[i] = i;
@@ -3510,8 +3509,8 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
-            // Ammunition crates are more common than weapon crates.
-            if (random.nextInt(100) < 8) {
+            // Ammunition crates are uncommon; reduce their supply alongside loose ammunition.
+            if (random.nextInt(100) < 4) {
                 for (int slot = 0; slot < chest.getContainerSize(); slot++) {
                     if (chest.getItem(slot).isEmpty()) {
                         chest.setItem(slot, new ItemStack(ModItems.AMMO_CRATE.get()));
@@ -3581,7 +3580,7 @@ public final class ZombieWorldEvents {
                 }
             }
         }
-        // One independent 30% gunpowder roll for the entire house.
+        // One independent 20% gunpowder roll for the entire house.
         if (random.nextInt(100) < 20) {
             for (int attempt = 0; attempt < chest.getContainerSize(); attempt++) {
                 int slot = random.nextInt(chest.getContainerSize());
