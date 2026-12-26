@@ -1865,9 +1865,6 @@ public final class ZombieWorldEvents {
         level.setBlock(campSupplyChestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(campSupplyChestPos)
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity campSupplyChest) {
-            if (level.random.nextInt(100) < 15) {
-                addOneSmallLootStack(campSupplyChest, rollCampAmmo(level.random), level.random);
-            }
             campSupplyChest.setItem(level.random.nextInt(campSupplyChest.getContainerSize()),
                     new ItemStack(ModItems.BANDAGE.get(), 1 + level.random.nextInt(2)));
             if (level.random.nextInt(4) == 0) {
@@ -1876,6 +1873,10 @@ public final class ZombieWorldEvents {
             }
             // A blue Metro keycard is rare survivor-camp loot.
             tryAddKeycardToChest(campSupplyChest, level.random, ModItems.BLUE_KEYCARD.get(), 5);
+            // One small ammunition stack at most for the entire camp.
+            if (level.random.nextInt(100) < 15) {
+                addOneSmallLootStack(campSupplyChest, rollCampAmmo(level.random), level.random);
+            }
             campSupplyChest.setChanged();
         }
         level.setBlock(new BlockPos(x + 10, ground + 1, z + 3), log, 3);
@@ -3234,7 +3235,7 @@ public final class ZombieWorldEvents {
             if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
             if (roll < 40) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
             if (roll < 53) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-            return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+            return new ItemStack(ModItems.MEDKIT.get(), 1);
         }
         if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         if (roll < 45) return new ItemStack(Items.IRON_NUGGET, 3 + random.nextInt(6));
