@@ -2007,26 +2007,39 @@ public final class ZombieWorldEvents {
         }
 
         // Two loot chests sit inside the bed, not outside or buried in the floor.
-        BlockPos firstChest = new BlockPos(x + 4, deck + 3, z + 4);
-        BlockPos secondChest = new BlockPos(x + 7, deck + 3, z + 4);
-        for (BlockPos chestPos : new BlockPos[]{firstChest, secondChest}) {
+        BlockPos[] cargoChestPositions = {
+                new BlockPos(x + 4, deck + 3, z + 4),
+                new BlockPos(x + 7, deck + 3, z + 4)
+        };
+        // One 45% gunpowder roll for the entire wreck; at most one 1-2 item stack.
+        boolean wreckHasGunpowder = random.nextInt(100) < 45;
+        int gunpowderChestIndex = wreckHasGunpowder ? random.nextInt(cargoChestPositions.length) : -1;
+        for (int chestIndex = 0; chestIndex < cargoChestPositions.length; chestIndex++) {
+            BlockPos chestPos = cargoChestPositions[chestIndex];
             level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
             if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-                // Keep truck supplies useful but limited: six independent rolls per cargo chest.
+                // Six rolls per cargo chest; gunpowder is excluded from these repeated rolls.
                 for (int i = 0; i < 6; i++) {
                     int slot = random.nextInt(chest.getContainerSize());
-                    int roll = random.nextInt(100);
+                    int roll = random.nextInt(85);
                     ItemStack loot = roll < 25
                             ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(), 1 + random.nextInt(3))
                             : roll < 40
                             ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2))
-                            : roll < 85
-                            ? new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3))
-                            : new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
+                            : new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
                     if (chest.getItem(slot).isEmpty()) chest.setItem(slot, loot);
                 }
-                // Roll independently for each of the two cargo chests.
+                if (chestIndex == gunpowderChestIndex) {
+                    for (int attempt = 0; attempt < chest.getContainerSize(); attempt++) {
+                        int slot = random.nextInt(chest.getContainerSize());
+                        if (chest.getItem(slot).isEmpty()) {
+                            chest.setItem(slot, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)));
+                            break;
+                        }
+                    }
+                }
+                // Yellow keycards keep their existing independent chance per cargo chest.
                 tryAddKeycardToChest(chest, random, ModItems.YELLOW_KEYCARD.get(), 3);
                 chest.setChanged();
             }
@@ -2252,7 +2265,8 @@ public final class ZombieWorldEvents {
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             int rolls = 4 + random.nextInt(3);
             for (int i = 0; i < rolls; i++) {
-                int lootRoll = random.nextInt(24);
+                // Preserve the relative mix of non-powder rewards in the regular loot rolls.
+                int lootRoll = random.nextInt(21);
                 ItemStack loot;
                 if (lootRoll < 4) {
                     loot = new ItemStack(ModItems.PM_AMMO.get(), 2 + random.nextInt(4));
@@ -2262,14 +2276,23 @@ public final class ZombieWorldEvents {
                     loot = new ItemStack(Items.COOKED_BEEF, 1 + random.nextInt(3));
                 } else if (lootRoll < 16) {
                     loot = new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
-                } else if (lootRoll < 19) {
-                    loot = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
                 } else {
                     loot = random.nextBoolean()
                             ? new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2))
                             : new ItemStack(ModItems.MEDKIT.get(), 1);
                 }
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
+            }
+            // Keep roughly the previous overall chance (~49%) but award at most one stack per checkpoint.
+            if (random.nextInt(100) < 49) {
+                int startSlot = random.nextInt(chest.getContainerSize());
+                for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+                    int slot = (startSlot + offset) % chest.getContainerSize();
+                    if (chest.getItem(slot).isEmpty()) {
+                        chest.setItem(slot, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)));
+                        break;
+                    }
+                }
             }
             // Weapon parts are rare checkpoint-only loot: a small 1–2 piece stack.
             if (random.nextInt(12) == 0) {
