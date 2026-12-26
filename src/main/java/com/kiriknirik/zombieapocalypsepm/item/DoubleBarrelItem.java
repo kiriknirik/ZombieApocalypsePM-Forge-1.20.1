@@ -91,7 +91,7 @@ public final class DoubleBarrelItem extends Item {
         ItemStack held = player.getItemInHand(hand);
         if (!WeaponDurability.canFire(held, player)) return InteractionResultHolder.fail(held);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(held);
-        if (getAmmo(held) <= 0) return InteractionResultHolder.fail(held);
+        if (!player.getAbilities().instabuild && getAmmo(held) <= 0) return InteractionResultHolder.fail(held);
 
         if (!level.isClientSide) {
             if (!player.getAbilities().instabuild) setAmmo(held, getAmmo(held) - 1);
