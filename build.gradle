@@ -24,7 +24,7 @@ minecraft {
         client {}
         server { args '--nogui' }
         gameTestServer {
-            property 'forge.enabledGameTestNamespaces', 'forge,zombieapocalypsepm'
+            property 'forge.enabledGameTestNamespaces', 'zombieapocalypsepm'
             args '--nogui'
         }
     }
