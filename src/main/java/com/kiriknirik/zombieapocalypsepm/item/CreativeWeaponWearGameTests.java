@@ -16,12 +16,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class CreativeWeaponWearGameTests {
     private CreativeWeaponWearGameTests() {}
 
-    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
-    public static void everyFirearmLosesDurabilityInCreativeMode(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        player.getAbilities().instabuild = true;
-
-        Item[] firearms = {
+    private static Item[] firearms() {
+        return new Item[] {
                 ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
                 ModItems.AKSU_74U.get(), ModItems.P90.get(), ModItems.VSS.get(),
                 ModItems.M1_CARBINE.get(), ModItems.SKS.get(), ModItems.WINCHESTER_1894.get(),
@@ -29,22 +25,77 @@ public final class CreativeWeaponWearGameTests {
                 ModItems.MOSBERG_500.get(), ModItems.GLOCK_17.get(), ModItems.NAGANT_M1895.get(),
                 ModItems.COLT_PYTHON.get(), ModItems.BERETTA_92FS.get(), ModItems.APS.get()
         };
+    }
 
-        for (Item firearm : firearms) {
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void everyFirearmKeepsLoadedAmmoAndLosesDurabilityInCreative(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.getAbilities().instabuild = true;
+
+        for (Item firearm : firearms()) {
             ItemStack weapon = new ItemStack(firearm);
-            int before = weapon.getDamageValue();
+            setTestAmmo(weapon, 2);
+            prepareWeapon(weapon);
             player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
 
-            WeaponDurability.damageShot(weapon, player);
+            int beforeDamage = weapon.getDamageValue();
+            int beforeAmmo = getTestAmmo(weapon);
+            firearm.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
-            helper.assertTrue(weapon.getDamageValue() == before + 1,
-                    "Creative-mode shot did not add exactly one durability damage: " + firearm);
-            helper.assertTrue(player.getMainHandItem() == weapon,
-                    "Weapon was unexpectedly removed after one creative-mode shot: " + firearm);
+            helper.assertTrue(weapon.getDamageValue() == beforeDamage + 1,
+                    "Actual creative shot did not damage the weapon: " + firearm);
+            helper.assertTrue(getTestAmmo(weapon) == beforeAmmo,
+                    "Creative shot consumed loaded ammunition: " + firearm);
             helper.assertTrue(player.getAbilities().instabuild,
                     "Test player unexpectedly left creative mode.");
         }
 
         helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void everyFirearmCanFireWithAnEmptyMagazineInCreative(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.getAbilities().instabuild = true;
+
+        for (Item firearm : firearms()) {
+            ItemStack weapon = new ItemStack(firearm);
+            setTestAmmo(weapon, 0);
+            prepareWeapon(weapon);
+            player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+
+            int beforeDamage = weapon.getDamageValue();
+            firearm.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+
+            helper.assertTrue(weapon.getDamageValue() == beforeDamage + 1,
+                    "Empty-magazine creative shot was blocked or did not damage the weapon: " + firearm);
+            helper.assertTrue(getTestAmmo(weapon) == 0,
+                    "Empty-magazine creative shot changed the ammunition count: " + firearm);
+        }
+
+        helper.succeed();
+    }
+
+    private static void prepareWeapon(ItemStack weapon) {
+        if (weapon.getItem() instanceof AdditionalGunItem gun
+                && gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
+            weapon.getOrCreateTag().putBoolean("MosbergPumped", true);
+        }
+    }
+
+    private static void setTestAmmo(ItemStack weapon, int amount) {
+        String tag;
+        if (weapon.getItem() instanceof PMItem) tag = "MagazineAmmo";
+        else if (weapon.getItem() instanceof AK47Item) tag = "AK47MagazineAmmo";
+        else if (weapon.getItem() instanceof DoubleBarrelItem) tag = "DoubleBarrelShells";
+        else tag = "AdditionalGunAmmo";
+        weapon.getOrCreateTag().putInt(tag, amount);
+    }
+
+    private static int getTestAmmo(ItemStack weapon) {
+        if (weapon.getItem() instanceof PMItem) return PMItem.getAmmo(weapon);
+        if (weapon.getItem() instanceof AK47Item) return AK47Item.getAmmo(weapon);
+        if (weapon.getItem() instanceof DoubleBarrelItem) return DoubleBarrelItem.getAmmo(weapon);
+        return AdditionalGunItem.getAmmo(weapon);
     }
 }
