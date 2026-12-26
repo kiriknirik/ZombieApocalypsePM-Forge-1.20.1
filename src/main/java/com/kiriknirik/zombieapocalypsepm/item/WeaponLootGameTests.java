@@ -36,12 +36,14 @@ public final class WeaponLootGameTests {
                 ItemStack stack = new ItemStack(firearm);
                 WeaponDurability.initializeLootCondition(stack, RandomSource.create(seed));
                 int repairs = WeaponDurability.getRepairCount(stack);
-                helper.assertTrue(repairs == 0,
-                        "Random loot wear must not consume any of the six repair uses: " + firearm);
                 int loss = WeaponDurability.getDurabilityLossPerRepair(stack);
                 int wear = stack.getDamageValue();
                 helper.assertTrue(wear >= 0 && wear <= loss * 3 && wear % loss == 0,
                         "Loot wear must use one of the four expected starting conditions: " + firearm);
+                helper.assertTrue(repairs == wear / loss,
+                        "Initial loot wear tier was not stored as the repair progression: " + firearm);
+                helper.assertTrue(WeaponDurability.getRepairsRemaining(stack) == 6 - repairs,
+                        "Loot weapon has an incorrect number of repairs remaining: " + firearm);
             }
         }
         helper.succeed();
@@ -58,6 +60,52 @@ public final class WeaponLootGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void everyStartingWearTierContinuesThroughAllRemainingRepairs(GameTestHelper helper) {
+        Item[] firearms = {
+                ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
+                ModItems.AKSU_74U.get(), ModItems.P90.get(), ModItems.VSS.get(),
+                ModItems.M1_CARBINE.get(), ModItems.SKS.get(), ModItems.WINCHESTER_1894.get(),
+                ModItems.MP5.get(), ModItems.PP19_BIZON.get(), ModItems.SAIGA_12.get(),
+                ModItems.MOSBERG_500.get(), ModItems.GLOCK_17.get(), ModItems.NAGANT_M1895.get(),
+                ModItems.COLT_PYTHON.get(), ModItems.BERETTA_92FS.get(), ModItems.APS.get()
+        };
+
+        for (Item firearm : firearms) {
+            for (int startingTier = 0; startingTier <= 3; startingTier++) {
+                ItemStack weapon = new ItemStack(firearm);
+                int base = weapon.getMaxDamage();
+                int loss = WeaponDurability.getDurabilityLossPerRepair(weapon);
+                weapon.setDamageValue(loss * startingTier);
+                weapon.getOrCreateTag().putInt("ZombieApocalypseWeaponRepairCount", startingTier);
+                weapon.getOrCreateTag().putInt("ZombieApocalypseWeaponDurabilityVersion", 3);
+
+                helper.assertTrue(WeaponDurability.getRepairCount(weapon) == startingTier,
+                        "Starting loot tier was not preserved for " + firearm);
+                helper.assertTrue(base - weapon.getDamageValue()
+                                == WeaponDurability.getEffectiveMaxDurability(weapon),
+                        "Starting loot durability does not match its tier for " + firearm);
+
+                for (int nextTier = startingTier + 1; nextTier <= WeaponDurability.MAX_REPAIRS; nextTier++) {
+                    ItemStack repaired = WeaponDurability.createRepairResult(weapon);
+                    helper.assertTrue(!repaired.isEmpty(),
+                            "Repair chain stopped early for " + firearm + " at tier " + nextTier);
+                    helper.assertTrue(WeaponDurability.getRepairCount(repaired) == nextTier,
+                            "Repair skipped or repeated a tier for " + firearm);
+                    helper.assertTrue(repaired.getMaxDamage() - repaired.getDamageValue()
+                                    == base - loss * nextTier,
+                            "Wrong durability at tier " + nextTier + " for " + firearm);
+                    weapon = repaired;
+                }
+
+                helper.assertTrue(WeaponDurability.createRepairResult(weapon).isEmpty(),
+                        "A seventh repair was available for " + firearm);
+                helper.assertTrue(WeaponDurability.getRepairsRemaining(weapon) == 0,
+                        "Final tier still reports repairs remaining for " + firearm);
+            }
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "empty3x3x3", templateNamespace = "forge")
     public static void depletedWeaponsRemainRepairableUntilSixRepairs(GameTestHelper helper) {
@@ -125,11 +173,21 @@ public final class WeaponLootGameTests {
     private static void assertCrateRewardHasLootWear(GameTestHelper helper, ItemStack reward) {
         if (!WeaponDurability.isWeapon(reward)) return; // Elite crate may award the AK component.
         int repairs = WeaponDurability.getRepairCount(reward);
-        helper.assertTrue(repairs == 0,
-                "Random crate wear must not consume any of the six repair uses: " + reward.getItem());
         int loss = WeaponDurability.getDurabilityLossPerRepair(reward);
         int wear = reward.getDamageValue();
         helper.assertTrue(wear >= 0 && wear <= loss * 3 && wear % loss == 0,
                 "Crate weapon wear must use one of the four expected starting conditions: " + reward.getItem());
+        helper.assertTrue(repairs == wear / loss,
+                "Crate reward did not store its initial wear tier: " + reward.getItem());
+        helper.assertTrue(WeaponDurability.getRepairsRemaining(reward) == 6 - repairs,
+                "Crate reward has the wrong number of repairs remaining: " + reward.getItem());
+        if (repairs < WeaponDurability.MAX_REPAIRS) {
+            ItemStack next = WeaponDurability.createRepairResult(reward);
+            helper.assertTrue(!next.isEmpty()
+                            && WeaponDurability.getRepairCount(next) == repairs + 1
+                            && next.getMaxDamage() - next.getDamageValue()
+                            == next.getMaxDamage() - loss * (repairs + 1),
+                    "Crate reward did not repair to exactly the next lower tier: " + reward.getItem());
+        }
     }
 }
