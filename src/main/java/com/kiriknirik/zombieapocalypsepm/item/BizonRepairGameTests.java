@@ -157,7 +157,7 @@ public final class BizonRepairGameTests {
             return;
         }
 
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Player player = helper.makeMockPlayer();
         RepairWorkbenchMenu menu = new RepairWorkbenchMenu(2, player.getInventory(), workbench);
         Item[] firearms = {
                 ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
