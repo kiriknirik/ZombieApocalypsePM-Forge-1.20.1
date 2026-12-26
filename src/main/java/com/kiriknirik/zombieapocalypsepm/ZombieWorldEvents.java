@@ -77,6 +77,8 @@ public final class ZombieWorldEvents {
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
     private record PendingSurvivorCamp(ServerLevel level, ChunkPos pos) {}
     private record PendingGasStation(ServerLevel level, ChunkPos pos) {}
+    private record GasStationLootTarget(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest, int slot) {}
     private record PendingCheckpoint(ServerLevel level, ChunkPos pos) {}
     private record PendingMilitaryWreck(ServerLevel level, ChunkPos pos) {}
     private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
@@ -3140,6 +3142,8 @@ public final class ZombieWorldEvents {
         placeGasStationLootChest(level, stationChestPositions[1], level.random, 1, gunpowderRoom == 1, ammoRoom == 1);
         placeGasStationLootChest(level, stationChestPositions[2], level.random, 2, gunpowderRoom == 2, ammoRoom == 2);
         addGasStationFoodPair(level, stationChestPositions, level.random);
+        // Very rare finds replace ordinary supplies instead of increasing total chest loot.
+        addRareGasStationFinds(level, stationChestPositions, level.random);
 
         // Flat canopy with a red perimeter stripe and four steel supports.
         for (int dx = 0; dx < 12; dx++) {
@@ -3230,6 +3234,57 @@ public final class ZombieWorldEvents {
         int count = food == Items.SWEET_BERRIES ? 2 + random.nextInt(3) : 1 + random.nextInt(2);
         addLootToRandomFreeSlot(chest, new ItemStack(food, count), random);
         chest.setChanged();
+    }
+
+    /**
+     * Rare station finds replace ordinary food/material stacks. Rolls are per whole station:
+     * 15% for one weapon part, 5% for two weapon parts, and 7% for one antirad medicine.
+     */
+    private static void addRareGasStationFinds(ServerLevel level, BlockPos[] chestPositions,
+                                                net.minecraft.util.RandomSource random) {
+        java.util.List<GasStationLootTarget> replaceableSlots = new java.util.ArrayList<>();
+        for (BlockPos chestPos : chestPositions) {
+            if (!(level.getBlockEntity(chestPos)
+                    instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) continue;
+            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                if (isReplaceableGasStationLoot(chest.getItem(slot))) {
+                    replaceableSlots.add(new GasStationLootTarget(chest, slot));
+                }
+            }
+        }
+
+        int partsRoll = random.nextInt(100);
+        int partsCount = partsRoll < 15 ? 1 : (partsRoll < 20 ? 2 : 0);
+        if (partsCount > 0) {
+            replaceRandomGasStationLoot(replaceableSlots,
+                    new ItemStack(ModItems.WEAPON_PARTS.get(), partsCount), random);
+        }
+
+        if (random.nextInt(100) < 7) {
+            replaceRandomGasStationLoot(replaceableSlots,
+                    new ItemStack(ModItems.ANTIRAD.get(), 1), random);
+        }
+    }
+
+    private static boolean isReplaceableGasStationLoot(ItemStack stack) {
+        return stack.is(Items.BREAD)
+                || stack.is(Items.SWEET_BERRIES)
+                || stack.is(Items.APPLE)
+                || stack.is(Items.COOKIE)
+                || stack.is(Items.BAKED_POTATO)
+                || stack.is(Items.COOKED_BEEF)
+                || stack.is(Items.IRON_NUGGET)
+                || stack.is(Items.COPPER_INGOT)
+                || stack.is(Items.IRON_INGOT);
+    }
+
+    private static void replaceRandomGasStationLoot(java.util.List<GasStationLootTarget> slots,
+                                                     ItemStack replacement,
+                                                     net.minecraft.util.RandomSource random) {
+        if (slots.isEmpty()) return;
+        GasStationLootTarget target = slots.remove(random.nextInt(slots.size()));
+        target.chest().setItem(target.slot(), replacement);
+        target.chest().setChanged();
     }
 
     private static ItemStack rollGasStationLoot(net.minecraft.util.RandomSource random, int room) {
