@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.RandomSource;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.gametest.framework.GameTest;
@@ -207,4 +208,75 @@ public final class BizonRepairGameTests {
 
         helper.succeed();
     }
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void lootWearContinuesAtTheNextLowerRepairTierForEveryFirearm(GameTestHelper helper) {
+        Item[] firearms = {
+                ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
+                ModItems.AKSU_74U.get(), ModItems.P90.get(), ModItems.VSS.get(),
+                ModItems.M1_CARBINE.get(), ModItems.SKS.get(), ModItems.WINCHESTER_1894.get(),
+                ModItems.MP5.get(), ModItems.PP19_BIZON.get(), ModItems.SAIGA_12.get(),
+                ModItems.MOSBERG_500.get(), ModItems.GLOCK_17.get(), ModItems.NAGANT_M1895.get(),
+                ModItems.COLT_PYTHON.get(), ModItems.BERETTA_92FS.get(), ModItems.APS.get()
+        };
+
+        for (Item firearm : firearms) {
+            ItemStack weapon = new ItemStack(firearm);
+            int base = weapon.getMaxDamage();
+            int loss = WeaponDurability.getDurabilityLossPerRepair(weapon);
+
+            // Simulate a version-2 loot weapon that spawned three tiers worn (e.g. Bizon: 550/1000).
+            weapon.setDamageValue(loss * 3);
+            weapon.getOrCreateTag().putInt("ZombieApocalypseWeaponRepairCount", 0);
+            weapon.getOrCreateTag().putInt("ZombieApocalypseWeaponDurabilityVersion", 2);
+
+            helper.assertTrue(WeaponDurability.getRepairCount(weapon) == 3,
+                    "Legacy loot wear was not migrated into tier 3 for " + firearm);
+            ItemStack repaired = WeaponDurability.createRepairResult(weapon);
+            helper.assertTrue(!repaired.isEmpty(),
+                    "Workbench could not repair legacy worn loot for " + firearm);
+            helper.assertTrue(WeaponDurability.getRepairCount(repaired) == 4,
+                    "Repair did not advance legacy tier 3 to tier 4 for " + firearm);
+            helper.assertTrue(repaired.getMaxDamage() - repaired.getDamageValue() == base - loss * 4,
+                    "Legacy worn weapon repaired to the wrong higher/lower tier for " + firearm
+                            + ". Expected " + (base - loss * 4) + ".");
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void newlyGeneratedLootStoresItsInitialWearTier(GameTestHelper helper) {
+        Item[] firearms = {
+                ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
+                ModItems.AKSU_74U.get(), ModItems.P90.get(), ModItems.VSS.get(),
+                ModItems.M1_CARBINE.get(), ModItems.SKS.get(), ModItems.WINCHESTER_1894.get(),
+                ModItems.MP5.get(), ModItems.PP19_BIZON.get(), ModItems.SAIGA_12.get(),
+                ModItems.MOSBERG_500.get(), ModItems.GLOCK_17.get(), ModItems.NAGANT_M1895.get(),
+                ModItems.COLT_PYTHON.get(), ModItems.BERETTA_92FS.get(), ModItems.APS.get()
+        };
+        RandomSource random = RandomSource.create(12345L);
+
+        for (Item firearm : firearms) {
+            ItemStack weapon = new ItemStack(firearm);
+            WeaponDurability.initializeLootCondition(weapon, random);
+            int tier = WeaponDurability.getRepairCount(weapon);
+            int remaining = weapon.getMaxDamage() - weapon.getDamageValue();
+
+            helper.assertTrue(tier >= 0 && tier <= 3,
+                    "New loot weapon received an invalid starting tier: " + firearm);
+            helper.assertTrue(remaining == WeaponDurability.getEffectiveMaxDurability(weapon),
+                    "New loot weapon's damage does not match its starting tier: " + firearm);
+            if (tier < WeaponDurability.MAX_REPAIRS) {
+                ItemStack repaired = WeaponDurability.createRepairResult(weapon);
+                helper.assertTrue(!repaired.isEmpty()
+                                && WeaponDurability.getRepairCount(repaired) == tier + 1
+                                && repaired.getMaxDamage() - repaired.getDamageValue()
+                                == WeaponDurability.getEffectiveMaxDurability(repaired),
+                        "Repair did not continue to the next lower tier for " + firearm);
+            }
+        }
+
+        helper.succeed();
+    }
+
 }
