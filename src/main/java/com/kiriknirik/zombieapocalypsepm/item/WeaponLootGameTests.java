@@ -4,16 +4,18 @@ import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.GameTestHolder;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 @GameTestHolder(ZombieApocalypsePM.MOD_ID)
+@PrefixGameTestTemplate(false)
 public final class WeaponLootGameTests {
     private WeaponLootGameTests() {}
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
     public static void everyFirearmSupportsLootWear(GameTestHelper helper) {
         Item[] firearms = {
                 ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
@@ -43,7 +45,7 @@ public final class WeaponLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
     public static void ordinaryAndEliteCratesInitializeEveryWeaponReward(GameTestHelper helper) {
         for (int roll = 0; roll < 100; roll++) {
             assertCrateRewardHasLootWear(helper,
