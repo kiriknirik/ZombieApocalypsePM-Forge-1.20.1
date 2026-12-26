@@ -1874,7 +1874,7 @@ public final class ZombieWorldEvents {
             // A blue Metro keycard is rare survivor-camp loot.
             tryAddKeycardToChest(campSupplyChest, level.random, ModItems.BLUE_KEYCARD.get(), 5);
             // One small ammunition stack at most for the entire camp.
-            if (level.random.nextInt(100) < 15) {
+            if (level.random.nextInt(100) < 20) {
                 addLootToRandomFreeSlot(campSupplyChest, rollCampAmmo(level.random), level.random);
             }
             campSupplyChest.setChanged();
@@ -2017,9 +2017,9 @@ public final class ZombieWorldEvents {
                 new BlockPos(x + 7, deck + 3, z + 4)
         };
         // Each resource is rolled once for the whole wreck, never once per chest.
-        boolean wreckHasGunpowder = random.nextInt(100) < 20;
+        boolean wreckHasGunpowder = random.nextInt(100) < 25;
         int gunpowderChestIndex = wreckHasGunpowder ? random.nextInt(cargoChestPositions.length) : -1;
-        boolean wreckHasAmmo = random.nextInt(100) < 20;
+        boolean wreckHasAmmo = random.nextInt(100) < 25;
         int ammoChestIndex = wreckHasAmmo ? random.nextInt(cargoChestPositions.length) : -1;
         for (int chestIndex = 0; chestIndex < cargoChestPositions.length; chestIndex++) {
             BlockPos chestPos = cargoChestPositions[chestIndex];
@@ -2280,13 +2280,13 @@ public final class ZombieWorldEvents {
                 addLootToRandomFreeSlot(chest, loot, random);
             }
             // Ammunition and gunpowder are each rolled once for the whole checkpoint.
-            if (random.nextInt(100) < 20) {
+            if (random.nextInt(100) < 25) {
                 ItemStack ammo = random.nextBoolean()
                         ? new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(2))
                         : new ItemStack(ModItems.AK47_AMMO.get(), 1 + random.nextInt(2));
                 addLootToRandomFreeSlot(chest, ammo, random);
             }
-            if (random.nextInt(100) < 20) {
+            if (random.nextInt(100) < 25) {
                 addLootToRandomFreeSlot(chest,
                         new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)), random);
             }
@@ -3121,9 +3121,9 @@ public final class ZombieWorldEvents {
                 net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
 
         // Roll ammunition and gunpowder once for the entire station; each can appear in one room only.
-        boolean stationHasGunpowder = level.random.nextInt(100) < 20;
+        boolean stationHasGunpowder = level.random.nextInt(100) < 25;
         int gunpowderRoom = stationHasGunpowder ? level.random.nextInt(3) : -1;
-        boolean stationHasAmmo = level.random.nextInt(100) < 20;
+        boolean stationHasAmmo = level.random.nextInt(100) < 25;
         int ammoRoom = stationHasAmmo ? level.random.nextInt(3) : -1;
         placeGasStationLootChest(level, new BlockPos(x + 3, ground + 1, z + 13), level.random, 0, gunpowderRoom == 0, ammoRoom == 0);
         placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 8), level.random, 1, gunpowderRoom == 1, ammoRoom == 1);
@@ -3548,11 +3548,11 @@ public final class ZombieWorldEvents {
             addLootToRandomFreeSlot(chest, stack, random);
         }
         // One ammunition roll for the entire house: at most one 1-2 round stack.
-        if (random.nextInt(100) < 15) {
+        if (random.nextInt(100) < 20) {
             addLootToRandomFreeSlot(chest, rollCivilianHouseAmmo(random), random);
         }
-        // One independent 20% gunpowder roll for the entire house.
-        if (random.nextInt(100) < 20) {
+        // One independent 25% gunpowder roll for the entire house.
+        if (random.nextInt(100) < 25) {
             addLootToRandomFreeSlot(chest,
                     new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)), random);
         }
