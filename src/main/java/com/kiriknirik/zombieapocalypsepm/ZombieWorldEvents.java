@@ -3115,10 +3115,12 @@ public final class ZombieWorldEvents {
         level.setBlock(new BlockPos(x + 13, ground + 1, z + 14),
                 net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
 
-        // One distinct chest in each room, with low-to-medium station-appropriate loot.
-        placeGasStationLootChest(level, new BlockPos(x + 3, ground + 1, z + 13), level.random, 0);
-        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 8), level.random, 1);
-        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 13), level.random, 2);
+        // Roll gunpowder once for the entire station; if found, put it in one room only.
+        boolean stationHasGunpowder = level.random.nextInt(100) < 35;
+        int gunpowderRoom = stationHasGunpowder ? level.random.nextInt(3) : -1;
+        placeGasStationLootChest(level, new BlockPos(x + 3, ground + 1, z + 13), level.random, 0, gunpowderRoom == 0);
+        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 8), level.random, 1, gunpowderRoom == 1);
+        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 13), level.random, 2, gunpowderRoom == 2);
 
         // Flat canopy with a red perimeter stripe and four steel supports.
         for (int dx = 0; dx < 12; dx++) {
@@ -3161,7 +3163,8 @@ public final class ZombieWorldEvents {
     }
 
     private static void placeGasStationLootChest(ServerLevel level, BlockPos pos,
-                                                   net.minecraft.util.RandomSource random, int room) {
+                                                   net.minecraft.util.RandomSource random, int room,
+                                                   boolean addGunpowder) {
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         if (!(level.getBlockEntity(pos)
@@ -3183,6 +3186,15 @@ public final class ZombieWorldEvents {
             slots[selected] = temp;
             chest.setItem(slots[i], rollGasStationLoot(random, room));
         }
+        if (addGunpowder) {
+            for (int attempt = 0; attempt < chest.getContainerSize(); attempt++) {
+                int slot = random.nextInt(chest.getContainerSize());
+                if (chest.getItem(slot).isEmpty()) {
+                    chest.setItem(slot, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)));
+                    break;
+                }
+            }
+        }
         chest.setChanged();
     }
 
@@ -3191,23 +3203,20 @@ public final class ZombieWorldEvents {
         if (room == 0) {
             if (roll < 30) return new ItemStack(Items.BREAD, 1 + random.nextInt(3));
             if (roll < 55) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-            if (roll < 63) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
-            if (roll < 78) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
-            if (roll < 88) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
+            if (roll < 70) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
+            if (roll < 80) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
             return new ItemStack(ModItems.MEDKIT.get(), 1);
         }
         if (room == 1) {
             if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
             if (roll < 40) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-            if (roll < 50) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
             if (roll < 60) return rollCommonGasStationAmmo(random, 2 + random.nextInt(3));
-            if (roll < 70) return new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
+            if (roll < 75) return new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
             return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
         }
         if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         if (roll < 45) return new ItemStack(Items.IRON_NUGGET, 3 + random.nextInt(6));
         if (roll < 60) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-        if (roll < 70) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
         if (roll < 80) return rollCommonGasStationAmmo(random, 2 + random.nextInt(3));
         return new ItemStack(ModItems.MEDKIT.get(), 1);
     }
@@ -3524,9 +3533,7 @@ public final class ZombieWorldEvents {
                 else stack = new ItemStack(ModItems.BERETTA_92FS_AMMO.get(), 1 + random.nextInt(2));
             } else if (choice < 22) {
                 stack = new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
-            } else if (choice < 37) {
-                stack = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
-            } else if (choice < 71) {
+            } else if (choice < 62) {
                 stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
             } else if (choice < 97) {
                 stack = new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
@@ -3543,6 +3550,16 @@ public final class ZombieWorldEvents {
                         chest.setItem(free, stack);
                         break;
                     }
+                }
+            }
+        }
+        // One independent 30% gunpowder roll for the entire house.
+        if (random.nextInt(100) < 30) {
+            for (int attempt = 0; attempt < chest.getContainerSize(); attempt++) {
+                int slot = random.nextInt(chest.getContainerSize());
+                if (chest.getItem(slot).isEmpty()) {
+                    chest.setItem(slot, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)));
+                    break;
                 }
             }
         }
