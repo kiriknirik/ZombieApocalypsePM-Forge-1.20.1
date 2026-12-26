@@ -62,14 +62,11 @@ public final class BizonRepairGameTests {
                 int expectedShots = WeaponDurability.getEffectiveMaxDurability(weapon);
                 int shots = 0;
 
-                // Apply intermediate wear directly; exercise the real player-facing
-                // destruction/synchronization path on the final cartridge of each tier.
-                while (shots < expectedShots - 1) {
-                    boolean permanentlyBroken = WeaponDurability.applyShotWear(weapon);
-                    helper.assertTrue(!permanentlyBroken,
-                            "Weapon was permanently destroyed before its final cartridge: " + firearm);
-                    shots++;
-                }
+                // Exact shot-count progression is exercised by the companion wear test.
+                // Here, place the weapon one cartridge before empty and test the real final-shot
+                // destruction/synchronization path for every firearm and every repair tier.
+                weapon.setDamageValue(weapon.getMaxDamage() - 1);
+                shots = expectedShots - 1;
                 WeaponDurability.damageShot(weapon, player);
                 shots++;
 
