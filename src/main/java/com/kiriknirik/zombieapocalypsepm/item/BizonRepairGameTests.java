@@ -62,10 +62,16 @@ public final class BizonRepairGameTests {
                 int expectedShots = WeaponDurability.getEffectiveMaxDurability(weapon);
                 int shots = 0;
 
-                while (!WeaponDurability.isBroken(weapon) && shots <= baseDurability) {
-                    WeaponDurability.damageShot(weapon, player);
+                // Apply intermediate wear directly; exercise the real player-facing
+                // destruction/synchronization path on the final cartridge of each tier.
+                while (shots < expectedShots - 1) {
+                    boolean permanentlyBroken = WeaponDurability.applyShotWear(weapon);
+                    helper.assertTrue(!permanentlyBroken,
+                            "Weapon was permanently destroyed before its final cartridge: " + firearm);
                     shots++;
                 }
+                WeaponDurability.damageShot(weapon, player);
+                shots++;
 
                 helper.assertTrue(WeaponDurability.isBroken(weapon),
                         "Weapon did not reach zero durability: " + firearm);
