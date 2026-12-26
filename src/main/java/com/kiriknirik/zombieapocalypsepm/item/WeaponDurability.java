@@ -126,14 +126,9 @@ public final class WeaponDurability {
         return isBroken(stack) && getRepairCount(stack) >= MAX_REPAIRS;
     }
 
-    // Temporary test switch: creative players keep unlimited ammunition, but weapons wear normally.
-    // Set to false to restore the previous creative-mode durability exemption after testing.
-    private static final boolean DAMAGE_WEAPONS_IN_CREATIVE_FOR_TESTING = true;
-
-    /** One unit of wear per fired cartridge. The weapon is removed only after its sixth repair. */
+    /** One unit of wear per fired cartridge in every game mode. */
     public static void damageShot(ItemStack stack, Player player) {
-        if ((!DAMAGE_WEAPONS_IN_CREATIVE_FOR_TESTING && player.getAbilities().instabuild)
-                || !isWeapon(stack) || !stack.isDamageableItem()) return;
+        if (!isWeapon(stack) || !stack.isDamageableItem()) return;
 
         boolean permanentlyBroken = applyShotWear(stack);
         player.getInventory().setChanged();
