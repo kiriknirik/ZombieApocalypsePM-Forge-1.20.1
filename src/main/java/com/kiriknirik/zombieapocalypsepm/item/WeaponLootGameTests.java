@@ -2,6 +2,7 @@ package com.kiriknirik.zombieapocalypsepm.item;
 
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
+import com.kiriknirik.zombieapocalypsepm.menu.RepairWorkbenchMenu;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -52,6 +53,67 @@ public final class WeaponLootGameTests {
                     WeaponCrateItem.rollReward(roll, false, RandomSource.create(roll)));
             assertCrateRewardHasLootWear(helper,
                     WeaponCrateItem.rollReward(roll, true, RandomSource.create(1000L + roll)));
+        }
+        helper.succeed();
+    }
+
+
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void depletedWeaponsRemainRepairableUntilSixRepairs(GameTestHelper helper) {
+        Item[] firearms = {
+                ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
+                ModItems.AKSU_74U.get(), ModItems.P90.get(), ModItems.VSS.get(),
+                ModItems.M1_CARBINE.get(), ModItems.SKS.get(), ModItems.WINCHESTER_1894.get(),
+                ModItems.MP5.get(), ModItems.PP19_BIZON.get(), ModItems.SAIGA_12.get(),
+                ModItems.MOSBERG_500.get(), ModItems.GLOCK_17.get(), ModItems.NAGANT_M1895.get(),
+                ModItems.COLT_PYTHON.get(), ModItems.BERETTA_92FS.get(), ModItems.APS.get()
+        };
+
+        for (Item firearm : firearms) {
+            ItemStack weapon = new ItemStack(firearm);
+
+            for (int completedRepairs = 0; completedRepairs <= WeaponDurability.MAX_REPAIRS;
+                 completedRepairs++) {
+                boolean permanentBreakOnLastShot = false;
+                int shots = 0;
+
+                while (!WeaponDurability.isBroken(weapon) && shots <= weapon.getMaxDamage()) {
+                    permanentBreakOnLastShot = WeaponDurability.applyShotWear(weapon);
+                    shots++;
+                }
+
+                helper.assertTrue(WeaponDurability.isBroken(weapon),
+                        "Weapon did not reach zero durability: " + firearm);
+                helper.assertTrue(WeaponDurability.getRepairCount(weapon) == completedRepairs,
+                        "Repair counter changed during firing: " + firearm);
+                helper.assertTrue(permanentBreakOnLastShot == (completedRepairs == WeaponDurability.MAX_REPAIRS),
+                        "Weapon was permanently broken at the wrong repair stage: " + firearm);
+                helper.assertTrue(WeaponDurability.shouldDestroyBrokenWeapon(weapon)
+                                == (completedRepairs == WeaponDurability.MAX_REPAIRS),
+                        "Permanent-break rule does not match the six-repair limit: " + firearm);
+
+                ItemStack repairPreview = RepairWorkbenchMenu.createResult(
+                        weapon, new ItemStack(ModItems.WEAPON_PARTS.get()));
+
+                if (completedRepairs < WeaponDurability.MAX_REPAIRS) {
+                    helper.assertTrue(WeaponDurability.canAcceptForRepair(weapon),
+                            "Depleted weapon with repairs left was rejected by the workbench: " + firearm);
+                    helper.assertTrue(!repairPreview.isEmpty(),
+                            "WorkBench did not offer a repair for a depleted weapon: " + firearm);
+                    helper.assertTrue(WeaponDurability.getRepairCount(repairPreview) == completedRepairs + 1,
+                            "Repair did not consume exactly one repair allowance: " + firearm);
+                    helper.assertTrue(!WeaponDurability.isBroken(repairPreview),
+                            "Repaired weapon remained unusable: " + firearm);
+                    helper.assertTrue(repairPreview.getDamageValue() < repairPreview.getMaxDamage(),
+                            "Repair did not restore any durability: " + firearm);
+                    weapon = repairPreview;
+                } else {
+                    helper.assertTrue(!WeaponDurability.canAcceptForRepair(weapon),
+                            "Weapon with six completed repairs was still accepted: " + firearm);
+                    helper.assertTrue(repairPreview.isEmpty(),
+                            "Workbench offered a seventh repair: " + firearm);
+                }
+            }
         }
         helper.succeed();
     }

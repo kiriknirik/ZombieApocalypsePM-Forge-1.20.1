@@ -98,18 +98,41 @@ public final class WeaponDurability {
 
     public static boolean canFire(ItemStack stack, Player player) {
         if (!isBroken(stack)) return true;
-        if (!player.level().isClientSide) destroyBrokenWeapon(stack, player);
+
+        // A depleted weapon with repairs left stays in the inventory for the repair workbench.
+        // Only a weapon that has used all six repairs is permanently discarded.
+        if (!player.level().isClientSide && shouldDestroyBrokenWeapon(stack)) {
+            destroyBrokenWeapon(stack, player);
+        }
         return false;
     }
 
-    /** One unit of wear per fired cartridge. A weapon is removed when its last shot exhausts it. */
-    public static void damageShot(ItemStack stack, Player player) {
-        if (player.getAbilities().instabuild || !isWeapon(stack) || !stack.isDamageableItem()) return;
+    /**
+     * Applies one cartridge of wear.
+     *
+     * @return true only when this shot exhausts a weapon that has already used all six repairs.
+     *         A depleted weapon with repairs remaining stays intact and can be repaired.
+     */
+    public static boolean applyShotWear(ItemStack stack) {
+        if (!isWeapon(stack) || !stack.isDamageableItem()) return false;
 
         int nextDamage = Math.min(stack.getMaxDamage(), stack.getDamageValue() + 1);
         stack.setDamageValue(nextDamage);
+        return shouldDestroyBrokenWeapon(stack);
+    }
+
+    /** True when a zero-durability weapon has exhausted its full repair allowance. */
+    public static boolean shouldDestroyBrokenWeapon(ItemStack stack) {
+        return isBroken(stack) && getRepairCount(stack) >= MAX_REPAIRS;
+    }
+
+    /** One unit of wear per fired cartridge. The weapon is removed only after its sixth repair. */
+    public static void damageShot(ItemStack stack, Player player) {
+        if (player.getAbilities().instabuild || !isWeapon(stack) || !stack.isDamageableItem()) return;
+
+        boolean permanentlyBroken = applyShotWear(stack);
         player.getInventory().setChanged();
-        if (nextDamage >= stack.getMaxDamage()) {
+        if (permanentlyBroken) {
             destroyBrokenWeapon(stack, player);
         }
     }
