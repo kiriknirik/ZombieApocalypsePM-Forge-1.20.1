@@ -318,11 +318,10 @@ public final class MetroWorldEvents {
         }
         if (level.getBlockEntity(supplyChestPos) instanceof ChestBlockEntity chest
                 && !chest.getPersistentData().getBoolean(BLUE_CARD_CACHE_MARKER)) {
-            chest.setItem(0, ItemStack.EMPTY);
-            setMetroLootIfRolled(chest, 1, level.random, 65, new ItemStack(Items.IRON_INGOT, 4));
-            setMetroLootIfRolled(chest, 2, level.random, 40,
+            setMetroLootIfRolled(chest, level.random, 65, new ItemStack(Items.IRON_INGOT, 4));
+            setMetroLootIfRolled(chest, level.random, 40,
                     new ItemStack(Items.GUNPOWDER, 2 + level.random.nextInt(2)));
-            setMetroLootIfRolled(chest, 3, level.random, 50, new ItemStack(ModItems.BANDAGE.get(), 2));
+            setMetroLootIfRolled(chest, level.random, 50, new ItemStack(ModItems.BANDAGE.get(), 2));
             chest.getPersistentData().putBoolean(BLUE_CARD_CACHE_MARKER, true);
             chest.getPersistentData().putBoolean(MAIN_HALL_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
@@ -366,14 +365,13 @@ public final class MetroWorldEvents {
         }
         if (level.getBlockEntity(yellowRoomChestPos) instanceof ChestBlockEntity chest
                 && !chest.getPersistentData().getBoolean(YELLOW_ROOM_LOOT_MARKER)) {
-            chest.clearContent();
-            setMetroLootIfRolled(chest, 0, level.random, 55, new ItemStack(ModItems.SKS_AMMO.get(), 24));
-            setMetroLootIfRolled(chest, 1, level.random, 50, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 20));
-            setMetroLootIfRolled(chest, 2, level.random, 60, new ItemStack(ModItems.MP5_AMMO.get(), 32));
-            setMetroLootIfRolled(chest, 3, level.random, 45, new ItemStack(ModItems.MEDKIT.get(), 1));
-            setMetroLootIfRolled(chest, 4, level.random, 40, new ItemStack(ModItems.ANTIRAD.get(), 1));
-            setMetroLootIfRolled(chest, 5, level.random, 25, new ItemStack(ModItems.RIFLE_SILENCER.get(), 1));
-            setMetroLootIfRolled(chest, 6, level.random, 20, new ItemStack(Items.GOLD_INGOT, 4));
+            setMetroLootIfRolled(chest, level.random, 55, new ItemStack(ModItems.SKS_AMMO.get(), 24));
+            setMetroLootIfRolled(chest, level.random, 50, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 20));
+            setMetroLootIfRolled(chest, level.random, 60, new ItemStack(ModItems.MP5_AMMO.get(), 32));
+            setMetroLootIfRolled(chest, level.random, 45, new ItemStack(ModItems.MEDKIT.get(), 1));
+            setMetroLootIfRolled(chest, level.random, 40, new ItemStack(ModItems.ANTIRAD.get(), 1));
+            setMetroLootIfRolled(chest, level.random, 25, new ItemStack(ModItems.RIFLE_SILENCER.get(), 1));
+            setMetroLootIfRolled(chest, level.random, 20, new ItemStack(Items.GOLD_INGOT, 4));
             chest.getPersistentData().putBoolean(YELLOW_ROOM_LOOT_MARKER, true);
             chest.getPersistentData().putBoolean(YELLOW_ROOM_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
@@ -401,15 +399,14 @@ public final class MetroWorldEvents {
             boolean createdVaultLoot = !data.getBoolean(RED_VAULT_LOOT_MARKER);
 
             if (createdVaultLoot) {
-                chest.clearContent();
-                setMetroLootIfRolled(chest, 0, level.random, 25, new ItemStack(ModItems.VSS.get()));
-                setMetroLootIfRolled(chest, 1, level.random, 65, new ItemStack(ModItems.VSS_AMMO.get(), 24));
-                setMetroLootIfRolled(chest, 2, level.random, 40, new ItemStack(ModItems.MP5_ARMOR_PIERCING_AMMO.get(), 16));
-                setMetroLootIfRolled(chest, 3, level.random, 60, new ItemStack(ModItems.MEDKIT.get(), 2));
-                setMetroLootIfRolled(chest, 4, level.random, 50, new ItemStack(ModItems.ANTIRAD.get(), 2));
-                setMetroLootIfRolled(chest, 5, level.random, 35, new ItemStack(ModItems.RIFLE_SILENCER.get()));
-                setMetroLootIfRolled(chest, 6, level.random, 45, new ItemStack(ModItems.SKS_AMMO.get(), 16));
-                setMetroLootIfRolled(chest, 7, level.random, 45, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 16));
+                    setMetroLootIfRolled(chest, level.random, 25, new ItemStack(ModItems.VSS.get()));
+                setMetroLootIfRolled(chest, level.random, 65, new ItemStack(ModItems.VSS_AMMO.get(), 24));
+                setMetroLootIfRolled(chest, level.random, 40, new ItemStack(ModItems.MP5_ARMOR_PIERCING_AMMO.get(), 16));
+                setMetroLootIfRolled(chest, level.random, 60, new ItemStack(ModItems.MEDKIT.get(), 2));
+                setMetroLootIfRolled(chest, level.random, 50, new ItemStack(ModItems.ANTIRAD.get(), 2));
+                setMetroLootIfRolled(chest, level.random, 35, new ItemStack(ModItems.RIFLE_SILENCER.get()));
+                setMetroLootIfRolled(chest, level.random, 45, new ItemStack(ModItems.SKS_AMMO.get(), 16));
+                setMetroLootIfRolled(chest, level.random, 45, new ItemStack(ModItems.M1_CARBINE_AMMO.get(), 16));
                 data.putBoolean(RED_VAULT_LOOT_MARKER, true);
                 data.putBoolean(RED_VAULT_RANDOM_LOOT_MARKER, true);
                 chest.setChanged();
@@ -441,12 +438,8 @@ public final class MetroWorldEvents {
 
                 if (!alreadyHasEliteCrate && (createdVaultLoot || !chest.isEmpty())
                         && level.random.nextInt(100) < 60) {
-                    for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                        if (chest.getItem(slot).isEmpty()) {
-                            chest.setItem(slot, new ItemStack(ModItems.ELITE_WEAPON_CRATE.get()));
-                            break;
-                        }
-                    }
+                    addMetroLootToRandomFreeSlot(chest,
+                            new ItemStack(ModItems.ELITE_WEAPON_CRATE.get()), level.random);
                 }
 
                 data.putBoolean(RED_VAULT_ELITE_CRATE_MARKER, true);
@@ -512,30 +505,42 @@ public final class MetroWorldEvents {
     }
     private static void placeChestLoot(ServerLevel level,BlockPos pos) {
         if(level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-            chest.clearContent();
-            setMetroLootIfRolled(chest, 0, level.random, 65, new ItemStack(Items.IRON_INGOT, 5));
-            setMetroLootIfRolled(chest, 1, level.random, 40,
+            setMetroLootIfRolled(chest, level.random, 65, new ItemStack(Items.IRON_INGOT, 5));
+            setMetroLootIfRolled(chest, level.random, 40,
                     new ItemStack(Items.GUNPOWDER, 2 + level.random.nextInt(2)));
-            setMetroLootIfRolled(chest, 2, level.random, 55, new ItemStack(Items.BREAD, 3));
-            setMetroLootIfRolled(chest, 3, level.random, 60, new ItemStack(Items.IRON_NUGGET, 12));
-            setMetroLootIfRolled(chest, 4, level.random, 35, new ItemStack(ModItems.DOSIMETER.get()));
-            setMetroLootIfRolled(chest, 5, level.random, 45, new ItemStack(ModItems.ANTIRAD.get(), 2));
-            setMetroLootIfRolled(chest, 6, level.random, 30, new ItemStack(ModItems.CHEMICAL_SUIT.get()));
+            setMetroLootIfRolled(chest, level.random, 55, new ItemStack(Items.BREAD, 3));
+            setMetroLootIfRolled(chest, level.random, 60, new ItemStack(Items.IRON_NUGGET, 12));
+            setMetroLootIfRolled(chest, level.random, 35, new ItemStack(ModItems.DOSIMETER.get()));
+            setMetroLootIfRolled(chest, level.random, 45, new ItemStack(ModItems.ANTIRAD.get(), 2));
+            setMetroLootIfRolled(chest, level.random, 30, new ItemStack(ModItems.CHEMICAL_SUIT.get()));
             chest.getPersistentData().putBoolean(BLUE_ROOM_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
         }
     }
 
-    private static void setMetroLootIfRolled(ChestBlockEntity chest, int slot,
+    private static void setMetroLootIfRolled(ChestBlockEntity chest,
                                               net.minecraft.util.RandomSource random,
                                               int chance, ItemStack stack) {
         if (random.nextInt(100) < chance) {
             if (WeaponDurability.isWeapon(stack)) {
                 WeaponDurability.initializeLootCondition(stack, random);
             }
-            chest.setItem(slot, stack);
-        } else {
-            chest.setItem(slot, ItemStack.EMPTY);
+            addMetroLootToRandomFreeSlot(chest, stack, random);
+        }
+    }
+
+    /** Adds loot to a random empty slot without replacing existing contents. */
+    private static void addMetroLootToRandomFreeSlot(ChestBlockEntity chest, ItemStack stack,
+                                                      net.minecraft.util.RandomSource random) {
+        if (stack.isEmpty()) return;
+        int start = random.nextInt(chest.getContainerSize());
+        for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+            int slot = (start + offset) % chest.getContainerSize();
+            if (chest.getItem(slot).isEmpty()) {
+                chest.setItem(slot, stack);
+                chest.setChanged();
+                return;
+            }
         }
     }
 
