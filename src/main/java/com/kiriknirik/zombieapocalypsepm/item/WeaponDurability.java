@@ -43,14 +43,26 @@ public final class WeaponDurability {
         return Math.max(0, Math.min(MAX_REPAIRS, tag.getInt(REPAIR_COUNT_TAG)));
     }
 
+    /** True for mod firearms with a registered durability value, even if an old stack has Unbreakable NBT. */
+    private static boolean hasWeaponDurability(ItemStack stack) {
+        return isWeapon(stack) && stack.getMaxDamage() > 0;
+    }
+
+    /** Remove vanilla's Unbreakable override: mod firearms must always use their repair/durability system. */
+    private static void clearUnbreakable(ItemStack stack) {
+        if (stack.hasTag() && stack.getTag().getBoolean("Unbreakable")) {
+            stack.getTag().remove("Unbreakable");
+        }
+    }
+
     /** The durability removed from the weapon's future capacity by one repair. */
     public static int getDurabilityLossPerRepair(ItemStack stack) {
-        if (!isWeapon(stack) || !stack.isDamageableItem()) return 0;
+        if (!hasWeaponDurability(stack)) return 0;
         return Math.max(1, Math.round(stack.getMaxDamage() * DURABILITY_LOSS_PER_REPAIR));
     }
 
     public static int getEffectiveMaxDurability(ItemStack stack) {
-        if (!isWeapon(stack) || !stack.isDamageableItem()) return 0;
+        if (!hasWeaponDurability(stack)) return 0;
         return getEffectiveMaxDurability(stack.getMaxDamage(), getRepairCount(stack));
     }
 
@@ -69,7 +81,8 @@ public final class WeaponDurability {
      * as a repair. Every newly found weapon still has all six repair uses available.
      */
     public static void initializeLootCondition(ItemStack stack, RandomSource random) {
-        if (!isWeapon(stack) || !stack.isDamageableItem()) return;
+        if (!hasWeaponDurability(stack)) return;
+        clearUnbreakable(stack);
 
         int priorWearSteps = random.nextInt(LOOT_MAX_WEAR_STEPS + 1);
         int baseMax = stack.getMaxDamage();
@@ -84,8 +97,7 @@ public final class WeaponDurability {
     }
 
     public static boolean canAcceptForRepair(ItemStack stack) {
-        return isWeapon(stack) && stack.isDamageableItem()
-                && getRepairCount(stack) < MAX_REPAIRS;
+        return hasWeaponDurability(stack) && getRepairCount(stack) < MAX_REPAIRS;
     }
 
     /**
@@ -107,7 +119,7 @@ public final class WeaponDurability {
     }
 
     public static boolean isBroken(ItemStack stack) {
-        return isWeapon(stack) && stack.isDamageableItem()
+        return hasWeaponDurability(stack)
                 && stack.getDamageValue() >= stack.getMaxDamage();
     }
 
@@ -129,7 +141,8 @@ public final class WeaponDurability {
      *         A depleted weapon with repairs remaining stays intact and can be repaired.
      */
     public static boolean applyShotWear(ItemStack stack) {
-        if (!isWeapon(stack) || !stack.isDamageableItem()) return false;
+        if (!hasWeaponDurability(stack)) return false;
+        clearUnbreakable(stack);
 
         int nextDamage = Math.min(stack.getMaxDamage(), stack.getDamageValue() + 1);
         stack.setDamageValue(nextDamage);
@@ -143,13 +156,18 @@ public final class WeaponDurability {
 
     /** One unit of wear per fired cartridge in every game mode. */
     public static void damageShot(ItemStack stack, Player player) {
-        if (!isWeapon(stack) || !stack.isDamageableItem()) return;
+        if (!hasWeaponDurability(stack)) return;
 
+        // Creative-mode stacks can carry the vanilla Unbreakable flag. It suppresses
+        // isDamageableItem(), so clear it before applying our own durability system.
+        clearUnbreakable(stack);
         boolean permanentlyBroken = applyShotWear(stack);
         player.getInventory().setChanged();
         if (permanentlyBroken) {
             destroyBrokenWeapon(stack, player);
         }
+        // Force the changed Damage NBT to the client, including in creative inventory.
+        if (player.containerMenu != null) player.containerMenu.broadcastChanges();
     }
 
     private static void destroyBrokenWeapon(ItemStack stack, Player player) {
@@ -169,7 +187,7 @@ public final class WeaponDurability {
     }
 
     public static void appendTooltip(ItemStack stack, List<Component> tooltip) {
-        if (!isWeapon(stack) || !stack.isDamageableItem()) return;
+        if (!hasWeaponDurability(stack)) return;
         int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
         tooltip.add(Component.translatable("tooltip.zombieapocalypsepm.weapon_durability",
                 remaining, getEffectiveMaxDurability(stack)));
