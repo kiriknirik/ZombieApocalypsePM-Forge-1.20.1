@@ -21,7 +21,7 @@ public final class ModItems {
  public static final RegistryObject<Item> AK_PART=ITEMS.register("ak_part",()->new Item(new Item.Properties().stacksTo(16)));
  public static final RegistryObject<Item> PM=ITEMS.register("pm",()->new PMItem(new Item.Properties().stacksTo(1).durability(600)));
  public static final RegistryObject<Item> PM_AMMO=ITEMS.register("pm_ammo",()->new PMAmmoItem(new Item.Properties()));
- public static final RegistryObject<Item> DOUBLE_BARREL=ITEMS.register("double_barrel",()->new DoubleBarrelItem(new Item.Properties().stacksTo(1).durability(350)));
+ public static final RegistryObject<Item> DOUBLE_BARREL=ITEMS.register("double_barrel",()->new DoubleBarrelItem(new Item.Properties().stacksTo(1).durability(360)));
  public static final RegistryObject<Item> SHOTGUN_SHELL=ITEMS.register("shotgun_shell",()->new ShotgunShellItem(new Item.Properties()));
  public static final RegistryObject<Item> AK47=ITEMS.register("ak47",()->new AK47Item(new Item.Properties().stacksTo(1).durability(1200)));
  public static final RegistryObject<Item> AK47_AMMO=ITEMS.register("ak47_ammo",()->new Item(new Item.Properties()));
@@ -41,8 +41,8 @@ public final class ModItems {
  public static final RegistryObject<Item> MP5_AMMO=ITEMS.register("mp5_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> MP5_ARMOR_PIERCING_AMMO=ITEMS.register("mp5_armor_piercing_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> PP19_BIZON=ITEMS.register("pp19_bizon",()->new AdditionalGunItem(new Item.Properties().durability(1000),AdditionalGunItem.Kind.BIZON));
- public static final RegistryObject<Item> SAIGA_12=ITEMS.register("saiga_12",()->new AdditionalGunItem(new Item.Properties().durability(350),AdditionalGunItem.Kind.SAIGA_12));
- public static final RegistryObject<Item> MOSBERG_500=ITEMS.register("mosberg_500",()->new AdditionalGunItem(new Item.Properties().durability(350),AdditionalGunItem.Kind.MOSBERG));
+ public static final RegistryObject<Item> SAIGA_12=ITEMS.register("saiga_12",()->new AdditionalGunItem(new Item.Properties().durability(360),AdditionalGunItem.Kind.SAIGA_12));
+ public static final RegistryObject<Item> MOSBERG_500=ITEMS.register("mosberg_500",()->new AdditionalGunItem(new Item.Properties().durability(360),AdditionalGunItem.Kind.MOSBERG));
  public static final RegistryObject<Item> GLOCK_17=ITEMS.register("glock_17",()->new AdditionalGunItem(new Item.Properties().durability(600),AdditionalGunItem.Kind.GLOCK));
  public static final RegistryObject<Item> GLOCK_AMMO=ITEMS.register("glock_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> NAGANT_M1895=ITEMS.register("nagant_m1895",()->new AdditionalGunItem(new Item.Properties().stacksTo(1).durability(600),AdditionalGunItem.Kind.NAGANT_M1895));
