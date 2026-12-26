@@ -16,7 +16,7 @@ public final class AdditionalGunItem extends Item{
  public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand h) {
   ItemStack s = p.getItemInHand(h);
   if (!WeaponDurability.canFire(s, p) || p.getCooldowns().isOnCooldown(this)
-      || (!p.getAbilities().instabuild && getAmmo(s) <= 0)) {
+      || getAmmo(s) <= 0) {
    return InteractionResultHolder.fail(s);
   }
   if (kind == Kind.MOSBERG && !isPumped(s)) return InteractionResultHolder.fail(s);
@@ -68,7 +68,7 @@ public final class AdditionalGunItem extends Item{
   if(remaining<=0)return;
   long now=player.level().getGameTime();
   if(now<tag.getLong(BURST_NEXT_TICK))return;
-  if((!player.getAbilities().instabuild && getAmmo(held)<=0) || WeaponDurability.isBroken(held)){clearGlockBurst(held);return;}
+  if(getAmmo(held)<=0 || WeaponDurability.isBroken(held)){clearGlockBurst(held);return;}
   if(!player.getAbilities().instabuild)gun.setAmmo(held,getAmmo(held)-1);
   gun.fire((ServerLevel)player.level(),player);
   WeaponDurability.damageShot(held,player);
