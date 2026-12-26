@@ -1865,6 +1865,9 @@ public final class ZombieWorldEvents {
         level.setBlock(campSupplyChestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(campSupplyChestPos)
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity campSupplyChest) {
+            if (level.random.nextInt(100) < 15) {
+                addOneSmallLootStack(campSupplyChest, rollCampAmmo(level.random), level.random);
+            }
             campSupplyChest.setItem(level.random.nextInt(campSupplyChest.getContainerSize()),
                     new ItemStack(ModItems.BANDAGE.get(), 1 + level.random.nextInt(2)));
             if (level.random.nextInt(4) == 0) {
@@ -2012,9 +2015,11 @@ public final class ZombieWorldEvents {
                 new BlockPos(x + 4, deck + 3, z + 4),
                 new BlockPos(x + 7, deck + 3, z + 4)
         };
-        // One 20% gunpowder roll for the entire wreck; at most one 1-2 item stack.
+        // Each resource is rolled once for the whole wreck, never once per chest.
         boolean wreckHasGunpowder = random.nextInt(100) < 20;
         int gunpowderChestIndex = wreckHasGunpowder ? random.nextInt(cargoChestPositions.length) : -1;
+        boolean wreckHasAmmo = random.nextInt(100) < 20;
+        int ammoChestIndex = wreckHasAmmo ? random.nextInt(cargoChestPositions.length) : -1;
         for (int chestIndex = 0; chestIndex < cargoChestPositions.length; chestIndex++) {
             BlockPos chestPos = cargoChestPositions[chestIndex];
             level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
@@ -2023,22 +2028,17 @@ public final class ZombieWorldEvents {
                 // Three reduced loot rolls per cargo chest; gunpowder is excluded from these repeated rolls.
                 for (int i = 0; i < 3; i++) {
                     int slot = random.nextInt(chest.getContainerSize());
-                    int roll = random.nextInt(100);
-                    ItemStack loot = roll < 10
-                            ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(), 1 + random.nextInt(2))
-                            : roll < 15
-                            ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(), 1)
-                            : new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
+                    ItemStack loot = new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
                     if (chest.getItem(slot).isEmpty()) chest.setItem(slot, loot);
                 }
                 if (chestIndex == gunpowderChestIndex) {
-                    for (int attempt = 0; attempt < chest.getContainerSize(); attempt++) {
-                        int slot = random.nextInt(chest.getContainerSize());
-                        if (chest.getItem(slot).isEmpty()) {
-                            chest.setItem(slot, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)));
-                            break;
-                        }
-                    }
+                    addOneSmallLootStack(chest, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)), random);
+                }
+                if (chestIndex == ammoChestIndex) {
+                    ItemStack ammo = random.nextBoolean()
+                            ? new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(2))
+                            : new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
+                    addOneSmallLootStack(chest, ammo, random);
                 }
                 // Yellow keycards keep their existing independent chance per cargo chest.
                 tryAddKeycardToChest(chest, random, ModItems.YELLOW_KEYCARD.get(), 3);
@@ -2266,16 +2266,11 @@ public final class ZombieWorldEvents {
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             int rolls = 3 + random.nextInt(2);
             for (int i = 0; i < rolls; i++) {
-                // Ammunition is deliberately scarce at checkpoints outside the main base.
                 int lootRoll = random.nextInt(100);
                 ItemStack loot;
-                if (lootRoll < 5) {
-                    loot = new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(2));
-                } else if (lootRoll < 10) {
-                    loot = new ItemStack(ModItems.AK47_AMMO.get(), 1 + random.nextInt(2));
-                } else if (lootRoll < 35) {
+                if (lootRoll < 25) {
                     loot = new ItemStack(Items.COOKED_BEEF, 1 + random.nextInt(3));
-                } else if (lootRoll < 60) {
+                } else if (lootRoll < 50) {
                     loot = new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
                 } else {
                     loot = random.nextBoolean()
@@ -2284,7 +2279,13 @@ public final class ZombieWorldEvents {
                 }
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
             }
-            // One low-probability gunpowder roll for the entire checkpoint; at most one 1-2 stack.
+            // Ammunition and gunpowder are each rolled once for the whole checkpoint.
+            if (random.nextInt(100) < 20) {
+                ItemStack ammo = random.nextBoolean()
+                        ? new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(2))
+                        : new ItemStack(ModItems.AK47_AMMO.get(), 1 + random.nextInt(2));
+                addOneSmallLootStack(chest, ammo, random);
+            }
             if (random.nextInt(100) < 20) {
                 int startSlot = random.nextInt(chest.getContainerSize());
                 for (int offset = 0; offset < chest.getContainerSize(); offset++) {
@@ -3139,12 +3140,14 @@ public final class ZombieWorldEvents {
         level.setBlock(new BlockPos(x + 13, ground + 1, z + 14),
                 net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
 
-        // Roll gunpowder once for the entire station; if found, put it in one room only.
+        // Roll ammunition and gunpowder once for the entire station; each can appear in one room only.
         boolean stationHasGunpowder = level.random.nextInt(100) < 20;
         int gunpowderRoom = stationHasGunpowder ? level.random.nextInt(3) : -1;
-        placeGasStationLootChest(level, new BlockPos(x + 3, ground + 1, z + 13), level.random, 0, gunpowderRoom == 0);
-        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 8), level.random, 1, gunpowderRoom == 1);
-        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 13), level.random, 2, gunpowderRoom == 2);
+        boolean stationHasAmmo = level.random.nextInt(100) < 20;
+        int ammoRoom = stationHasAmmo ? level.random.nextInt(3) : -1;
+        placeGasStationLootChest(level, new BlockPos(x + 3, ground + 1, z + 13), level.random, 0, gunpowderRoom == 0, ammoRoom == 0);
+        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 8), level.random, 1, gunpowderRoom == 1, ammoRoom == 1);
+        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 13), level.random, 2, gunpowderRoom == 2, ammoRoom == 2);
 
         // Flat canopy with a red perimeter stripe and four steel supports.
         for (int dx = 0; dx < 12; dx++) {
@@ -3188,7 +3191,7 @@ public final class ZombieWorldEvents {
 
     private static void placeGasStationLootChest(ServerLevel level, BlockPos pos,
                                                    net.minecraft.util.RandomSource random, int room,
-                                                   boolean addGunpowder) {
+                                                   boolean addGunpowder, boolean addAmmo) {
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         if (!(level.getBlockEntity(pos)
@@ -3210,13 +3213,10 @@ public final class ZombieWorldEvents {
             chest.setItem(slots[i], rollGasStationLoot(random, room));
         }
         if (addGunpowder) {
-            for (int attempt = 0; attempt < chest.getContainerSize(); attempt++) {
-                int slot = random.nextInt(chest.getContainerSize());
-                if (chest.getItem(slot).isEmpty()) {
-                    chest.setItem(slot, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)));
-                    break;
-                }
-            }
+            addOneSmallLootStack(chest, new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2)), random);
+        }
+        if (addAmmo) {
+            addOneSmallLootStack(chest, rollCommonGasStationAmmo(random, 1 + random.nextInt(2)), random);
         }
         chest.setChanged();
     }
@@ -3233,14 +3233,12 @@ public final class ZombieWorldEvents {
         if (room == 1) {
             if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
             if (roll < 40) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-            if (roll < 48) return rollCommonGasStationAmmo(random, 1 + random.nextInt(2));
-            if (roll < 53) return new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1);
+            if (roll < 53) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
             return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
         }
         if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         if (roll < 45) return new ItemStack(Items.IRON_NUGGET, 3 + random.nextInt(6));
         if (roll < 60) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-        if (roll < 68) return rollCommonGasStationAmmo(random, 1 + random.nextInt(2));
         return new ItemStack(ModItems.MEDKIT.get(), 1);
     }
 
@@ -3527,6 +3525,37 @@ public final class ZombieWorldEvents {
         return false;
     }
 
+    /** Inserts at most one small resource stack into a free slot; never overwrites existing loot. */
+    private static void addOneSmallLootStack(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            ItemStack stack, net.minecraft.util.RandomSource random) {
+        int start = random.nextInt(chest.getContainerSize());
+        for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+            int slot = (start + offset) % chest.getContainerSize();
+            if (chest.getItem(slot).isEmpty()) {
+                chest.setItem(slot, stack);
+                chest.setChanged();
+                return;
+            }
+        }
+    }
+
+    private static ItemStack rollCampAmmo(net.minecraft.util.RandomSource random) {
+        return random.nextBoolean()
+                ? new ItemStack(ModItems.MP5_AMMO.get(), 1 + random.nextInt(2))
+                : new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(2));
+    }
+
+    private static ItemStack rollCivilianHouseAmmo(net.minecraft.util.RandomSource random) {
+        return switch (random.nextInt(5)) {
+            case 0 -> new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(2));
+            case 1 -> new ItemStack(ModItems.NAGANT_M1895_AMMO.get(), 1 + random.nextInt(2));
+            case 2 -> new ItemStack(ModItems.COLT_PYTHON_AMMO.get(), 1 + random.nextInt(2));
+            case 3 -> new ItemStack(ModItems.BERETTA_92FS_AMMO.get(), 1 + random.nextInt(2));
+            default -> new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
+        };
+    }
+
     /** Rolls one civilian firearm from an ordinary weapon crate. */
     private static ItemStack rollOrdinaryWeapon(net.minecraft.util.RandomSource random) {
         int roll = random.nextInt(100);
@@ -3552,15 +3581,7 @@ public final class ZombieWorldEvents {
             int slot = random.nextInt(chest.getContainerSize());
             int choice = random.nextInt(100);
             ItemStack stack;
-            if (choice < 6) {
-                int ammoRoll = random.nextInt(100);
-                if (ammoRoll < 45) stack = new ItemStack(ModItems.PM_AMMO.get(), 1 + random.nextInt(2));
-                else if (ammoRoll < 63) stack = new ItemStack(ModItems.NAGANT_M1895_AMMO.get(), 1 + random.nextInt(2));
-                else if (ammoRoll < 78) stack = new ItemStack(ModItems.COLT_PYTHON_AMMO.get(), 1 + random.nextInt(2));
-                else stack = new ItemStack(ModItems.BERETTA_92FS_AMMO.get(), 1 + random.nextInt(2));
-            } else if (choice < 11) {
-                stack = new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1);
-            } else if (choice < 51) {
+            if (choice < 40) {
                 stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
             } else if (choice < 97) {
                 stack = new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
@@ -3579,6 +3600,10 @@ public final class ZombieWorldEvents {
                     }
                 }
             }
+        }
+        // One ammunition roll for the entire house: at most one 1-2 round stack.
+        if (random.nextInt(100) < 15) {
+            addOneSmallLootStack(chest, rollCivilianHouseAmmo(random), random);
         }
         // One independent 20% gunpowder roll for the entire house.
         if (random.nextInt(100) < 20) {
