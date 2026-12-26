@@ -54,6 +54,32 @@ public final class CreativeWeaponWearGameTests {
     }
 
     @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void creativeWeaponsIgnoreAndClearVanillaUnbreakableFlag(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.getAbilities().instabuild = true;
+
+        for (Item firearm : firearms()) {
+            ItemStack weapon = new ItemStack(firearm);
+            setTestAmmo(weapon, 2);
+            prepareWeapon(weapon);
+            weapon.getOrCreateTag().putBoolean("Unbreakable", true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+
+            int beforeDamage = weapon.getDamageValue();
+            firearm.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+
+            helper.assertTrue(weapon.getDamageValue() == beforeDamage + 1,
+                    "Creative shot did not wear weapon carrying Unbreakable NBT: " + firearm);
+            helper.assertTrue(!weapon.getOrCreateTag().getBoolean("Unbreakable"),
+                    "Weapon retained conflicting Unbreakable NBT after a shot: " + firearm);
+            helper.assertTrue(getTestAmmo(weapon) == 2,
+                    "Creative shot consumed ammunition while clearing Unbreakable NBT: " + firearm);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
     public static void everyFirearmCanFireWithAnEmptyMagazineInCreative(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getAbilities().instabuild = true;
