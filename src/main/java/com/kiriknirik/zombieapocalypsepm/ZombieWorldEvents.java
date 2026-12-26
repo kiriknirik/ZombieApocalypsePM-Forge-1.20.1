@@ -69,6 +69,8 @@ public final class ZombieWorldEvents {
     private static final Set<String> QUEUED_MILITARY_WRECKS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_GAS_STATIONS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
+    private static final int LOCATION_REGION_CHUNKS = 9;
+    private static final int LOCATION_TOTAL_WEIGHT = 15617;
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
@@ -899,59 +901,55 @@ public final class ZombieWorldEvents {
         }
 
         ChunkPos pos = chunk.getPos();
-        long seed = level.getSeed() ^ pos.toLong() * 341873128712L;
-        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(seed);
+
+        // The Overworld is divided into 9x9-chunk regions. Each region has exactly
+        // one deterministic candidate point in its central 3x3 chunks and exactly
+        // one selected location type. This prevents independent rolls from stacking
+        // several different structures around the same area.
+        int regionX = Math.floorDiv(pos.x, LOCATION_REGION_CHUNKS);
+        int regionZ = Math.floorDiv(pos.z, LOCATION_REGION_CHUNKS);
+        long regionSeed = level.getSeed()
+                ^ ((long) regionX * 341873128712L)
+                ^ ((long) regionZ * 132897987541L)
+                ^ 0xD1B54A32D192ED03L;
+        net.minecraft.util.RandomSource regionRandom =
+                net.minecraft.util.RandomSource.create(regionSeed);
+
+        int targetX = regionX * LOCATION_REGION_CHUNKS + 3 + regionRandom.nextInt(3);
+        int targetZ = regionZ * LOCATION_REGION_CHUNKS + 3 + regionRandom.nextInt(3);
+        int locationRoll = regionRandom.nextInt(LOCATION_TOTAL_WEIGHT);
+
+        if (pos.x != targetX || pos.z != targetZ) {
+            return;
+        }
+
         String baseKey = level.dimension().location() + ":" + pos.toLong();
 
-        // The original survivor settlement remains more common than the rare mini-town.
-        if (random.nextInt(200) == 0) {
+        // Weights preserve the old relative spawn frequencies:
+        // house 1/200, mini-town 1/5000, gas station 1/350, base 1/12000,
+        // checkpoint 1/500, wreck 1/700, camp 1/1400, settlement 1/9000.
+        if (locationRoll < 6300) {
             String key = baseKey + ":outpost";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, false));
-        }
-
-        net.minecraft.util.RandomSource cityRandom = net.minecraft.util.RandomSource.create(seed ^ 0x5DEECE66DL);
-        if (cityRandom.nextInt(5000) == 0) {
+        } else if (locationRoll < 6552) {
             String key = baseKey + ":city";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, true));
-        }
-
-        // Abandoned gas stations are uncommon, but frequent enough to find while exploring.
-        net.minecraft.util.RandomSource gasRandom = net.minecraft.util.RandomSource.create(seed ^ 0xBB67AE8584CAA73BL);
-        if (gasRandom.nextInt(350) == 0) {
+        } else if (locationRoll < 10152) {
             String key = baseKey + ":gas_station";
             if (QUEUED_GAS_STATIONS.add(key)) GAS_STATION_QUEUE.add(new PendingGasStation(level, pos));
-        }
-
-        // Large military compounds are extremely rare and generate independently
-        // from survivor houses and towns.
-        net.minecraft.util.RandomSource militaryRandom = net.minecraft.util.RandomSource.create(seed ^ 0x6A09E667F3BCC909L);
-        if (militaryRandom.nextInt(12000) == 0) {
+        } else if (locationRoll < 10257) {
             String key = baseKey + ":military";
             if (QUEUED_MILITARY_BASES.add(key)) MILITARY_BASE_QUEUE.add(new PendingMilitaryBase(level, pos));
-        }
-
-        net.minecraft.util.RandomSource checkpointRandom = net.minecraft.util.RandomSource.create(seed ^ 0x510E527FADE682D1L);
-        if (checkpointRandom.nextInt(500) == 0) {
+        } else if (locationRoll < 12777) {
             String key = baseKey + ":checkpoint";
             if (QUEUED_CHECKPOINTS.add(key)) CHECKPOINT_QUEUE.add(new PendingCheckpoint(level, pos));
-        }
-
-        // Crashed military trucks are occasional roadside discoveries, independent of checkpoints.
-        net.minecraft.util.RandomSource wreckRandom = net.minecraft.util.RandomSource.create(seed ^ 0x1F83D9ABFB41BD6BL);
-        if (wreckRandom.nextInt(700) == 0) {
+        } else if (locationRoll < 14577) {
             String key = baseKey + ":military_wreck";
             if (QUEUED_MILITARY_WRECKS.add(key)) MILITARY_WRECK_QUEUE.add(new PendingMilitaryWreck(level, pos));
-        }
-
-        // Small survivor camps are more common than the large three-house settlement.
-        net.minecraft.util.RandomSource campRandom = net.minecraft.util.RandomSource.create(seed ^ 0xA54FF53A5F1D36F1L);
-        if (campRandom.nextInt(1400) == 0) {
+        } else if (locationRoll < 15477) {
             String key = baseKey + ":survivor_camp";
             if (QUEUED_SURVIVOR_CAMPS.add(key)) SURVIVOR_CAMP_QUEUE.add(new PendingSurvivorCamp(level, pos));
-        }
-
-        net.minecraft.util.RandomSource settlementRandom = net.minecraft.util.RandomSource.create(seed ^ 0x3C6EF372FE94F82AL);
-        if (settlementRandom.nextInt(9000) == 0) {
+        } else {
             String key = baseKey + ":settlement";
             if (QUEUED_SETTLEMENTS.add(key)) SETTLEMENT_QUEUE.add(new PendingSurvivorSettlement(level, pos));
         }
@@ -1236,7 +1234,7 @@ public final class ZombieWorldEvents {
                             if (hasGasStation(level, candidate) || hasSurvivorHouse(level, candidate)
                                     || hasMiniTown(level, candidate) || hasSurvivorSettlement(level, candidate)
                                     || hasCheckpoint(level, candidate) || isInsideMilitaryBaseFootprint(level, candidate)
-                                    || hasNearbyStructure(level, candidate, 4)) continue;
+                                    || hasNearbyStructure(level, candidate, 6)) continue;
                             buildAbandonedGasStation(level, candidate);
                             destination = candidate;
                             created = true;
@@ -1332,7 +1330,7 @@ public final class ZombieWorldEvents {
             String campKey = camp.level().dimension().location() + ":" + camp.pos().toLong() + ":survivor_camp";
             try {
                 if (camp.level().hasChunkAt(new BlockPos(camp.pos().getMinBlockX(), 64, camp.pos().getMinBlockZ()))
-                        && !hasNearbyStructure(camp.level(), camp.pos(), 4)) {
+                        && !hasNearbyStructure(camp.level(), camp.pos(), 6)) {
                     buildSurvivorCamp(camp.level(), camp.pos(), false);
                 }
             } finally {
@@ -1347,7 +1345,7 @@ public final class ZombieWorldEvents {
             try {
                 if (settlement.level().hasChunkAt(new BlockPos(settlement.pos().getMinBlockX(), 64,
                         settlement.pos().getMinBlockZ())) && !hasSurvivorSettlement(settlement.level(), settlement.pos())
-                        && !hasNearbyStructure(settlement.level(), settlement.pos(), 4)) {
+                        && !hasNearbyStructure(settlement.level(), settlement.pos(), 6)) {
                     buildSurvivorSettlement(settlement.level(), settlement.pos());
                 }
             } finally {
@@ -1370,7 +1368,7 @@ public final class ZombieWorldEvents {
                         && !hasSurvivorSettlement(gasLevel, gasPos)
                         && !hasCheckpoint(gasLevel, gasPos)
                         && !isInsideMilitaryBaseFootprint(gasLevel, gasPos)
-                        && !hasNearbyStructure(gasLevel, gasPos, 4)) {
+                        && !hasNearbyStructure(gasLevel, gasPos, 6)) {
                     buildAbandonedGasStation(gasLevel, gasPos);
                 }
             } finally {
@@ -1386,7 +1384,7 @@ public final class ZombieWorldEvents {
                 ServerLevel wreckLevel = wreck.level();
                 ChunkPos wreckPos = wreck.pos();
                 if (wreckLevel.hasChunkAt(new BlockPos(wreckPos.getMinBlockX(), 64, wreckPos.getMinBlockZ()))
-                        && !hasNearbyStructure(wreckLevel, wreckPos, 4)) {
+                        && !hasNearbyStructure(wreckLevel, wreckPos, 6)) {
                     buildOverturnedMilitaryTruck(wreckLevel, wreckPos,
                             net.minecraft.util.RandomSource.create(wreckLevel.getSeed() ^ wreckPos.toLong() * 341873128712L ^ 0x1F83D9ABFB41BD6BL));
                 }
@@ -1405,7 +1403,7 @@ public final class ZombieWorldEvents {
                 if (checkpointLevel.hasChunkAt(new BlockPos(checkpointPos.getMinBlockX(), 64, checkpointPos.getMinBlockZ()))) {
                     if (hasCheckpoint(checkpointLevel, checkpointPos)) {
                         ensureMilitaryCheckpointKeycard(checkpointLevel, checkpointPos);
-                    } else if (!hasNearbyStructure(checkpointLevel, checkpointPos, 4)) {
+                    } else if (!hasNearbyStructure(checkpointLevel, checkpointPos, 6)) {
                         buildMilitaryCheckpoint(checkpointLevel, checkpointPos,
                                 net.minecraft.util.RandomSource.create(checkpointLevel.getSeed() ^ checkpointPos.toLong() * 341873128712L ^ 0x510E527FADE682D1L));
                     }
@@ -1448,20 +1446,20 @@ public final class ZombieWorldEvents {
             net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                     pending.miniTown() ? seed ^ 0x5DEECE66DL : seed);
             if (pending.miniTown()) {
-                if (random.nextInt(5000) != 0 || hasMiniTown(level, pos)
+                if (hasMiniTown(level, pos)
                         || hasSurvivorHouse(level, pos) || hasGasStation(level, pos)
                         || hasSurvivorSettlement(level, pos) || hasCheckpoint(level, pos)
                         || isInsideMilitaryBaseFootprint(level, pos)
-                        || hasNearbyStructure(level, pos, 4)) return;
+                        || hasNearbyStructure(level, pos, 6)) return;
                 buildMiniTown(level, pos, random);
             } else {
                 // One small house at most per chunk. Keep its complete 5x5 footprint
                 // inside that chunk so neighboring chunk generation can never stack
                 // or overlap houses. Also leave towns, settlements and military bases intact.
-                if (random.nextInt(200) != 0 || hasMiniTown(level, pos)
+                if (hasMiniTown(level, pos)
                         || hasGasStation(level, pos) || hasSurvivorSettlement(level, pos)
                         || hasCheckpoint(level, pos) || isInsideMilitaryBaseFootprint(level, pos)
-                        || hasNearbyStructure(level, pos, 4)) return;
+                        || hasNearbyStructure(level, pos, 6)) return;
 
                 int x = pos.getMinBlockX() + 5;
                 int z = pos.getMinBlockZ() + 5;
