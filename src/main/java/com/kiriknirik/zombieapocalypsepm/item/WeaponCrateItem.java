@@ -56,7 +56,7 @@ public final class WeaponCrateItem extends Item {
         return InteractionResultHolder.sidedSuccess(crate, false);
     }
 
-    private static ItemStack rollReward(int roll, boolean elite, net.minecraft.util.RandomSource random) {
+    static ItemStack rollReward(int roll, boolean elite, net.minecraft.util.RandomSource random) {
         ItemStack reward;
         if (elite) {
             // The AK-47 component is exclusive to elite crates and deliberately very rare.

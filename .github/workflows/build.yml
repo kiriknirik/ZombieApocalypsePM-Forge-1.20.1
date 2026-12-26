@@ -18,6 +18,8 @@ jobs:
           gradle-version: '8.8'
       - name: Build Forge mod
         run: gradle build --no-daemon
+      - name: Run Forge GameTests
+        run: gradle runGameTestServer --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: ZombieApocalypsePM-Forge-1.20.1

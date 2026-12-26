@@ -2,6 +2,7 @@ package com.kiriknirik.zombieapocalypsepm;
 
 import com.mojang.brigadier.Command;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
+import com.kiriknirik.zombieapocalypsepm.item.WeaponDurability;
 import com.kiriknirik.zombieapocalypsepm.registry.ModBlocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -528,7 +529,14 @@ public final class MetroWorldEvents {
     private static void setMetroLootIfRolled(ChestBlockEntity chest, int slot,
                                               net.minecraft.util.RandomSource random,
                                               int chance, ItemStack stack) {
-        chest.setItem(slot, random.nextInt(100) < chance ? stack : ItemStack.EMPTY);
+        if (random.nextInt(100) < chance) {
+            if (WeaponDurability.isWeapon(stack)) {
+                WeaponDurability.initializeLootCondition(stack, random);
+            }
+            chest.setItem(slot, stack);
+        } else {
+            chest.setItem(slot, ItemStack.EMPTY);
+        }
     }
 
     /**
@@ -555,8 +563,12 @@ public final class MetroWorldEvents {
                                                       int chance) {
         for (int slot = 0; slot < chest.getContainerSize(); slot++) {
             ItemStack stack = chest.getItem(slot);
-            if (!stack.isEmpty() && stack.is(item) && random.nextInt(100) >= chance) {
-                chest.setItem(slot, ItemStack.EMPTY);
+            if (!stack.isEmpty() && stack.is(item)) {
+                if (random.nextInt(100) >= chance) {
+                    chest.setItem(slot, ItemStack.EMPTY);
+                } else if (WeaponDurability.isWeapon(stack)) {
+                    WeaponDurability.initializeLootCondition(stack, random);
+                }
             }
         }
     }
