@@ -42,7 +42,7 @@ public final class RepairWorkbenchMenu extends AbstractContainerMenu {
         addSlot(new Slot(container, 0, 44, 35) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return WeaponDurability.isWeapon(stack);
+                return WeaponDurability.canAcceptForRepair(stack);
             }
         });
         addSlot(new Slot(container, 1, 80, 35) {
@@ -77,16 +77,8 @@ public final class RepairWorkbenchMenu extends AbstractContainerMenu {
     }
 
     public static ItemStack createResult(ItemStack weapon, ItemStack parts) {
-        if (weapon.isEmpty() || !WeaponDurability.isWeapon(weapon)
-                || !weapon.isDamageableItem() || weapon.getDamageValue() <= 0
-                || parts.isEmpty() || !parts.is(ModItems.WEAPON_PARTS.get())) {
-            return ItemStack.EMPTY;
-        }
-
-        ItemStack repaired = weapon.copy();
-        int repairAmount = Math.max(1, (int) Math.ceil(weapon.getMaxDamage() * 0.25D));
-        repaired.setDamageValue(Math.max(0, weapon.getDamageValue() - repairAmount));
-        return repaired;
+        if (parts.isEmpty() || !parts.is(ModItems.WEAPON_PARTS.get())) return ItemStack.EMPTY;
+        return WeaponDurability.createRepairResult(weapon);
     }
 
     @Override
@@ -103,7 +95,7 @@ public final class RepairWorkbenchMenu extends AbstractContainerMenu {
             slot.onQuickCraft(stack, original);
         } else if (index < 3) {
             if (!moveItemStackTo(stack, 3, 39, true)) return ItemStack.EMPTY;
-        } else if (WeaponDurability.isWeapon(stack)) {
+        } else if (WeaponDurability.canAcceptForRepair(stack)) {
             if (!moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
         } else if (stack.is(ModItems.WEAPON_PARTS.get())) {
             if (!moveItemStackTo(stack, 1, 2, false)) return ItemStack.EMPTY;

@@ -16,6 +16,7 @@ import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import com.kiriknirik.zombieapocalypsepm.registry.ModBlocks;
 import com.kiriknirik.zombieapocalypsepm.block.MilitaryAccessDoorBlock;
 import com.kiriknirik.zombieapocalypsepm.item.WeaponDamage;
+import com.kiriknirik.zombieapocalypsepm.item.WeaponDurability;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Player;
@@ -3530,14 +3531,18 @@ public final class ZombieWorldEvents {
     /** Rolls one civilian firearm from an ordinary weapon crate. */
     private static ItemStack rollOrdinaryWeapon(net.minecraft.util.RandomSource random) {
         int roll = random.nextInt(100);
-        if (roll < 22) return new ItemStack(ModItems.PM.get());
-        if (roll < 42) return new ItemStack(ModItems.GLOCK_17.get());
-        if (roll < 54) return new ItemStack(ModItems.NAGANT_M1895.get());
-        if (roll < 60) return new ItemStack(ModItems.COLT_PYTHON.get());
-        if (roll < 75) return new ItemStack(ModItems.BERETTA_92FS.get());
-        if (roll < 87) return new ItemStack(ModItems.DOUBLE_BARREL.get());
-        if (roll < 94) return new ItemStack(ModItems.WINCHESTER_1894.get());
-        return new ItemStack(ModItems.MOSBERG_500.get());
+        ItemStack weapon;
+        if (roll < 22) weapon = new ItemStack(ModItems.PM.get());
+        else if (roll < 42) weapon = new ItemStack(ModItems.GLOCK_17.get());
+        else if (roll < 54) weapon = new ItemStack(ModItems.NAGANT_M1895.get());
+        else if (roll < 60) weapon = new ItemStack(ModItems.COLT_PYTHON.get());
+        else if (roll < 75) weapon = new ItemStack(ModItems.BERETTA_92FS.get());
+        else if (roll < 87) weapon = new ItemStack(ModItems.DOUBLE_BARREL.get());
+        else if (roll < 94) weapon = new ItemStack(ModItems.WINCHESTER_1894.get());
+        else weapon = new ItemStack(ModItems.MOSBERG_500.get());
+
+        WeaponDurability.initializeLootCondition(weapon, random);
+        return weapon;
     }
 
     private static void fillSurvivorChest(net.minecraft.world.level.block.entity.ChestBlockEntity chest,

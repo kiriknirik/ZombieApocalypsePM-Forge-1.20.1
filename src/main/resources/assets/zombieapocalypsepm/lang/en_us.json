@@ -77,5 +77,6 @@
   "gui.zombieapocalypsepm.repair_part": "Part",
   "gui.zombieapocalypsepm.repair_result": "Result",
   "tooltip.zombieapocalypsepm.weapon_durability": "Durability: %1$s / %2$s shots",
-  "message.zombieapocalypsepm.weapon_broken": "This weapon is broken. Repair it at a Repair Workbench."
+  "tooltip.zombieapocalypsepm.weapon_repairs_left": "Repairs remaining: %1$s",
+  "message.zombieapocalypsepm.weapon_broken": "The weapon has broken completely and was discarded."
 }

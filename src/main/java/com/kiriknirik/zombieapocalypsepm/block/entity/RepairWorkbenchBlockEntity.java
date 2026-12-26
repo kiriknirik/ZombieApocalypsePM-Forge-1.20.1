@@ -103,7 +103,7 @@ public final class RepairWorkbenchBlockEntity extends BlockEntity implements Men
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (slot == 0) return WeaponDurability.isWeapon(stack);
+        if (slot == 0) return WeaponDurability.canAcceptForRepair(stack);
         if (slot == 1) return stack.is(ModItems.WEAPON_PARTS.get());
         return false;
     }

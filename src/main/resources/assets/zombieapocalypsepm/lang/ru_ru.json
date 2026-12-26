@@ -77,5 +77,6 @@
   "gui.zombieapocalypsepm.repair_part": "Деталь",
   "gui.zombieapocalypsepm.repair_result": "Результат",
   "tooltip.zombieapocalypsepm.weapon_durability": "Прочность: %1$s / %2$s выстр.",
-  "message.zombieapocalypsepm.weapon_broken": "Оружие сломано. Почините его на ремонтном верстаке."
+  "tooltip.zombieapocalypsepm.weapon_repairs_left": "Осталось ремонтов: %1$s",
+  "message.zombieapocalypsepm.weapon_broken": "Оружие окончательно сломалось и было выброшено."
 }

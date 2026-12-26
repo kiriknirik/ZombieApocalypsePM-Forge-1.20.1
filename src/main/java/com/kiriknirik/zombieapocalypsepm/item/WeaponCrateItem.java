@@ -42,7 +42,7 @@ public final class WeaponCrateItem extends Item {
             return InteractionResultHolder.fail(crate);
         }
 
-        ItemStack reward = rollReward(level.random.nextInt(100), elite);
+        ItemStack reward = rollReward(level.random.nextInt(100), elite, level.random);
         if (!player.getAbilities().instabuild) {
             crate.shrink(1);
         }
@@ -56,31 +56,35 @@ public final class WeaponCrateItem extends Item {
         return InteractionResultHolder.sidedSuccess(crate, false);
     }
 
-    private static ItemStack rollReward(int roll, boolean elite) {
+    private static ItemStack rollReward(int roll, boolean elite, net.minecraft.util.RandomSource random) {
+        ItemStack reward;
         if (elite) {
             // The AK-47 component is exclusive to elite crates and deliberately very rare.
             if (roll < 5) return new ItemStack(ModItems.AK_PART.get());
-            if (roll < 48) return new ItemStack(ModItems.PP19_BIZON.get());
-            if (roll < 81) return new ItemStack(ModItems.MP5.get());
-            return new ItemStack(ModItems.VSS.get());
+            if (roll < 48) reward = new ItemStack(ModItems.PP19_BIZON.get());
+            else if (roll < 81) reward = new ItemStack(ModItems.MP5.get());
+            else reward = new ItemStack(ModItems.VSS.get());
+        } else {
+            // Standard weapon crate: MP5, SKS and M1 Carbine are now obtainable,
+            // while the AK-47 itself remains craft-only.
+            if (roll < 15) reward = new ItemStack(ModItems.PM.get());                 // 15%
+            else if (roll < 28) reward = new ItemStack(ModItems.GLOCK_17.get());      // 13%
+            else if (roll < 35) reward = new ItemStack(ModItems.NAGANT_M1895.get());  // 7%
+            else if (roll < 40) reward = new ItemStack(ModItems.COLT_PYTHON.get());   // 5%
+            else if (roll < 48) reward = new ItemStack(ModItems.BERETTA_92FS.get());  // 8%
+            else if (roll < 56) reward = new ItemStack(ModItems.DOUBLE_BARREL.get()); // 8%
+            else if (roll < 63) reward = new ItemStack(ModItems.WINCHESTER_1894.get());// 7%
+            else if (roll < 70) reward = new ItemStack(ModItems.MOSBERG_500.get());   // 7%
+            else if (roll < 73) reward = new ItemStack(ModItems.APS.get());           // 3%
+            else if (roll < 78) reward = new ItemStack(ModItems.PP19_BIZON.get());    // 5%
+            else if (roll < 83) reward = new ItemStack(ModItems.SAIGA_12.get());      // 5%
+            else if (roll < 91) reward = new ItemStack(ModItems.MP5.get());           // 8%
+            else if (roll < 96) reward = new ItemStack(ModItems.SKS.get());           // 5%
+            else reward = new ItemStack(ModItems.M1_CARBINE.get());                   // 4%
         }
 
-        // Standard weapon crate: MP5, SKS and M1 Carbine are now obtainable,
-        // while the AK-47 itself remains craft-only.
-        if (roll < 15) return new ItemStack(ModItems.PM.get());                 // 15%
-        if (roll < 28) return new ItemStack(ModItems.GLOCK_17.get());            // 13%
-        if (roll < 35) return new ItemStack(ModItems.NAGANT_M1895.get());        // 7%
-        if (roll < 40) return new ItemStack(ModItems.COLT_PYTHON.get());         // 5%
-        if (roll < 48) return new ItemStack(ModItems.BERETTA_92FS.get());        // 8%
-        if (roll < 56) return new ItemStack(ModItems.DOUBLE_BARREL.get());       // 8%
-        if (roll < 63) return new ItemStack(ModItems.WINCHESTER_1894.get());     // 7%
-        if (roll < 70) return new ItemStack(ModItems.MOSBERG_500.get());         // 7%
-        if (roll < 73) return new ItemStack(ModItems.APS.get());                 // 3%
-        if (roll < 78) return new ItemStack(ModItems.PP19_BIZON.get());          // 5%
-        if (roll < 83) return new ItemStack(ModItems.SAIGA_12.get());            // 5%
-        if (roll < 91) return new ItemStack(ModItems.MP5.get());                 // 8%
-        if (roll < 96) return new ItemStack(ModItems.SKS.get());                 // 5%
-        return new ItemStack(ModItems.M1_CARBINE.get());                         // 4%
+        WeaponDurability.initializeLootCondition(reward, random);
+        return reward;
     }
 
     public static final class RouletteHandler {
