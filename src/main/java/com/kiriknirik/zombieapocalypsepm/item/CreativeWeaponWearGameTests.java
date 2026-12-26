@@ -55,7 +55,7 @@ public final class CreativeWeaponWearGameTests {
 
     @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void creativeWeaponsIgnoreAndClearVanillaUnbreakableFlag(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Player player = helper.makeMockPlayer();
         player.getAbilities().instabuild = true;
 
         for (Item firearm : firearms()) {
@@ -81,7 +81,7 @@ public final class CreativeWeaponWearGameTests {
 
     @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
     public static void everyFirearmIsBlockedWithAnEmptyMagazineInCreative(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Player player = helper.makeMockPlayer();
         player.getAbilities().instabuild = true;
 
         for (Item firearm : firearms()) {
