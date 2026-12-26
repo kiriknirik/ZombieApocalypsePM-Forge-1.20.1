@@ -319,7 +319,8 @@ public final class MetroWorldEvents {
                 && !chest.getPersistentData().getBoolean(BLUE_CARD_CACHE_MARKER)) {
             chest.setItem(0, ItemStack.EMPTY);
             setMetroLootIfRolled(chest, 1, level.random, 65, new ItemStack(Items.IRON_INGOT, 4));
-            setMetroLootIfRolled(chest, 2, level.random, 60, new ItemStack(Items.GUNPOWDER, 3));
+            setMetroLootIfRolled(chest, 2, level.random, 40,
+                    new ItemStack(Items.GUNPOWDER, 2 + level.random.nextInt(2)));
             setMetroLootIfRolled(chest, 3, level.random, 50, new ItemStack(ModItems.BANDAGE.get(), 2));
             chest.getPersistentData().putBoolean(BLUE_CARD_CACHE_MARKER, true);
             chest.getPersistentData().putBoolean(MAIN_HALL_RANDOM_LOOT_MARKER, true);
@@ -330,7 +331,7 @@ public final class MetroWorldEvents {
         if (level.getBlockEntity(supplyChestPos) instanceof ChestBlockEntity chest
                 && !chest.getPersistentData().getBoolean(MAIN_HALL_RANDOM_LOOT_MARKER)) {
             applyExistingMetroLootChance(chest, level.random, Items.IRON_INGOT, 65);
-            applyExistingMetroLootChance(chest, level.random, Items.GUNPOWDER, 60);
+            applyExistingMetroGunpowderLoot(chest, level.random, 40);
             applyExistingMetroLootChance(chest, level.random, ModItems.BANDAGE.get(), 50);
             chest.getPersistentData().putBoolean(MAIN_HALL_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
@@ -346,7 +347,7 @@ public final class MetroWorldEvents {
         if (level.getBlockEntity(blueRoomChestPos) instanceof ChestBlockEntity chest
                 && !chest.getPersistentData().getBoolean(BLUE_ROOM_RANDOM_LOOT_MARKER)) {
             applyExistingMetroLootChance(chest, level.random, Items.IRON_INGOT, 65);
-            applyExistingMetroLootChance(chest, level.random, Items.GUNPOWDER, 60);
+            applyExistingMetroGunpowderLoot(chest, level.random, 40);
             applyExistingMetroLootChance(chest, level.random, Items.BREAD, 55);
             applyExistingMetroLootChance(chest, level.random, Items.IRON_NUGGET, 60);
             applyExistingMetroLootChance(chest, level.random, ModItems.DOSIMETER.get(), 35);
@@ -512,7 +513,8 @@ public final class MetroWorldEvents {
         if(level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
             chest.clearContent();
             setMetroLootIfRolled(chest, 0, level.random, 65, new ItemStack(Items.IRON_INGOT, 5));
-            setMetroLootIfRolled(chest, 1, level.random, 60, new ItemStack(Items.GUNPOWDER, 4));
+            setMetroLootIfRolled(chest, 1, level.random, 40,
+                    new ItemStack(Items.GUNPOWDER, 2 + level.random.nextInt(2)));
             setMetroLootIfRolled(chest, 2, level.random, 55, new ItemStack(Items.BREAD, 3));
             setMetroLootIfRolled(chest, 3, level.random, 60, new ItemStack(Items.IRON_NUGGET, 12));
             setMetroLootIfRolled(chest, 4, level.random, 35, new ItemStack(ModItems.DOSIMETER.get()));
@@ -533,6 +535,20 @@ public final class MetroWorldEvents {
      * One-time migration for existing stations: remove some of the old guaranteed items
      * without adding anything back or disturbing keycards and unrelated player items.
      */
+    private static void applyExistingMetroGunpowderLoot(ChestBlockEntity chest,
+                                                          net.minecraft.util.RandomSource random,
+                                                          int chance) {
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            ItemStack stack = chest.getItem(slot);
+            if (stack.isEmpty() || !stack.is(Items.GUNPOWDER)) continue;
+            if (random.nextInt(100) >= chance) {
+                chest.setItem(slot, ItemStack.EMPTY);
+            } else if (stack.getCount() > 3) {
+                stack.setCount(2 + random.nextInt(2));
+            }
+        }
+    }
+
     private static void applyExistingMetroLootChance(ChestBlockEntity chest,
                                                       net.minecraft.util.RandomSource random,
                                                       net.minecraft.world.item.Item item,

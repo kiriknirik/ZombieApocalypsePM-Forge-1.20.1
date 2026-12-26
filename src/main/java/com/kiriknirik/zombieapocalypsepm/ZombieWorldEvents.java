@@ -2021,9 +2021,9 @@ public final class ZombieWorldEvents {
                             ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.PM_AMMO.get(), 1 + random.nextInt(3))
                             : roll < 40
                             ? new ItemStack(com.kiriknirik.zombieapocalypsepm.registry.ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2))
-                            : roll < 70
+                            : roll < 85
                             ? new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3))
-                            : new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(3));
+                            : new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
                     if (chest.getItem(slot).isEmpty()) chest.setItem(slot, loot);
                 }
                 // Roll independently for each of the two cargo chests.
@@ -2252,16 +2252,23 @@ public final class ZombieWorldEvents {
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             int rolls = 4 + random.nextInt(3);
             for (int i = 0; i < rolls; i++) {
-                ItemStack loot = switch (random.nextInt(6)) {
-                    case 0 -> new ItemStack(ModItems.PM_AMMO.get(), 2 + random.nextInt(4));
-                    case 1 -> new ItemStack(ModItems.AK47_AMMO.get(), 2 + random.nextInt(4));
-                    case 2 -> new ItemStack(Items.COOKED_BEEF, 1 + random.nextInt(3));
-                    case 3 -> new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
-                    case 4 -> new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(4));
-                    default -> random.nextBoolean()
+                int lootRoll = random.nextInt(24);
+                ItemStack loot;
+                if (lootRoll < 4) {
+                    loot = new ItemStack(ModItems.PM_AMMO.get(), 2 + random.nextInt(4));
+                } else if (lootRoll < 8) {
+                    loot = new ItemStack(ModItems.AK47_AMMO.get(), 2 + random.nextInt(4));
+                } else if (lootRoll < 12) {
+                    loot = new ItemStack(Items.COOKED_BEEF, 1 + random.nextInt(3));
+                } else if (lootRoll < 16) {
+                    loot = new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
+                } else if (lootRoll < 19) {
+                    loot = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
+                } else {
+                    loot = random.nextBoolean()
                             ? new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2))
                             : new ItemStack(ModItems.MEDKIT.get(), 1);
-                };
+                }
                 chest.setItem(random.nextInt(chest.getContainerSize()), loot);
             }
             // Weapon parts are rare checkpoint-only loot: a small 1–2 piece stack.
@@ -2327,15 +2334,15 @@ public final class ZombieWorldEvents {
             if (!militaryRollDone && !yellowRollDone) {
                 rollExclusiveCheckpointKeycard(chest, random);
             } else if (militaryRollDone && !yellowRollDone) {
-                // The 12.5% military roll already failed. Conditional odds keep
-                // the yellow card's overall chance at 4% across all checkpoints.
-                if (random.nextInt(7000) < 320) {
+                // The 5% military roll already failed. Conditional odds preserve
+                // the yellow card's 4% overall chance across all checkpoints.
+                if (random.nextInt(95) < 4) {
                     addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.YELLOW_KEYCARD.get()));
                 }
             } else if (!militaryRollDone && yellowRollDone) {
                 // The 4% yellow roll already failed. Conditional odds preserve
-                // the military card's 12.5% overall chance.
-                if (random.nextInt(192) < 25) {
+                // the military card's new 5% overall chance.
+                if (random.nextInt(96) < 5) {
                     addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
                 }
             }
@@ -2653,14 +2660,14 @@ public final class ZombieWorldEvents {
         addMilitaryBaseLoot(chest, random, new ItemStack(keycard));
     }
 
-    /** One mutually exclusive checkpoint access-card roll: 12.5% military, 4% yellow. */
+    /** One mutually exclusive checkpoint access-card roll: 5% military, 4% yellow. */
     private static void rollExclusiveCheckpointKeycard(
             net.minecraft.world.level.block.entity.ChestBlockEntity chest,
             net.minecraft.util.RandomSource random) {
-        int roll = random.nextInt(2000);
-        if (roll < 250) {
+        int roll = random.nextInt(10000);
+        if (roll < 500) {
             addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MILITARY_KEYCARD.get()));
-        } else if (roll < 330) {
+        } else if (roll < 900) {
             addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.YELLOW_KEYCARD.get()));
         }
     }
@@ -3184,24 +3191,24 @@ public final class ZombieWorldEvents {
         if (room == 0) {
             if (roll < 30) return new ItemStack(Items.BREAD, 1 + random.nextInt(3));
             if (roll < 55) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-            if (roll < 70) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(3));
-            if (roll < 85) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
-            if (roll < 95) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
+            if (roll < 63) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
+            if (roll < 78) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
+            if (roll < 88) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
             return new ItemStack(ModItems.MEDKIT.get(), 1);
         }
         if (room == 1) {
             if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
             if (roll < 40) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-            if (roll < 65) return new ItemStack(Items.GUNPOWDER, 2 + random.nextInt(3));
-            if (roll < 75) return rollCommonGasStationAmmo(random, 2 + random.nextInt(3));
-            if (roll < 85) return new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
+            if (roll < 50) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
+            if (roll < 60) return rollCommonGasStationAmmo(random, 2 + random.nextInt(3));
+            if (roll < 70) return new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
             return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
         }
         if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         if (roll < 45) return new ItemStack(Items.IRON_NUGGET, 3 + random.nextInt(6));
         if (roll < 60) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-        if (roll < 83) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(3));
-        if (roll < 90) return rollCommonGasStationAmmo(random, 2 + random.nextInt(3));
+        if (roll < 70) return new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
+        if (roll < 80) return rollCommonGasStationAmmo(random, 2 + random.nextInt(3));
         return new ItemStack(ModItems.MEDKIT.get(), 1);
     }
 
@@ -3517,9 +3524,9 @@ public final class ZombieWorldEvents {
                 else stack = new ItemStack(ModItems.BERETTA_92FS_AMMO.get(), 1 + random.nextInt(2));
             } else if (choice < 22) {
                 stack = new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
-            } else if (choice < 62) {
-                stack = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(4));
-            } else if (choice < 84) {
+            } else if (choice < 37) {
+                stack = new ItemStack(Items.GUNPOWDER, 1 + random.nextInt(2));
+            } else if (choice < 71) {
                 stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
             } else if (choice < 97) {
                 stack = new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
