@@ -34,7 +34,7 @@ public final class CreativeWeaponWearGameTests {
 
         for (Item firearm : firearms()) {
             ItemStack weapon = new ItemStack(firearm);
-            setTestAmmo(weapon, 2);
+            setTestAmmo(weapon, 1);
             prepareWeapon(weapon);
             player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
 
@@ -44,8 +44,8 @@ public final class CreativeWeaponWearGameTests {
 
             helper.assertTrue(weapon.getDamageValue() == beforeDamage + 1,
                     "Actual creative shot did not damage the weapon: " + firearm);
-            helper.assertTrue(getTestAmmo(weapon) == beforeAmmo,
-                    "Creative shot consumed loaded ammunition: " + firearm);
+            helper.assertTrue(getTestAmmo(weapon) == beforeAmmo && beforeAmmo == 1,
+                    "Creative shot consumed the last loaded cartridge: " + firearm);
             helper.assertTrue(player.getAbilities().instabuild,
                     "Test player unexpectedly left creative mode.");
         }
@@ -80,7 +80,7 @@ public final class CreativeWeaponWearGameTests {
     }
 
     @GameTest(template = "empty3x3x3", templateNamespace = "forge")
-    public static void everyFirearmCanFireWithAnEmptyMagazineInCreative(GameTestHelper helper) {
+    public static void everyFirearmIsBlockedWithAnEmptyMagazineInCreative(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getAbilities().instabuild = true;
 
@@ -93,10 +93,10 @@ public final class CreativeWeaponWearGameTests {
             int beforeDamage = weapon.getDamageValue();
             firearm.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
-            helper.assertTrue(weapon.getDamageValue() == beforeDamage + 1,
-                    "Empty-magazine creative shot was blocked or did not damage the weapon: " + firearm);
+            helper.assertTrue(weapon.getDamageValue() == beforeDamage,
+                    "Empty-magazine creative weapon fired or lost durability: " + firearm);
             helper.assertTrue(getTestAmmo(weapon) == 0,
-                    "Empty-magazine creative shot changed the ammunition count: " + firearm);
+                    "Empty-magazine creative weapon changed its ammunition count: " + firearm);
         }
 
         helper.succeed();
