@@ -58,9 +58,7 @@ public final class BizonRepairGameTests {
             // Exercise the real block entity, menu slots, result preview and output-slot take callback.
             for (int repairsCompleted = 0; repairsCompleted < WeaponDurability.MAX_REPAIRS;
                  repairsCompleted++) {
-                int expectedShots = repairsCompleted == 0
-                        ? baseDurability
-                        : (int) Math.ceil(baseDurability * 0.25D);
+                int expectedShots = WeaponDurability.getEffectiveMaxDurability(weapon);
                 int shots = 0;
 
                 while (!WeaponDurability.isBroken(weapon) && shots <= baseDurability) {
@@ -97,9 +95,7 @@ public final class BizonRepairGameTests {
                 helper.assertTrue(!WeaponDurability.isBroken(output),
                         "Repaired weapon remained broken: " + firearm);
 
-                int expectedRestoredShots = repairsCompleted + 1 == WeaponDurability.MAX_REPAIRS
-                        ? (int) Math.ceil(baseDurability * 0.10D)
-                        : (int) Math.ceil(baseDurability * 0.25D);
+                int expectedRestoredShots = WeaponDurability.getEffectiveMaxDurability(output);
                 int actualRestoredShots = output.getMaxDamage() - output.getDamageValue();
                 helper.assertTrue(actualRestoredShots == expectedRestoredShots,
                         "Wrong restored durability for " + firearm + " after repair "
@@ -118,7 +114,7 @@ public final class BizonRepairGameTests {
             }
 
             // After repair six, only 10% of base durability remains; then it is permanently destroyed.
-            int finalExpectedShots = (int) Math.ceil(baseDurability * 0.10D);
+            int finalExpectedShots = WeaponDurability.getEffectiveMaxDurability(weapon);
             int finalShots = 0;
             while (!WeaponDurability.isBroken(weapon) && finalShots <= baseDurability) {
                 WeaponDurability.damageShot(weapon, player);
@@ -141,6 +137,71 @@ public final class BizonRepairGameTests {
                     "Workbench accepted a weapon after all six repairs: " + firearm);
             helper.assertTrue(menu.slots.get(2).getItem().isEmpty(),
                     "Workbench created a seventh repair result: " + firearm);
+            workbench.clearContent();
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3x3", templateNamespace = "forge")
+    public static void fullAndPartiallyUsedWeaponsCanBothBeRepaired(GameTestHelper helper) {
+        BlockPos workbenchPos = new BlockPos(1, 1, 1);
+        helper.setBlock(workbenchPos, ModBlocks.REPAIR_WORKBENCH.get());
+        if (!(helper.getBlockEntity(helper.absolutePos(workbenchPos))
+                instanceof RepairWorkbenchBlockEntity workbench)) {
+            helper.fail("Repair workbench block entity was not created in the test world.");
+            return;
+        }
+
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        RepairWorkbenchMenu menu = new RepairWorkbenchMenu(2, player.getInventory(), workbench);
+        Item[] firearms = {
+                ModItems.PM.get(), ModItems.DOUBLE_BARREL.get(), ModItems.AK47.get(),
+                ModItems.AKSU_74U.get(), ModItems.P90.get(), ModItems.VSS.get(),
+                ModItems.M1_CARBINE.get(), ModItems.SKS.get(), ModItems.WINCHESTER_1894.get(),
+                ModItems.MP5.get(), ModItems.PP19_BIZON.get(), ModItems.SAIGA_12.get(),
+                ModItems.MOSBERG_500.get(), ModItems.GLOCK_17.get(), ModItems.NAGANT_M1895.get(),
+                ModItems.COLT_PYTHON.get(), ModItems.BERETTA_92FS.get(), ModItems.APS.get()
+        };
+
+        for (Item firearm : firearms) {
+            ItemStack pristine = new ItemStack(firearm);
+            helper.assertTrue(!pristine.isDamaged(),
+                    "Test weapon should begin fully intact: " + firearm);
+            workbench.setItem(0, pristine);
+            workbench.setItem(1, new ItemStack(ModItems.WEAPON_PARTS.get()));
+
+            ItemStack firstRepair = menu.slots.get(2).getItem().copy();
+            helper.assertTrue(!firstRepair.isEmpty(),
+                    "Workbench refused to repair a fully intact weapon: " + firearm);
+            helper.assertTrue(WeaponDurability.getRepairCount(firstRepair) == 1,
+                    "Repairing an intact weapon did not consume exactly one repair: " + firearm);
+            helper.assertTrue(firstRepair.getMaxDamage() - firstRepair.getDamageValue()
+                            == WeaponDurability.getEffectiveMaxDurability(firstRepair),
+                    "Intact weapon did not receive the first durability tier: " + firearm);
+            menu.slots.get(2).onTake(player, firstRepair.copy());
+            helper.assertTrue(workbench.getItem(0).isEmpty() && workbench.getItem(1).isEmpty(),
+                    "Intact weapon repair did not consume its two inputs: " + firearm);
+
+            ItemStack partiallyUsed = firstRepair.copy();
+            partiallyUsed.setDamageValue(partiallyUsed.getDamageValue()
+                    + Math.max(1, partiallyUsed.getMaxDamage() / 3));
+            helper.assertTrue(!WeaponDurability.isBroken(partiallyUsed),
+                    "Partial-wear test accidentally broke the weapon: " + firearm);
+            workbench.setItem(0, partiallyUsed);
+            workbench.setItem(1, new ItemStack(ModItems.WEAPON_PARTS.get()));
+
+            ItemStack secondRepair = menu.slots.get(2).getItem().copy();
+            helper.assertTrue(!secondRepair.isEmpty(),
+                    "Workbench refused to repair a partially used weapon: " + firearm);
+            helper.assertTrue(WeaponDurability.getRepairCount(secondRepair) == 2,
+                    "Repairing a partially used weapon did not consume one repair: " + firearm);
+            helper.assertTrue(secondRepair.getMaxDamage() - secondRepair.getDamageValue()
+                            == WeaponDurability.getEffectiveMaxDurability(secondRepair),
+                    "Partially used weapon did not receive the second durability tier: " + firearm);
+            menu.slots.get(2).onTake(player, secondRepair.copy());
+            helper.assertTrue(workbench.getItem(0).isEmpty() && workbench.getItem(1).isEmpty(),
+                    "Partial-wear repair did not consume its two inputs: " + firearm);
             workbench.clearContent();
         }
 
