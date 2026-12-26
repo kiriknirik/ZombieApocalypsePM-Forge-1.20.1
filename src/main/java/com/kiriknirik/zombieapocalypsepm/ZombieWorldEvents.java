@@ -1865,11 +1865,11 @@ public final class ZombieWorldEvents {
         level.setBlock(campSupplyChestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(campSupplyChestPos)
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity campSupplyChest) {
-            if (level.random.nextInt(100) < 35) {
+            if (level.random.nextInt(100) < 12) {
                 addLootToRandomFreeSlot(campSupplyChest,
                         new ItemStack(ModItems.BANDAGE.get(), 1 + level.random.nextInt(2)), level.random);
             }
-            if (level.random.nextInt(100) < 8) {
+            if (level.random.nextInt(100) < 2) {
                 addLootToRandomFreeSlot(campSupplyChest,
                         new ItemStack(ModItems.MEDKIT.get(), 1), level.random);
             }
@@ -2272,10 +2272,10 @@ public final class ZombieWorldEvents {
                 ItemStack loot;
                 if (lootRoll < 35) {
                     loot = new ItemStack(Items.COOKED_BEEF, 1 + random.nextInt(3));
-                } else if (lootRoll < 85) {
+                } else if (lootRoll < 95) {
                     loot = new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
                 } else {
-                    loot = random.nextInt(100) < 80
+                    loot = random.nextInt(100) < 70
                             ? new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2))
                             : new ItemStack(ModItems.MEDKIT.get(), 1);
                 }
@@ -3131,9 +3131,15 @@ public final class ZombieWorldEvents {
         int gunpowderRoom = stationHasGunpowder ? level.random.nextInt(3) : -1;
         boolean stationHasAmmo = level.random.nextInt(100) < 30;
         int ammoRoom = stationHasAmmo ? level.random.nextInt(3) : -1;
-        placeGasStationLootChest(level, new BlockPos(x + 3, ground + 1, z + 13), level.random, 0, gunpowderRoom == 0, ammoRoom == 0);
-        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 8), level.random, 1, gunpowderRoom == 1, ammoRoom == 1);
-        placeGasStationLootChest(level, new BlockPos(x + 12, ground + 1, z + 13), level.random, 2, gunpowderRoom == 2, ammoRoom == 2);
+        BlockPos[] stationChestPositions = {
+                new BlockPos(x + 3, ground + 1, z + 13),
+                new BlockPos(x + 12, ground + 1, z + 8),
+                new BlockPos(x + 12, ground + 1, z + 13)
+        };
+        placeGasStationLootChest(level, stationChestPositions[0], level.random, 0, gunpowderRoom == 0, ammoRoom == 0);
+        placeGasStationLootChest(level, stationChestPositions[1], level.random, 1, gunpowderRoom == 1, ammoRoom == 1);
+        placeGasStationLootChest(level, stationChestPositions[2], level.random, 2, gunpowderRoom == 2, ammoRoom == 2);
+        addGasStationFoodPair(level, stationChestPositions, level.random);
 
         // Flat canopy with a red perimeter stripe and four steel supports.
         for (int dx = 0; dx < 12; dx++) {
@@ -3196,33 +3202,70 @@ public final class ZombieWorldEvents {
         chest.setChanged();
     }
 
+    /** Every new station receives two different small food stacks, placed in separate rooms. */
+    private static void addGasStationFoodPair(ServerLevel level, BlockPos[] chestPositions,
+                                               net.minecraft.util.RandomSource random) {
+        Item[] foodOptions = {
+                Items.BREAD,
+                Items.SWEET_BERRIES,
+                Items.APPLE,
+                Items.COOKIE,
+                Items.BAKED_POTATO,
+                Items.COOKED_BEEF
+        };
+        int firstFood = random.nextInt(foodOptions.length);
+        int secondFood = random.nextInt(foodOptions.length - 1);
+        if (secondFood >= firstFood) secondFood++;
+
+        // The cashier chest always gets one food type; the second stack goes to a different room.
+        addGasStationFoodToChest(level, chestPositions[0], foodOptions[firstFood], random);
+        int secondRoom = 1 + random.nextInt(chestPositions.length - 1);
+        addGasStationFoodToChest(level, chestPositions[secondRoom], foodOptions[secondFood], random);
+    }
+
+    private static void addGasStationFoodToChest(ServerLevel level, BlockPos chestPos, Item food,
+                                                  net.minecraft.util.RandomSource random) {
+        if (!(level.getBlockEntity(chestPos)
+                instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
+        int count = food == Items.SWEET_BERRIES ? 2 + random.nextInt(3) : 1 + random.nextInt(2);
+        addLootToRandomFreeSlot(chest, new ItemStack(food, count), random);
+        chest.setChanged();
+    }
+
     private static ItemStack rollGasStationLoot(net.minecraft.util.RandomSource random, int room) {
         int roll = random.nextInt(100);
         if (room == 0) {
-            if (roll < 30) return new ItemStack(Items.BREAD, 1 + random.nextInt(3));
-            if (roll < 55) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
-            if (roll < 63) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-            if (roll < 78) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
-            if (roll < 88) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-            if (roll < 95) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
-            return new ItemStack(ModItems.MEDKIT.get(), 1);
+            if (roll < 8) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+            if (roll < 14) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
+            if (roll < 20) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
+            if (roll < 21) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+            if (roll < 22) return new ItemStack(ModItems.MEDKIT.get(), 1);
+            if (roll < 44) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
+            if (roll < 60) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
+            return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         }
         if (room == 1) {
             if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
             if (roll < 40) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-            if (roll < 60) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
-            if (roll < 80) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
+            if (roll < 46) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+            if (roll < 51) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
+            if (roll < 56) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
+            if (roll < 60) return new ItemStack(Items.COOKIE, 1 + random.nextInt(2));
+            if (roll < 61) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+            if (roll < 62) return new ItemStack(ModItems.MEDKIT.get(), 1);
             if (roll < 92) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
-            if (roll < 97) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-            return new ItemStack(ModItems.MEDKIT.get(), 1);
+            return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         }
         if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         if (roll < 45) return new ItemStack(Items.IRON_NUGGET, 3 + random.nextInt(6));
         if (roll < 60) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-        if (roll < 70) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
-        if (roll < 87) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
-        if (roll < 95) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-        return new ItemStack(ModItems.MEDKIT.get(), 1);
+        if (roll < 65) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+        if (roll < 69) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
+        if (roll < 73) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
+        if (roll < 76) return new ItemStack(Items.COOKIE, 1 + random.nextInt(2));
+        if (roll < 77) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+        if (roll < 78) return new ItemStack(ModItems.MEDKIT.get(), 1);
+        return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
     }
 
     private static ItemStack rollCommonGasStationAmmo(net.minecraft.util.RandomSource random, int count) {
@@ -3552,9 +3595,9 @@ public final class ZombieWorldEvents {
         for (int i = 0; i < rolls; i++) {
             int choice = random.nextInt(100);
             ItemStack stack;
-            if (choice < 73) {
+            if (choice < 89) {
                 stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
-            } else if (choice < 98) {
+            } else if (choice < 99) {
                 stack = new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
             } else {
                 stack = new ItemStack(ModItems.MEDKIT.get(), 1);
