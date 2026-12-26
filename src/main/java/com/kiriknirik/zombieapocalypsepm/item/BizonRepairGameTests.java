@@ -151,7 +151,7 @@ public final class BizonRepairGameTests {
     public static void fullAndPartiallyUsedWeaponsCanBothBeRepaired(GameTestHelper helper) {
         BlockPos workbenchPos = new BlockPos(1, 1, 1);
         helper.setBlock(workbenchPos, ModBlocks.REPAIR_WORKBENCH.get());
-        if (!(helper.getBlockEntity(helper.absolutePos(workbenchPos))
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(workbenchPos))
                 instanceof RepairWorkbenchBlockEntity workbench)) {
             helper.fail("Repair workbench block entity was not created in the test world.");
             return;
