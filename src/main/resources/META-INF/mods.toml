@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="zombieapocalypsepm"
-version="1.0.0"
+version="1.0.2"
 displayName="Zombie Apocalypse PM"
 authors="kiriknirik"
 description='''Adds a server-authoritative Makarov PM pistol.'''
