@@ -280,4 +280,34 @@ public final class BizonRepairGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
+    public static void lootWearDistributionMatchesFiveFifteenTwentyTwentyFiveTwentyTwentyFifteen(GameTestHelper helper) {
+        final int sampleSize = 100_000;
+        final int[] counts = new int[6];
+        RandomSource random = RandomSource.create(0x5EEDL);
+
+        for (int i = 0; i < sampleSize; i++) {
+            ItemStack weapon = new ItemStack(ModItems.PM.get());
+            WeaponDurability.initializeLootCondition(weapon, random);
+            int tier = WeaponDurability.getRepairCount(weapon);
+            helper.assertTrue(tier >= 0 && tier < counts.length,
+                    "Loot generator produced an invalid wear tier: " + tier);
+            counts[tier]++;
+            helper.assertTrue(weapon.getMaxDamage() - weapon.getDamageValue()
+                            == WeaponDurability.getEffectiveMaxDurability(weapon),
+                    "Loot weapon durability does not match its generated wear tier.");
+        }
+
+        double[] expectedPercent = {5.0, 15.0, 20.0, 25.0, 20.0, 15.0};
+        for (int tier = 0; tier < counts.length; tier++) {
+            double actualPercent = counts[tier] * 100.0 / sampleSize;
+            double tolerance = expectedPercent[tier] * 0.04;
+            helper.assertTrue(Math.abs(actualPercent - expectedPercent[tier]) <= tolerance,
+                    "Loot wear probability for tier " + tier + " was " + actualPercent
+                            + "%; expected " + expectedPercent[tier] + "% +/- " + tolerance + "%.");
+        }
+
+        helper.succeed();
+    }
+
 }
