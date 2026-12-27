@@ -1817,23 +1817,70 @@ public final class ZombieWorldEvents {
         return level.getMinBuildHeight();
     }
 
+    /** True when a terrain column has water above its natural seabed/ground. */
+    private static boolean isWaterColumn(ServerLevel level, int x, int z) {
+        int groundY = getNaturalGroundHeight(level, x, z);
+        int topY = Math.min(level.getMaxBuildHeight() - 1,
+                level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1);
+        for (int y = groundY + 1; y <= topY; y++) {
+            if (level.getFluidState(new BlockPos(x, y, z))
+                    .is(net.minecraft.tags.FluidTags.WATER)) return true;
+        }
+        return false;
+    }
+
     /**
-     * Returns true when any column in a future structure footprint contains water above its natural ground.
-     * This is deliberately water-only: it does not reject land because of slope, height, or terrain shape.
+     * Prepares a small waterfront structure with a shared raised floor.
+     * At most half of the footprint may be water; water is removed only inside
+     * the building volume, while cobblestone supports connect the floor to the
+     * natural bottom. Water outside the footprint is never changed.
      */
-    private static boolean hasWaterInFootprint(ServerLevel level, int minX, int minZ,
-                                               int width, int depth) {
+    private static boolean prepareWaterfrontFoundation(ServerLevel level, int minX, int minZ,
+                                                       int width, int depth, int floorY,
+                                                       int clearHeight) {
+        int waterColumns = 0;
+        int totalColumns = width * depth;
+        for (int dx = 0; dx < width; dx++) {
+            for (int dz = 0; dz < depth; dz++) {
+                if (isWaterColumn(level, minX + dx, minZ + dz)) waterColumns++;
+            }
+        }
+        if (waterColumns * 2 > totalColumns) return false;
+
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var foundation = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
         for (int dx = 0; dx < width; dx++) {
             for (int dz = 0; dz < depth; dz++) {
                 int x = minX + dx;
                 int z = minZ + dz;
-                int groundY = getNaturalGroundHeight(level, x, z);
-                int topY = Math.min(level.getMaxBuildHeight() - 1,
-                        level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1);
-                for (int y = groundY + 1; y <= topY; y++) {
-                    if (level.getFluidState(new BlockPos(x, y, z))
-                            .is(net.minecraft.tags.FluidTags.WATER)) return true;
+                int naturalGround = getNaturalGroundHeight(level, x, z);
+                boolean waterColumn = isWaterColumn(level, x, z);
+
+                // Clear water only inside the future structure's usable volume.
+                if (waterColumn) {
+                    for (int y = floorY + 1; y <= floorY + clearHeight; y++) {
+                        BlockPos pos = new BlockPos(x, y, z);
+                        if (!level.getFluidState(pos).isEmpty()) {
+                            level.setBlock(pos, air, 3);
+                        }
+                    }
                 }
+
+                // Extend a solid support from the natural bottom up to the shared floor.
+                for (int y = naturalGround + 1; y < floorY; y++) {
+                    level.setBlock(new BlockPos(x, y, z), foundation, 3);
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Returns true when any column in a strict all-land structure footprint contains water. */
+    private static boolean hasWaterInFootprint(ServerLevel level, int minX, int minZ,
+                                               int width, int depth) {
+        for (int dx = 0; dx < width; dx++) {
+            for (int dz = 0; dz < depth; dz++) {
+                if (isWaterColumn(level, minX + dx, minZ + dz)) return true;
             }
         }
         return false;
@@ -1875,16 +1922,16 @@ public final class ZombieWorldEvents {
         int z = chunk.getMinBlockZ() + 2;
         int ground = getNaturalGroundHeight(level, x + 5, z + 5);
 
-        // Avoid placing a camp on water or sharply uneven terrain.
-        // The camp now occupies a wider 14x14 footprint so both tents and the entrance are usable.
+        // Land portions must remain reasonably level; up to half the camp may extend over water.
         for (int dx = 0; dx < 14; dx++) {
             for (int dz = 0; dz < 14; dz++) {
-                int surface = getNaturalGroundHeight(level, x - 1 + dx, z - 1 + dz);
-                if (Math.abs(surface - ground) > 2
-                        || level.getFluidState(new BlockPos(x - 1 + dx, surface + 1, z - 1 + dz))
-                                .is(net.minecraft.tags.FluidTags.WATER)) return;
+                int columnX = x - 1 + dx;
+                int columnZ = z - 1 + dz;
+                int surface = getNaturalGroundHeight(level, columnX, columnZ);
+                if (!isWaterColumn(level, columnX, columnZ) && Math.abs(surface - ground) > 2) return;
             }
         }
+        if (!prepareWaterfrontFoundation(level, x - 1, z - 1, 14, 14, ground, 5)) return;
 
         clearTreeVegetation(level, x - 1, z - 1, 14, 14);
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
@@ -3094,9 +3141,9 @@ public final class ZombieWorldEvents {
     private static void buildAbandonedGasStation(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
-        if (hasWaterInFootprint(level, x, z, 16, 16)) return;
-        clearTreeVegetation(level, x, z, 16, 16);
         int ground = getNaturalGroundHeight(level, x + 8, z + 8);
+        if (!prepareWaterfrontFoundation(level, x, z, 16, 16, ground, 7)) return;
+        clearTreeVegetation(level, x, z, 16, 16);
 
         var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
         var cracked = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
@@ -3622,17 +3669,18 @@ public final class ZombieWorldEvents {
         int x = corner.getX();
         int z = corner.getZ();
         int ground = getNaturalGroundHeight(level, x + 2, z + 2);
-        if (hasWaterInFootprint(level, x, z, 5, 5)) return false;
-        // Reject water and very uneven sites rather than burying houses or building on cliffs.
+        // Keep land portions level; water columns are supported by the raised foundation.
         for (int dx = 0; dx < 5; dx++) {
             for (int dz = 0; dz < 5; dz++) {
-                int y = getNaturalGroundHeight(level, x + dx, z + dz);
-                if (Math.abs(y - ground) > 1 || level.getFluidState(new BlockPos(x + dx, y + 1, z + dz))
-                        .is(net.minecraft.tags.FluidTags.WATER)) {
+                int columnX = x + dx;
+                int columnZ = z + dz;
+                int y = getNaturalGroundHeight(level, columnX, columnZ);
+                if (!isWaterColumn(level, columnX, columnZ) && Math.abs(y - ground) > 1) {
                     return false;
                 }
             }
         }
+        if (!prepareWaterfrontFoundation(level, x, z, 5, 5, ground, 5)) return false;
 
         clearTreeVegetation(level, x, z, 5, 5);
         var floor = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
