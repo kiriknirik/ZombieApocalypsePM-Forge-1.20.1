@@ -1641,9 +1641,18 @@ public final class ZombieWorldEvents {
         clearTreeVegetation(level, x, z, 16, 16);
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                 level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0x3C6EF372FE94F82AL);
-        buildWoodTownHouse(level, x + 1, z + 1, random, ItemStack.EMPTY);
-        buildWoodTownHouse(level, x + 10, z + 1, random, ItemStack.EMPTY);
-        buildWoodTownHouse(level, x + 5, z + 10, random, ItemStack.EMPTY);
+        int[] settlementHouseX = {x + 1, x + 10, x + 5};
+        int[] settlementHouseZ = {z + 1, z + 1, z + 10};
+        BlockPos[] settlementChests = new BlockPos[3];
+        for (int i = 0; i < settlementHouseX.length; i++) {
+            int houseX = settlementHouseX[i];
+            int houseZ = settlementHouseZ[i];
+            int houseGround = getNaturalGroundHeight(level, houseX + 2, houseZ + 2);
+            if (buildWoodTownHouse(level, houseX, houseZ, random, ItemStack.EMPTY)) {
+                settlementChests[i] = new BlockPos(houseX + 3, houseGround + 1, houseZ + 2);
+            }
+        }
+        addRottenFleshBonusToRandomChest(level, settlementChests, random, 20);
         int cx = x + 8, cz = z + 8;
         int ground = getNaturalGroundHeight(level, cx, cz);
         level.setBlock(new BlockPos(cx, ground, cz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
@@ -2139,6 +2148,9 @@ public final class ZombieWorldEvents {
             // One small ammunition stack at most for the entire camp.
             if (level.random.nextInt(100) < 25) {
                 addLootToRandomFreeSlot(campSupplyChest, rollCampAmmo(level.random), level.random);
+            }
+            if (level.random.nextInt(100) < 20) {
+                addRottenFleshItemsToChest(campSupplyChest, level.random);
             }
             campSupplyChest.setChanged();
         }
@@ -3529,6 +3541,38 @@ public final class ZombieWorldEvents {
         chest.setChanged();
     }
 
+    /** Adds 1-3 rotten flesh as separate single-item stacks to one chest. */
+    private static void addRottenFleshItemsToChest(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.util.RandomSource random) {
+        int roll = random.nextInt(100);
+        int count = roll < 70 ? 1 : (roll < 95 ? 2 : 3);
+        for (int i = 0; i < count; i++) {
+            addLootToRandomFreeSlot(chest, new ItemStack(Items.ROTTEN_FLESH, 1), random);
+        }
+        chest.setChanged();
+    }
+
+    /** A structure-wide bonus roll; only one of its chests receives the separate flesh items. */
+    private static void addRottenFleshBonusToRandomChest(
+            ServerLevel level, BlockPos[] chestPositions,
+            net.minecraft.util.RandomSource random, int chance) {
+        if (random.nextInt(100) >= chance) return;
+        java.util.List<BlockPos> validChests = new java.util.ArrayList<>();
+        for (BlockPos pos : chestPositions) {
+            if (pos != null && level.getBlockEntity(pos)
+                    instanceof net.minecraft.world.level.block.entity.ChestBlockEntity) {
+                validChests.add(pos);
+            }
+        }
+        if (validChests.isEmpty()) return;
+        BlockPos chosen = validChests.get(random.nextInt(validChests.size()));
+        if (level.getBlockEntity(chosen)
+                instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            addRottenFleshItemsToChest(chest, random);
+        }
+    }
+
     /**
      * Rare station finds replace ordinary food/material stacks. Rolls are per whole station:
      * 15% for one weapon part, 5% for two weapon parts, and 7% for one antirad medicine.
@@ -3665,15 +3709,23 @@ public final class ZombieWorldEvents {
         // The gaps leave room for yards and paths instead of merging the buildings together.
         int[] houseX = {1, 10};
         int[] houseZ = {1, 6, 11};
+        BlockPos[] miniTownChests = new BlockPos[6];
         int index = 0;
         for (int row = 0; row < houseZ.length; row++) {
             for (int col = 0; col < houseX.length; col++) {
-                boolean built = buildWoodTownHouse(level, baseX + houseX[col], baseZ + houseZ[row],
+                int houseBlockX = baseX + houseX[col];
+                int houseBlockZ = baseZ + houseZ[row];
+                int houseGround = getNaturalGroundHeight(level, houseBlockX + 2, houseBlockZ + 2);
+                boolean built = buildWoodTownHouse(level, houseBlockX, houseBlockZ,
                         random, index == weaponHouse ? weapon : ItemStack.EMPTY);
+                if (built) {
+                    miniTownChests[index] = new BlockPos(houseBlockX + 3, houseGround + 1, houseBlockZ + 2);
+                }
                 if (built && index == weaponHouse) weapon = ItemStack.EMPTY;
                 index++;
             }
         }
+        addRottenFleshBonusToRandomChest(level, miniTownChests, random, 100);
 
         // Main footpaths and short branches to each front door.
         for (int z = 0; z < 16; z++) {
@@ -3878,6 +3930,7 @@ public final class ZombieWorldEvents {
                 .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             fillSurvivorChest(chest, random, weapon);
+            addRottenFleshItemsToChest(chest, random);
 
             // Weapon and ammunition crates are independent, but ammunition crates remain uncommon.
             if (random.nextInt(100) < 6) {
