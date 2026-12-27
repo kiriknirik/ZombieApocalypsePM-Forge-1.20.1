@@ -3,9 +3,12 @@ package com.kiriknirik.zombieapocalypsepm.client;
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.registry.ModEntities;
 import com.kiriknirik.zombieapocalypsepm.registry.ModMenus;
+import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import com.kiriknirik.zombieapocalypsepm.client.screen.RepairWorkbenchScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -33,8 +36,13 @@ public final class PMClientModEvents {
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() ->
-                MenuScreens.register(ModMenus.REPAIR_WORKBENCH.get(), RepairWorkbenchScreen::new));
+        event.enqueueWork(() -> {
+            MenuScreens.register(ModMenus.REPAIR_WORKBENCH.get(), RepairWorkbenchScreen::new);
+            ItemProperties.register(
+                    ModItems.MOSBERG_500.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "pump_frame"),
+                    (stack, level, entity, seed) -> PMClientEvents.getPumpFrameProperty());
+        });
     }
 
     @SubscribeEvent

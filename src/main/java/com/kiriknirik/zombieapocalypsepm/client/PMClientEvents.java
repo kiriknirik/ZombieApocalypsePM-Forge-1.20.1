@@ -39,6 +39,17 @@ public final class PMClientEvents {
         if (!active) bleedingAnimationTicks = 0;
     }
 
+    /** Maps the existing 9-tick R-key cycle to the supplied pump model frames. */
+    public static float getPumpFrameProperty() {
+        if (pumpAnimationTicks <= 0) return 0.0F;
+        int elapsedTicks = 9 - pumpAnimationTicks;
+        if (elapsedTicks < 2) return 0.0F;
+        if (elapsedTicks < 4) return 0.2F;
+        if (elapsedTicks < 6) return 0.4F;
+        if (elapsedTicks < 8) return 0.2F;
+        return 0.0F;
+    }
+
     private static boolean weapon(Minecraft minecraft) {
         if (minecraft.player == null) return false;
         var item = minecraft.player.getMainHandItem().getItem();
@@ -141,15 +152,8 @@ public final class PMClientEvents {
         if (!(stack.getItem() instanceof AdditionalGunItem gun)) return;
         var pose = event.getPoseStack();
         float partial = event.getPartialTick();
-        if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG) {
-            if (pumpAnimationTicks <= 0) return;
-            float progress = Math.max(0.0F, Math.min(1.0F,
-                    1.0F - (pumpAnimationTicks - partial) / 9.0F));
-            float pump = (float) Math.sin(progress * Math.PI);
-            float slide = progress < 0.5F ? progress * 2.0F : (1.0F - progress) * 2.0F;
-            pose.translate(0.0F, -0.025F * pump, -0.19F * slide);
-            pose.mulPose(Axis.XP.rotationDegrees(-5.0F * pump));
-            pose.mulPose(Axis.ZP.rotationDegrees(3.0F * slide));
+        if (gun.getKind() == AdditionalGunItem.Kind.MOSBERG && pumpAnimationTicks > 0) {
+            // The JSON override animates only the pump; keep the rest of the shotgun steady.
             return;
         }
         if (reloadAnimationTicks > 0) {
