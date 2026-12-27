@@ -2,19 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "GGG",
-    "GCP",
+    "GGH",
     "GGG"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gunpowder"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    }
+    "G": { "item": "minecraft:gunpowder" },
+    "H": { "item": "minecraft:gold_nugget" }
   },
   "result": {
     "item": "zombieapocalypsepm:p90_ammo",
