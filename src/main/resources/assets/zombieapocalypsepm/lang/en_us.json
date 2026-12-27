@@ -78,5 +78,8 @@
   "gui.zombieapocalypsepm.repair_result": "Result",
   "tooltip.zombieapocalypsepm.weapon_durability": "Durability: %1$s / %2$s shots",
   "tooltip.zombieapocalypsepm.weapon_repairs_left": "Repairs remaining: %1$s",
-  "message.zombieapocalypsepm.weapon_broken": "The weapon has broken completely and was discarded."
+  "message.zombieapocalypsepm.weapon_broken": "The weapon has broken completely and was discarded.",
+  "item.zombieapocalypsepm.canned_food": "Canned Food",
+  "item.zombieapocalypsepm.can_opener": "Can Opener",
+  "message.zombieapocalypsepm.need_can_opener": "You need a can opener to eat canned food."
 }
