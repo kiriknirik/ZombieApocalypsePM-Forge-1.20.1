@@ -168,7 +168,7 @@ public final class ZombieWorldEvents {
             if (markerY == Integer.MIN_VALUE) {
                 int oldMarkerY = findBlockYAtColumn(level, x + 2, z + 10,
                         net.minecraft.world.level.block.Blocks.BARREL);
-                markerY = oldMarkerY == Integer.MIN_VALUE ? Integer.MIN_VALUE : oldMarkerY - 1;
+                markerY = oldMarkerY == Integer.MIN_VALUE ? Integer.MIN_VALUE : oldMarkerY - 2;
             }
             int ground = markerY == Integer.MIN_VALUE
                     ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1
@@ -180,11 +180,11 @@ public final class ZombieWorldEvents {
 
         // Military wrecks contain iron-block chassis and bodywork on their 12x12 display pad.
         if (hasMilitaryWreck(level, chunk)) {
-            int ground = findBlockYAtColumn(level, x + 15, z + 15,
-                    net.minecraft.world.level.block.Blocks.OBSIDIAN);
+            int ground = findBlockYAtColumn(level, chunk.getMinBlockX() + 15,
+                    chunk.getMinBlockZ() + 15, net.minecraft.world.level.block.Blocks.OBSIDIAN);
             if (ground != Integer.MIN_VALUE
-                    && pos.getX() >= x + 2 && pos.getX() <= x + 13
-                    && pos.getZ() >= z + 2 && pos.getZ() <= z + 13
+                    && pos.getX() >= x && pos.getX() < x + 12
+                    && pos.getZ() >= z && pos.getZ() < z + 12
                     && pos.getY() >= ground && pos.getY() <= ground + 10) return true;
         }
 
