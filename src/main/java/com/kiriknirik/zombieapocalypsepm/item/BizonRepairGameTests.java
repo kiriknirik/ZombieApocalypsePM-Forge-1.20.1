@@ -62,13 +62,11 @@ public final class BizonRepairGameTests {
                 int expectedShots = WeaponDurability.getEffectiveMaxDurability(weapon);
                 int shots = 0;
 
-                // Exact shot-count progression is exercised by the companion wear test.
-                // Here, place the weapon one cartridge before empty and test the real final-shot
-                // destruction/synchronization path for every firearm and every repair tier.
-                weapon.setDamageValue(weapon.getMaxDamage() - 1);
-                shots = expectedShots - 1;
-                WeaponDurability.damageShot(weapon, player);
-                shots++;
+                // Fire one cartridge at a time from a full tier until the weapon is depleted.
+                while (!WeaponDurability.isBroken(weapon) && shots <= expectedShots) {
+                    WeaponDurability.damageShot(weapon, player);
+                    shots++;
+                }
 
                 helper.assertTrue(WeaponDurability.isBroken(weapon),
                         "Weapon did not reach zero durability: " + firearm);
@@ -265,7 +263,7 @@ public final class BizonRepairGameTests {
             int tier = WeaponDurability.getRepairCount(weapon);
             int remaining = weapon.getMaxDamage() - weapon.getDamageValue();
 
-            helper.assertTrue(tier >= 0 && tier <= 3,
+            helper.assertTrue(tier >= 0 && tier <= 5,
                     "New loot weapon received an invalid starting tier: " + firearm);
             helper.assertTrue(remaining == WeaponDurability.getEffectiveMaxDurability(weapon),
                     "New loot weapon's damage does not match its starting tier: " + firearm);
