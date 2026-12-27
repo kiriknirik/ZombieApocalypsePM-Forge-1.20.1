@@ -35,8 +35,10 @@
   "requirements": [
     [
       "has_gunpowder",
-      "has_iron_nugget",
       "has_the_recipe"
+    ],
+    [
+      "has_iron_nugget"
     ]
   ],
   "rewards": {

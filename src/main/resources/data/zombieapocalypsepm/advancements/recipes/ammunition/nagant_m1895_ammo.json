@@ -35,8 +35,10 @@
   "requirements": [
     [
       "has_gunpowder",
-      "has_paper",
       "has_the_recipe"
+    ],
+    [
+      "has_paper"
     ]
   ],
   "rewards": {

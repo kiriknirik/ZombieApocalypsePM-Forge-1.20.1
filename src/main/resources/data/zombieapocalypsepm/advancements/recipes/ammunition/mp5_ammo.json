@@ -47,9 +47,13 @@
   "requirements": [
     [
       "has_gunpowder",
-      "has_iron_ingot",
-      "has_paper",
       "has_the_recipe"
+    ],
+    [
+      "has_iron_ingot"
+    ],
+    [
+      "has_paper"
     ]
   ],
   "rewards": {

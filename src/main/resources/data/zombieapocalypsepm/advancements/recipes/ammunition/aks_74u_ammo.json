@@ -35,8 +35,10 @@
   "requirements": [
     [
       "has_gunpowder",
-      "has_copper_ingot",
       "has_the_recipe"
+    ],
+    [
+      "has_copper_ingot"
     ]
   ],
   "rewards": {
