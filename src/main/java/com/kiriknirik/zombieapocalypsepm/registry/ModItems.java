@@ -54,6 +54,8 @@ public final class ModItems {
  public static final RegistryObject<Item> BERETTA_92FS_AMMO=ITEMS.register("beretta_92fs_ammo",()->new Item(new Item.Properties()));
  public static final RegistryObject<Item> SIGNAL_FLARE=ITEMS.register("signal_flare",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.SIGNAL_FLARE));
  public static final RegistryObject<Item> NOISE_LURE=ITEMS.register("noise_lure",()->new ThrownUtilityItem(new Item.Properties().stacksTo(8),ThrownUtilityItem.Type.NOISE_LURE));
+ public static final RegistryObject<Item> CANNED_FOOD=ITEMS.register("canned_food",()->new CannedFoodItem(new Item.Properties().stacksTo(16)));
+ public static final RegistryObject<Item> CAN_OPENER=ITEMS.register("can_opener",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> BANDAGE=ITEMS.register("bandage",()->new MedicalSupplyItem(new Item.Properties().stacksTo(16),MedicalSupplyItem.Type.BANDAGE));
  public static final RegistryObject<Item> MEDKIT=ITEMS.register("medkit",()->new MedicalSupplyItem(new Item.Properties().stacksTo(8),MedicalSupplyItem.Type.MEDKIT));
  public static final RegistryObject<Item> DOSIMETER=ITEMS.register("dosimeter",()->new MetroGearItems.Dosimeter(new Item.Properties()));
