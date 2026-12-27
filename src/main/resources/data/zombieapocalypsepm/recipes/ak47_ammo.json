@@ -2,22 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "GGG",
-    "CIP",
+    "GGB",
     "GGG"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gunpowder"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    }
+    "G": { "item": "minecraft:gunpowder" },
+    "B": { "item": "minecraft:iron_block" }
   },
   "result": {
     "item": "zombieapocalypsepm:ak47_ammo",
