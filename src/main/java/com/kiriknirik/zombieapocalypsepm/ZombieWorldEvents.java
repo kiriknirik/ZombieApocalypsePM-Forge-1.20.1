@@ -948,9 +948,9 @@ public final class ZombieWorldEvents {
     }
 
     /**
-     * Additional daytime outbreak spawns. Vanilla monster spawning is normally
-     * blocked by daylight, so this creates a group of 1-3 zombies every 6 seconds
-     * near each active non-spectator player, up to a local cap.
+     * Additional daytime outbreak spawns. The first three days use a 15-second
+     * interval; from day four onward the normal 6-second interval is enabled.
+     * Nighttime spawning and scripted night hordes are handled separately.
      */
     @SubscribeEvent
     public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
