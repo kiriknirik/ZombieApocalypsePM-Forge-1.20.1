@@ -99,7 +99,14 @@ public final class WeaponDurability {
         if (!hasWeaponDurability(stack)) return;
         clearUnbreakable(stack);
 
-        int priorWearSteps = random.nextInt(LOOT_MAX_WEAR_STEPS + 1);
+        int wearRoll = random.nextInt(100);
+        int priorWearSteps;
+        if (wearRoll < 5) priorWearSteps = 0;       // 5%: pristine
+        else if (wearRoll < 20) priorWearSteps = 1; // 15%
+        else if (wearRoll < 40) priorWearSteps = 2; // 20%
+        else if (wearRoll < 65) priorWearSteps = 3; // 25%
+        else if (wearRoll < 85) priorWearSteps = 4; // 20%
+        else priorWearSteps = 5;                    // 15%
         int baseMax = stack.getMaxDamage();
         int lossPerRepair = Math.max(1, Math.round(baseMax * DURABILITY_LOSS_PER_REPAIR));
         int remainingDurability = Math.max(1, baseMax - lossPerRepair * priorWearSteps);
