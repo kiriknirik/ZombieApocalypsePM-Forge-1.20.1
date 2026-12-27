@@ -1871,11 +1871,12 @@ public final class ZombieWorldEvents {
                 int naturalGround = getNaturalGroundHeight(level, x, z);
                 boolean waterColumn = isWaterColumn(level, x, z);
 
-                // Clear water only inside the future structure's usable volume.
+                // Clear the water and any shallow seabed blocks only inside the future structure.
                 if (waterColumn) {
-                    for (int y = floorY + 1; y <= floorY + clearHeight; y++) {
+                    int clearTo = Math.max(floorY + clearHeight, naturalGround);
+                    for (int y = floorY + 1; y <= clearTo; y++) {
                         BlockPos pos = new BlockPos(x, y, z);
-                        if (!level.getFluidState(pos).isEmpty()) {
+                        if (!level.getBlockState(pos).isAir()) {
                             level.setBlock(pos, air, 3);
                         }
                     }
@@ -1884,6 +1885,10 @@ public final class ZombieWorldEvents {
                 // Extend a solid support from the natural bottom up to the shared floor.
                 for (int y = naturalGround + 1; y < floorY; y++) {
                     level.setBlock(new BlockPos(x, y, z), foundation, 3);
+                }
+                // Camps do not have a full natural floor, so give every water column a solid deck.
+                if (waterColumn) {
+                    level.setBlock(new BlockPos(x, floorY, z), foundation, 3);
                 }
             }
         }
