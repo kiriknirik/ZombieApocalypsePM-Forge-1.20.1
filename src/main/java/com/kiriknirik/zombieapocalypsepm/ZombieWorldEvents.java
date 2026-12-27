@@ -1052,9 +1052,8 @@ public final class ZombieWorldEvents {
 
         String baseKey = level.dimension().location() + ":" + pos.toLong();
 
-        // Weights preserve the old relative spawn frequencies:
-        // house 1/200, mini-town 1/5000, gas station 1/350, base 1/12000,
-        // checkpoint 1/500, wreck 1/700, camp 1/1400, settlement 1/9000.
+        // One structure type is selected per 9x9-chunk region.
+        // Camps, mini-towns and settlements are slightly more common; metro is very rare.
         if (locationRoll < 6300) {
             String key = baseKey + ":outpost";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, false));
@@ -3530,9 +3529,9 @@ public final class ZombieWorldEvents {
                 Items.COOKIE, Items.BAKED_POTATO, Items.COOKED_BEEF
         };
 
-        // One guaranteed canned-food stack; a second food find is only a 50% chance.
+        // One guaranteed canned-food stack; a second food find is now a 75% chance.
         addGasStationFoodToChest(level, chestPositions[0], ModItems.CANNED_FOOD.get(), random);
-        if (random.nextInt(100) < 50) {
+        if (random.nextInt(100) < 75) {
             int secondRoom = 1 + random.nextInt(chestPositions.length - 1);
             Item secondFood = random.nextInt(100) < 70
                     ? ModItems.CANNED_FOOD.get()
