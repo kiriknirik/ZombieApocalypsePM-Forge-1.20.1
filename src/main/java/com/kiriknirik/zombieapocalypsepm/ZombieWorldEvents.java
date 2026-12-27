@@ -951,15 +951,19 @@ public final class ZombieWorldEvents {
      */
     @SubscribeEvent
     public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 120 != 0) {
+        if (event.phase != TickEvent.Phase.END) {
             return;
         }
 
         for (ServerLevel level : event.getServer().getAllLevels()) {
+            long dayTime = level.getDayTime();
+            long dayNumber = Math.floorDiv(dayTime, 24000L);
+            long intervalTicks = dayNumber < 3L ? 300L : 120L;
             if (level.dimension() != Level.OVERWORLD
                     || level.getDifficulty() == Difficulty.PEACEFUL
                     || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
-                    || level.getDayTime() % 24000L >= 12000L) {
+                    || dayTime % 24000L >= 12000L
+                    || dayTime % intervalTicks != 0L) {
                 continue;
             }
 
@@ -3517,7 +3521,7 @@ public final class ZombieWorldEvents {
         }
 
         // Reusable can openers are uncommon but can be found in civilian supply locations.
-        if (random.nextInt(100) < 12) {
+        if (random.nextInt(100) < 40) {
             int openerRoom = random.nextInt(chestPositions.length);
             if (level.getBlockEntity(chestPositions[openerRoom])
                     instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
@@ -3987,7 +3991,7 @@ public final class ZombieWorldEvents {
             }
 
             // Weapon and ammunition crates are independent, but ammunition crates remain uncommon.
-            if (random.nextInt(100) < 6) {
+            if (random.nextInt(100) < 25) {
                 addLootToRandomFreeSlot(chest, new ItemStack(ModItems.WEAPON_CRATE.get()), random);
             }
             // Ammunition crates are uncommon; reduce their supply alongside loose ammunition.
@@ -4074,7 +4078,7 @@ public final class ZombieWorldEvents {
         for (int i = 0; i < rolls; i++) {
             int choice = random.nextInt(100);
             ItemStack stack;
-            if (choice < 80) {
+            if (choice < 70) {
                 stack = new ItemStack(ModItems.CANNED_FOOD.get(), 1 + random.nextInt(2));
             } else if (choice < 85) {
                 Item[] ordinaryFood = {
