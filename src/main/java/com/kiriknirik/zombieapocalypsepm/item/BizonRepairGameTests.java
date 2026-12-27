@@ -281,7 +281,7 @@ public final class BizonRepairGameTests {
     }
 
     @GameTest(template = "empty3x3x3", templateNamespace = "zombieapocalypsepm")
-    public static void lootWearDistributionMatchesFiveFifteenTwentyTwentyFiveTwentyTwentyFifteen(GameTestHelper helper) {
+    public static void lootWearDistributionMatchesThreeSevenFifteenTwentyTwentyFiveThirty(GameTestHelper helper) {
         final int sampleSize = 100_000;
         final int[] counts = new int[6];
         RandomSource random = RandomSource.create(0x5EEDL);
@@ -298,7 +298,7 @@ public final class BizonRepairGameTests {
                     "Loot weapon durability does not match its generated wear tier.");
         }
 
-        double[] expectedPercent = {5.0, 15.0, 20.0, 25.0, 20.0, 15.0};
+        double[] expectedPercent = {3.0, 7.0, 15.0, 20.0, 25.0, 30.0};
         for (int tier = 0; tier < counts.length; tier++) {
             double actualPercent = counts[tier] * 100.0 / sampleSize;
             double tolerance = expectedPercent[tier] * 0.04;
