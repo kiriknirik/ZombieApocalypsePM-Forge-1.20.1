@@ -163,10 +163,29 @@ public final class ZombieWorldEvents {
 
         // Gas stations occupy one 16x16 chunk. Their four canopy supports are iron blocks.
         if (hasExpandedGasStation(level, chunk) || hasGasStation(level, chunk)) {
-            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
+            int markerY = findBlockYAtColumn(level, x + 15, z + 15,
+                    net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+            if (markerY == Integer.MIN_VALUE) {
+                int oldMarkerY = findBlockYAtColumn(level, x + 2, z + 10,
+                        net.minecraft.world.level.block.Blocks.BARREL);
+                markerY = oldMarkerY == Integer.MIN_VALUE ? Integer.MIN_VALUE : oldMarkerY - 1;
+            }
+            int ground = markerY == Integer.MIN_VALUE
+                    ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1
+                    : markerY + 1;
             if (pos.getX() >= x && pos.getX() < x + 16
                     && pos.getZ() >= z && pos.getZ() < z + 16
                     && pos.getY() >= ground && pos.getY() <= ground + 7) return true;
+        }
+
+        // Military wrecks contain iron-block chassis and bodywork on their 12x12 display pad.
+        if (hasMilitaryWreck(level, chunk)) {
+            int ground = findBlockYAtColumn(level, x + 15, z + 15,
+                    net.minecraft.world.level.block.Blocks.OBSIDIAN);
+            if (ground != Integer.MIN_VALUE
+                    && pos.getX() >= x + 2 && pos.getX() <= x + 13
+                    && pos.getZ() >= z + 2 && pos.getZ() <= z + 13
+                    && pos.getY() >= ground && pos.getY() <= ground + 10) return true;
         }
 
         // Checkpoints contain a tall iron-block watchtower and an iron-block gate support.
