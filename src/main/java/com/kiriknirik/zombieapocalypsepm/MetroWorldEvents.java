@@ -414,6 +414,10 @@ public final class MetroWorldEvents {
             setMetroLootIfRolled(chest, level.random, 40,
                     new ItemStack(Items.GUNPOWDER, 2 + level.random.nextInt(2)));
             setMetroLootIfRolled(chest, level.random, 50, new ItemStack(ModItems.BANDAGE.get(), 2));
+            // Rotten flesh is rare Metro bonus loot; it does not replace the supply chest's normal items.
+            if (level.random.nextInt(100) < 5) {
+                addMetroRottenFleshBonus(chest, level.random);
+            }
             chest.getPersistentData().putBoolean(BLUE_CARD_CACHE_MARKER, true);
             chest.getPersistentData().putBoolean(MAIN_HALL_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
@@ -608,6 +612,17 @@ public final class MetroWorldEvents {
             chest.getPersistentData().putBoolean(BLUE_ROOM_RANDOM_LOOT_MARKER, true);
             chest.setChanged();
         }
+    }
+
+    /** Adds 1-3 rotten flesh items in separate slots. */
+    private static void addMetroRottenFleshBonus(ChestBlockEntity chest,
+                                                  net.minecraft.util.RandomSource random) {
+        int roll = random.nextInt(100);
+        int count = roll < 70 ? 1 : (roll < 95 ? 2 : 3);
+        for (int i = 0; i < count; i++) {
+            addMetroLootToRandomFreeSlot(chest, new ItemStack(Items.ROTTEN_FLESH, 1), random);
+        }
+        chest.setChanged();
     }
 
     private static void setMetroLootIfRolled(ChestBlockEntity chest,
