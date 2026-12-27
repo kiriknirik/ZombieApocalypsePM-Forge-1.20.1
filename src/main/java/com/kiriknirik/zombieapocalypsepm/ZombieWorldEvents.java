@@ -3566,7 +3566,6 @@ public final class ZombieWorldEvents {
         chest.setChanged();
     }
 
-    /** A structure-wide bonus roll; only one of its chests receives the separate flesh items. */
     /** Adds 1-3 low-value junk items to one random chest, each in its own slot. */
     private static void addJunkBonusToRandomChest(
             ServerLevel level, BlockPos[] chestPositions,
