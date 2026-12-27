@@ -78,5 +78,8 @@
   "gui.zombieapocalypsepm.repair_result": "Результат",
   "tooltip.zombieapocalypsepm.weapon_durability": "Прочность: %1$s / %2$s выстр.",
   "tooltip.zombieapocalypsepm.weapon_repairs_left": "Осталось ремонтов: %1$s",
-  "message.zombieapocalypsepm.weapon_broken": "Оружие окончательно сломалось и было выброшено."
+  "message.zombieapocalypsepm.weapon_broken": "Оружие окончательно сломалось и было выброшено.",
+  "item.zombieapocalypsepm.canned_food": "Консервы",
+  "item.zombieapocalypsepm.can_opener": "Консервный нож",
+  "message.zombieapocalypsepm.need_can_opener": "Чтобы открыть консервы, нужен консервный нож."
 }
