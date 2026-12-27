@@ -56,7 +56,8 @@ public final class MetroWorldEvents {
     @SubscribeEvent
     public static void protectMetroLootRoomsFromExplosions(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        event.getAffectedBlocks().removeIf(pos -> isInsideMetroLootRoom(level, pos));
+        event.getAffectedBlocks().removeIf(pos ->
+                isInsideMetroLootRoom(level, pos) || isGeneratedMetroIronBlock(level, pos));
     }
 
     private static boolean isInsideMetroLootRoom(ServerLevel level, BlockPos pos) {
@@ -91,13 +92,51 @@ public final class MetroWorldEvents {
         return false;
     }
 
+
+    private static boolean isGeneratedMetroIronBlock(ServerLevel level, BlockPos pos) {
+        if (!level.getBlockState(pos).is(Blocks.IRON_BLOCK)) return false;
+
+        ChunkPos current = new ChunkPos(pos);
+        for (int dx = 0; dx <= 2; dx++) {
+            for (int dz = 0; dz <= 2; dz++) {
+                ChunkPos origin = new ChunkPos(current.x - dx, current.z - dz);
+                int markerX = origin.getMinBlockX() + 2;
+                int markerZ = origin.getMinBlockZ() + 2;
+                BlockPos probe = new BlockPos(markerX, level.getMinBuildHeight(), markerZ);
+                if (!level.hasChunkAt(probe)) continue;
+
+                int floorY = Integer.MIN_VALUE;
+                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                    if (level.getBlockState(new BlockPos(markerX, y, markerZ)).is(Blocks.LODESTONE)) {
+                        floorY = y;
+                        break;
+                    }
+                }
+                if (floorY == Integer.MIN_VALUE) continue;
+
+                int baseX = origin.getMinBlockX();
+                int baseZ = origin.getMinBlockZ();
+                // Covers the station and both generated iron subway carriages,
+                // without protecting unrelated iron blocks elsewhere in the world.
+                if (pos.getX() >= baseX + 3 && pos.getX() <= baseX + 44
+                        && pos.getZ() >= baseZ + 11 && pos.getZ() <= baseZ + 37
+                        && pos.getY() >= floorY + 1 && pos.getY() <= floorY + 6) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /**
      * Only the three loot rooms are protected. The entrance, stairs, platform
      * and main hall remain normally breakable; room doors still work by keycard.
      */
     @SubscribeEvent
     public static void protectMetroLootRooms(BlockEvent.BreakEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && isInsideMetroLootRoom(level, event.getPos())) {
+        if (event.getLevel() instanceof ServerLevel level
+                && (isInsideMetroLootRoom(level, event.getPos())
+                || isGeneratedMetroIronBlock(level, event.getPos()))) {
             event.setCanceled(true);
         }
     }
