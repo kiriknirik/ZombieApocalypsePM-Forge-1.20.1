@@ -2,19 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "GGG",
-    "GCP",
+    "GGP",
     "GGG"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gunpowder"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    }
+    "G": { "item": "minecraft:gunpowder" },
+    "P": { "item": "minecraft:paper" }
   },
   "result": {
     "item": "zombieapocalypsepm:nagant_m1895_ammo",
