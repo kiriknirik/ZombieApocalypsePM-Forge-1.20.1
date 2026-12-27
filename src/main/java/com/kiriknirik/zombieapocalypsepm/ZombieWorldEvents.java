@@ -2449,6 +2449,10 @@ public final class ZombieWorldEvents {
                 addLootToRandomFreeSlot(chest,
                         new ItemStack(ModItems.WEAPON_PARTS.get(), 1 + random.nextInt(2)), random);
             }
+            // One 10% roll for a standard weapon crate across the entire checkpoint.
+            if (random.nextInt(100) < 10) {
+                addLootToRandomFreeSlot(chest, new ItemStack(ModItems.WEAPON_CRATE.get()), random);
+            }
             // Exactly one access card at most: military 12.5%, yellow Metro 4%, or none.
             rollExclusiveCheckpointKeycard(chest, random);
             chest.getPersistentData().putBoolean("ZombieApocalypseYellowMetroKeycardRollComplete", true);
