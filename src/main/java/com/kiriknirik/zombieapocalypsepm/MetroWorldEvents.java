@@ -226,6 +226,17 @@ public final class MetroWorldEvents {
         return false;
     }
 
+    /** Builds a naturally discovered metro selected by the Overworld structure generator. */
+    public static void buildNaturalMetro(ServerLevel level, ChunkPos chunk) {
+        if (level.dimension() != Level.OVERWORLD || hasNearbyMarker(level, chunk, 6)) return;
+        int surfaceX = chunk.getMinBlockX() + 24;
+        int surfaceZ = chunk.getMinBlockZ() + 24;
+        int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, surfaceX, surfaceZ) - 1;
+        if (level.getBlockState(new BlockPos(surfaceX, surfaceY, surfaceZ)).liquid()) return;
+        buildMetro(level, chunk);
+        ensureMetroAccessRooms(level, chunk);
+    }
+
     private static void buildMetro(ServerLevel level,ChunkPos chunk) {
         int x=chunk.getMinBlockX(),z=chunk.getMinBlockZ();
         for(int dx=0;dx<3;dx++) for(int dz=0;dz<3;dz++) level.getChunk(chunk.x+dx,chunk.z+dz);
