@@ -1653,6 +1653,7 @@ public final class ZombieWorldEvents {
             }
         }
         addRottenFleshBonusToRandomChest(level, settlementChests, random, 20);
+        addJunkBonusToRandomChest(level, settlementChests, random, 20);
         int cx = x + 8, cz = z + 8;
         int ground = getNaturalGroundHeight(level, cx, cz);
         level.setBlock(new BlockPos(cx, ground, cz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
@@ -2151,6 +2152,9 @@ public final class ZombieWorldEvents {
             }
             if (level.random.nextInt(100) < 20) {
                 addRottenFleshItemsToChest(campSupplyChest, level.random);
+            }
+            if (level.random.nextInt(100) < 20) {
+                addJunkItemsToChest(campSupplyChest, level.random);
             }
             campSupplyChest.setChanged();
         }
@@ -3427,8 +3431,9 @@ public final class ZombieWorldEvents {
         placeGasStationLootChest(level, stationChestPositions[1], level.random, 1, gunpowderRoom == 1, ammoRoom == 1);
         placeGasStationLootChest(level, stationChestPositions[2], level.random, 2, gunpowderRoom == 2, ammoRoom == 2);
         addGasStationFoodPair(level, stationChestPositions, level.random);
-        // Rotten flesh is an additional bonus and never replaces ordinary station loot.
+        // Rotten flesh and junk are additional bonuses; neither replaces ordinary station loot.
         addGasStationRottenFleshBonus(level, stationChestPositions, level.random);
+        addJunkBonusToRandomChest(level, stationChestPositions, level.random, 20);
         // Very rare finds replace ordinary supplies instead of increasing total chest loot.
         addRareGasStationFinds(level, stationChestPositions, level.random);
 
@@ -3562,6 +3567,40 @@ public final class ZombieWorldEvents {
     }
 
     /** A structure-wide bonus roll; only one of its chests receives the separate flesh items. */
+    /** Adds 1-3 low-value junk items to one random chest, each in its own slot. */
+    private static void addJunkBonusToRandomChest(
+            ServerLevel level, BlockPos[] chestPositions,
+            net.minecraft.util.RandomSource random, int chance) {
+        if (random.nextInt(100) >= chance) return;
+        java.util.List<BlockPos> validChests = new java.util.ArrayList<>();
+        for (BlockPos pos : chestPositions) {
+            if (pos != null && level.getBlockEntity(pos)
+                    instanceof net.minecraft.world.level.block.entity.ChestBlockEntity) {
+                validChests.add(pos);
+            }
+        }
+        if (validChests.isEmpty()) return;
+        BlockPos chosen = validChests.get(random.nextInt(validChests.size()));
+        if (level.getBlockEntity(chosen)
+                instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            addJunkItemsToChest(chest, random);
+        }
+    }
+
+    /** Adds 1-3 random junk items as separate single-item stacks. */
+    private static void addJunkItemsToChest(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.util.RandomSource random) {
+        int roll = random.nextInt(100);
+        int count = roll < 70 ? 1 : (roll < 95 ? 2 : 3);
+        Item[] junk = {Items.STRING, Items.STICK, Items.FEATHER, Items.BOWL, Items.FLINT};
+        for (int i = 0; i < count; i++) {
+            Item item = junk[random.nextInt(junk.length)];
+            addLootToRandomFreeSlot(chest, new ItemStack(item, 1), random);
+        }
+        chest.setChanged();
+    }
+
     private static void addRottenFleshBonusToRandomChest(
             ServerLevel level, BlockPos[] chestPositions,
             net.minecraft.util.RandomSource random, int chance) {
@@ -3738,6 +3777,7 @@ public final class ZombieWorldEvents {
             }
         }
         addRottenFleshBonusToRandomChest(level, miniTownChests, random, 100);
+        addJunkBonusToRandomChest(level, miniTownChests, random, 30);
 
         // Main footpaths and short branches to each front door.
         for (int z = 0; z < 16; z++) {
@@ -3943,6 +3983,9 @@ public final class ZombieWorldEvents {
         if (level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
             fillSurvivorChest(chest, random, weapon);
             addRottenFleshItemsToChest(chest, random);
+            if (random.nextInt(100) < 20) {
+                addJunkItemsToChest(chest, random);
+            }
 
             // Weapon and ammunition crates are independent, but ammunition crates remain uncommon.
             if (random.nextInt(100) < 6) {
