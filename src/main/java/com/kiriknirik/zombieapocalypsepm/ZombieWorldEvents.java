@@ -39,6 +39,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
@@ -112,6 +113,16 @@ public final class ZombieWorldEvents {
                 && isGeneratedIronBlock(level, pos)) {
             event.setCanceled(true);
         }
+    }
+
+
+    @SubscribeEvent
+    public static void protectGeneratedStructuresFromExplosions(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        event.getAffectedBlocks().removeIf(pos ->
+                isInsideProtectedMilitaryBase(level, pos)
+                        || (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.IRON_BLOCK)
+                        && isGeneratedIronBlock(level, pos)));
     }
 
     private static boolean isInsideProtectedMilitaryBase(ServerLevel level, BlockPos pos) {
