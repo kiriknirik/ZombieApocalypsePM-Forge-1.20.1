@@ -38,8 +38,8 @@ public final class WeaponLootGameTests {
                 int repairs = WeaponDurability.getRepairCount(stack);
                 int loss = WeaponDurability.getDurabilityLossPerRepair(stack);
                 int wear = stack.getDamageValue();
-                helper.assertTrue(wear >= 0 && wear <= loss * 3 && wear % loss == 0,
-                        "Loot wear must use one of the four expected starting conditions: " + firearm);
+                helper.assertTrue(wear >= 0 && wear <= loss * 5 && wear % loss == 0,
+                        "Loot wear must use one of the six expected starting conditions: " + firearm);
                 helper.assertTrue(repairs == wear / loss,
                         "Initial loot wear tier was not stored as the repair progression: " + firearm);
                 helper.assertTrue(WeaponDurability.getRepairsRemaining(stack) == 6 - repairs,
@@ -72,7 +72,7 @@ public final class WeaponLootGameTests {
         };
 
         for (Item firearm : firearms) {
-            for (int startingTier = 0; startingTier <= 3; startingTier++) {
+            for (int startingTier = 0; startingTier <= 5; startingTier++) {
                 ItemStack weapon = new ItemStack(firearm);
                 int base = weapon.getMaxDamage();
                 int loss = WeaponDurability.getDurabilityLossPerRepair(weapon);
@@ -175,8 +175,8 @@ public final class WeaponLootGameTests {
         int repairs = WeaponDurability.getRepairCount(reward);
         int loss = WeaponDurability.getDurabilityLossPerRepair(reward);
         int wear = reward.getDamageValue();
-        helper.assertTrue(wear >= 0 && wear <= loss * 3 && wear % loss == 0,
-                "Crate weapon wear must use one of the four expected starting conditions: " + reward.getItem());
+        helper.assertTrue(wear >= 0 && wear <= loss * 5 && wear % loss == 0,
+                "Crate weapon wear must use one of the six expected starting conditions: " + reward.getItem());
         helper.assertTrue(repairs == wear / loss,
                 "Crate reward did not store its initial wear tier: " + reward.getItem());
         helper.assertTrue(WeaponDurability.getRepairsRemaining(reward) == 6 - repairs,
