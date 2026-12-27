@@ -651,18 +651,33 @@ public final class MetroWorldEvents {
         }
     }
 
-    /** Adds loot to a random empty slot without replacing existing contents. */
+    /** Keeps metal resources one per slot; ordinary Metro loot remains normally stacked. */
     private static void addMetroLootToRandomFreeSlot(ChestBlockEntity chest, ItemStack stack,
                                                       net.minecraft.util.RandomSource random) {
         if (stack.isEmpty()) return;
-        int start = random.nextInt(chest.getContainerSize());
-        for (int offset = 0; offset < chest.getContainerSize(); offset++) {
-            int slot = (start + offset) % chest.getContainerSize();
-            if (chest.getItem(slot).isEmpty()) {
-                chest.setItem(slot, stack);
-                chest.setChanged();
-                return;
+
+        boolean splitIntoSingles = stack.is(Items.IRON_INGOT)
+                || stack.is(Items.GOLD_INGOT)
+                || stack.is(Items.COPPER_INGOT)
+                || stack.is(Items.IRON_NUGGET)
+                || stack.is(Items.GOLD_NUGGET);
+
+        int itemsToPlace = splitIntoSingles ? stack.getCount() : 1;
+        ItemStack oneItem = splitIntoSingles ? stack.copyWithCount(1) : stack;
+
+        for (int itemIndex = 0; itemIndex < itemsToPlace; itemIndex++) {
+            int start = random.nextInt(chest.getContainerSize());
+            boolean placed = false;
+            for (int offset = 0; offset < chest.getContainerSize(); offset++) {
+                int slot = (start + offset) % chest.getContainerSize();
+                if (chest.getItem(slot).isEmpty()) {
+                    chest.setItem(slot, splitIntoSingles ? oneItem.copy() : oneItem);
+                    chest.setChanged();
+                    placed = true;
+                    break;
+                }
             }
+            if (!placed) break;
         }
     }
 
