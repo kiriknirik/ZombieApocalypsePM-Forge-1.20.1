@@ -3181,8 +3181,11 @@ public final class ZombieWorldEvents {
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++) {
                     level.setBlock(new BlockPos(sx, y, sz), air, 3);
                 }
-                for (int y = ground - 1; y > surface; y--) {
-                    level.setBlock(new BlockPos(sx, y, sz), cracked, 3);
+                // Level lower land columns, but never extend cobblestone down through water.
+                if (!isWaterColumn(level, sx, sz)) {
+                    for (int y = ground - 1; y > surface; y--) {
+                        level.setBlock(new BlockPos(sx, y, sz), cracked, 3);
+                    }
                 }
                 level.setBlock(new BlockPos(sx, ground, sz),
                         (dx == 0 || dz == 0 || dx == 15 || dz == 15) ? cracked : concrete, 3);
