@@ -16,7 +16,7 @@ public final class WeaponDurability {
     private static final int DURABILITY_VERSION = 3;
     public static final int MAX_REPAIRS = 6;
     private static final float DURABILITY_LOSS_PER_REPAIR = 0.15F;
-    private static final int LOOT_MAX_WEAR_STEPS = 3;
+    private static final int LOOT_MAX_WEAR_STEPS = 5;
 
     private WeaponDurability() {}
 
