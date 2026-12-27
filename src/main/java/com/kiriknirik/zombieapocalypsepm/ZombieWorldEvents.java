@@ -69,11 +69,13 @@ public final class ZombieWorldEvents {
     private static final ConcurrentLinkedQueue<PendingCheckpoint> CHECKPOINT_QUEUE = new ConcurrentLinkedQueue<>();
     private static final Set<String> QUEUED_CHECKPOINTS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentLinkedQueue<PendingMilitaryWreck> MILITARY_WRECK_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<PendingMetro> METRO_QUEUE = new ConcurrentLinkedQueue<>();
+    private static final Set<String> QUEUED_METROS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_MILITARY_WRECKS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_GAS_STATIONS = ConcurrentHashMap.newKeySet();
     private static final Set<String> QUEUED_MILITARY_BASES = ConcurrentHashMap.newKeySet();
     private static final int LOCATION_REGION_CHUNKS = 9;
-    private static final int LOCATION_TOTAL_WEIGHT = 15617;
+    private static final int LOCATION_TOTAL_WEIGHT = 16405;
     private record PendingOutpost(ServerLevel level, ChunkPos pos, boolean miniTown) {}
     private record PendingMilitaryBase(ServerLevel level, ChunkPos pos) {}
     private record PendingSurvivorSettlement(ServerLevel level, ChunkPos pos) {}
@@ -83,6 +85,7 @@ public final class ZombieWorldEvents {
             net.minecraft.world.level.block.entity.ChestBlockEntity chest, int slot) {}
     private record PendingCheckpoint(ServerLevel level, ChunkPos pos) {}
     private record PendingMilitaryWreck(ServerLevel level, ChunkPos pos) {}
+    private record PendingMetro(ServerLevel level, ChunkPos pos) {}
     private static final String MILITARY_ZOMBIE_TAG = "ZombieApocalypseMilitaryZombie";
     private static final String RUNNER_ZOMBIE_TAG = "ZombieApocalypseRunner";
     private static final String ARMORED_ZOMBIE_TAG = "ZombieApocalypseArmored";
@@ -1055,27 +1058,30 @@ public final class ZombieWorldEvents {
         if (locationRoll < 6300) {
             String key = baseKey + ":outpost";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, false));
-        } else if (locationRoll < 6552) {
+        } else if (locationRoll < 6660) {
             String key = baseKey + ":city";
             if (QUEUED_OUTPOSTS.add(key)) OUTPOST_QUEUE.add(new PendingOutpost(level, pos, true));
-        } else if (locationRoll < 10152) {
+        } else if (locationRoll < 10260) {
             String key = baseKey + ":gas_station";
             if (QUEUED_GAS_STATIONS.add(key)) GAS_STATION_QUEUE.add(new PendingGasStation(level, pos));
-        } else if (locationRoll < 10257) {
+        } else if (locationRoll < 10365) {
             String key = baseKey + ":military";
             if (QUEUED_MILITARY_BASES.add(key)) MILITARY_BASE_QUEUE.add(new PendingMilitaryBase(level, pos));
-        } else if (locationRoll < 12777) {
+        } else if (locationRoll < 12885) {
             String key = baseKey + ":checkpoint";
             if (QUEUED_CHECKPOINTS.add(key)) CHECKPOINT_QUEUE.add(new PendingCheckpoint(level, pos));
-        } else if (locationRoll < 14577) {
+        } else if (locationRoll < 14685) {
             String key = baseKey + ":military_wreck";
             if (QUEUED_MILITARY_WRECKS.add(key)) MILITARY_WRECK_QUEUE.add(new PendingMilitaryWreck(level, pos));
-        } else if (locationRoll < 15477) {
+        } else if (locationRoll < 15945) {
             String key = baseKey + ":survivor_camp";
             if (QUEUED_SURVIVOR_CAMPS.add(key)) SURVIVOR_CAMP_QUEUE.add(new PendingSurvivorCamp(level, pos));
-        } else {
+        } else if (locationRoll < 16155) {
             String key = baseKey + ":settlement";
             if (QUEUED_SETTLEMENTS.add(key)) SETTLEMENT_QUEUE.add(new PendingSurvivorSettlement(level, pos));
+        } else {
+            String key = baseKey + ":metro";
+            if (QUEUED_METROS.add(key)) METRO_QUEUE.add(new PendingMetro(level, pos));
         }
     }
 
@@ -1449,6 +1455,20 @@ public final class ZombieWorldEvents {
     @SubscribeEvent
     public static void processOutpostQueue(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        PendingMetro metro = METRO_QUEUE.poll();
+        if (metro != null) {
+            String metroKey = metro.level().dimension().location() + ":" + metro.pos().toLong() + ":metro";
+            try {
+                if (metro.level().hasChunkAt(new BlockPos(metro.pos().getMinBlockX(), 64, metro.pos().getMinBlockZ()))
+                        && !hasNearbyStructure(metro.level(), metro.pos(), 6)) {
+                    MetroWorldEvents.buildNaturalMetro(metro.level(), metro.pos());
+                }
+            } finally {
+                QUEUED_METROS.remove(metroKey);
+            }
+            return;
+        }
+
         PendingSurvivorCamp camp = SURVIVOR_CAMP_QUEUE.poll();
         if (camp != null) {
             String campKey = camp.level().dimension().location() + ":" + camp.pos().toLong() + ":survivor_camp";
