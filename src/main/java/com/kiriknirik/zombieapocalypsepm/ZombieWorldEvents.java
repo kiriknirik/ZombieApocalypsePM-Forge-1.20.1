@@ -4009,12 +4009,11 @@ public final class ZombieWorldEvents {
                 addJunkItemsToChest(chest, random);
             }
 
-            // Weapon and ammunition crates are independent, but ammunition crates remain uncommon.
-            if (random.nextInt(100) < 25) {
+            // Weapon crates are rare; ammunition crates are somewhat more available.
+            if (random.nextInt(100) < 6) {
                 addLootToRandomFreeSlot(chest, new ItemStack(ModItems.WEAPON_CRATE.get()), random);
             }
-            // Ammunition crates are uncommon; reduce their supply alongside loose ammunition.
-            if (random.nextInt(100) < 4) {
+            if (random.nextInt(100) < 15) {
                 addLootToRandomFreeSlot(chest, new ItemStack(ModItems.AMMO_CRATE.get()), random);
             }
             // Blue cards are limited to ordinary survivor houses, not every house-like structure.
