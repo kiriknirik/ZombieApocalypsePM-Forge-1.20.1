@@ -38,6 +38,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
@@ -92,6 +93,92 @@ public final class ZombieWorldEvents {
     private static final String PLAYER_BLEED_NEXT_DAMAGE_TAG = "ZombieApocalypseBleedNextDamage";
     private static final long BLEED_DAMAGE_INTERVAL_TICKS = 60L; // Every 3 seconds.
     private static final float BLEED_DAMAGE = 1.0F; // Half a heart per tick.
+
+    /**
+     * Protects generated military compounds and generated iron supports without
+     * making ordinary player-built iron blocks unbreakable.
+     */
+    @SubscribeEvent
+    public static void protectGeneratedStructureBlocks(BlockEvent.BreakEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        BlockPos pos = event.getPos();
+
+        if (isInsideProtectedMilitaryBase(level, pos)) {
+            event.setCanceled(true);
+            return;
+        }
+
+        if (event.getState().is(net.minecraft.world.level.block.Blocks.IRON_BLOCK)
+                && isGeneratedIronBlock(level, pos)) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean isInsideProtectedMilitaryBase(ServerLevel level, BlockPos pos) {
+        ChunkPos current = new ChunkPos(pos);
+        for (int dx = 0; dx < 6; dx++) {
+            for (int dz = 0; dz < 6; dz++) {
+                ChunkPos origin = new ChunkPos(current.x - dx, current.z - dz);
+                int footprint = getMilitaryBaseFootprintChunks(level, origin);
+                if (footprint == 0 || dx >= footprint || dz >= footprint) continue;
+
+                int baseX = origin.getMinBlockX();
+                int baseZ = origin.getMinBlockZ();
+                int ground = findMilitaryBaseGround(level, baseX, baseZ, footprint);
+                if (ground == Integer.MIN_VALUE) continue;
+
+                return pos.getX() >= baseX && pos.getX() < baseX + footprint * 16
+                        && pos.getZ() >= baseZ && pos.getZ() < baseZ + footprint * 16
+                        && pos.getY() >= ground - 1 && pos.getY() <= ground + 10;
+            }
+        }
+        return false;
+    }
+
+    private static int findMilitaryBaseGround(ServerLevel level, int baseX, int baseZ, int footprint) {
+        int markerY = findBlockYAtColumn(level, baseX + 1, baseZ + 1,
+                net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+        if (markerY != Integer.MIN_VALUE) return markerY + 1;
+
+        int centerOffset = footprint >= 6 ? 48 : 32;
+        int chestY = findBlockYAtColumn(level, baseX + centerOffset, baseZ + centerOffset,
+                net.minecraft.world.level.block.Blocks.CHEST);
+        return chestY == Integer.MIN_VALUE ? Integer.MIN_VALUE : chestY - 1;
+    }
+
+    private static int findBlockYAtColumn(ServerLevel level, int x, int z,
+                                          net.minecraft.world.level.block.Block block) {
+        BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
+        if (!level.hasChunkAt(probe)) return Integer.MIN_VALUE;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            if (level.getBlockState(new BlockPos(x, y, z)).is(block)) return y;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private static boolean isGeneratedIronBlock(ServerLevel level, BlockPos pos) {
+        ChunkPos chunk = new ChunkPos(pos);
+        int x = chunk.getMinBlockX();
+        int z = chunk.getMinBlockZ();
+
+        // Gas stations occupy one 16x16 chunk. Their four canopy supports are iron blocks.
+        if (hasExpandedGasStation(level, chunk) || hasGasStation(level, chunk)) {
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
+            if (pos.getX() >= x && pos.getX() < x + 16
+                    && pos.getZ() >= z && pos.getZ() < z + 16
+                    && pos.getY() >= ground && pos.getY() <= ground + 7) return true;
+        }
+
+        // Checkpoints contain a tall iron-block watchtower and an iron-block gate support.
+        if (hasCheckpoint(level, chunk)) {
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
+            return pos.getX() >= x && pos.getX() < x + 16
+                    && pos.getZ() >= z && pos.getZ() < z + 16
+                    && pos.getY() >= ground && pos.getY() <= ground + 9;
+        }
+        return false;
+    }
+
     private ZombieWorldEvents() {}
 
     /**
