@@ -3539,8 +3539,8 @@ public final class ZombieWorldEvents {
             addGasStationFoodToChest(level, chestPositions[secondRoom], secondFood, random);
         }
 
-        // Reusable can openers are uncommon but can be found in civilian supply locations.
-        if (random.nextInt(100) < 40) {
+        // Reusable can openers have a 30% chance to appear at a gas station.
+        if (random.nextInt(100) < 30) {
             int openerRoom = random.nextInt(chestPositions.length);
             if (level.getBlockEntity(chestPositions[openerRoom])
                     instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {

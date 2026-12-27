@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "GGG",
-    "CIP",
+    "GCP",
     "GGG"
   ],
   "key": {
@@ -11,9 +11,6 @@
     },
     "C": {
       "item": "minecraft:copper_ingot"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
     },
     "P": {
       "item": "minecraft:paper"
