@@ -4114,8 +4114,8 @@ public final class ZombieWorldEvents {
             }
             addLootToRandomFreeSlot(chest, stack, random);
         }
-        // A reusable can opener is a separate rare find, not consumed when opening cans.
-        if (random.nextInt(100) < 6) {
+        // A reusable can opener is a useful but still special find.
+        if (random.nextInt(100) < 25) {
             addLootToRandomFreeSlot(chest, new ItemStack(ModItems.CAN_OPENER.get()), random);
         }
         // One ammunition roll for the entire house: at most one 1-2 round stack.
