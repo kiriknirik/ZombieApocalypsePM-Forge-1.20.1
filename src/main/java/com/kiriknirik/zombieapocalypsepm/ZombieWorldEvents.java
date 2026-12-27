@@ -1847,6 +1847,21 @@ public final class ZombieWorldEvents {
         }
         if (waterColumns * 2 > totalColumns) return false;
 
+        // Reject sites where the water surface would still be above the roof/clearance.
+        for (int dx = 0; dx < width; dx++) {
+            for (int dz = 0; dz < depth; dz++) {
+                int x = minX + dx;
+                int z = minZ + dz;
+                if (!isWaterColumn(level, x, z)) continue;
+                int topY = Math.min(level.getMaxBuildHeight() - 1,
+                        level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1);
+                for (int y = floorY + clearHeight + 1; y <= topY; y++) {
+                    if (level.getFluidState(new BlockPos(x, y, z))
+                            .is(net.minecraft.tags.FluidTags.WATER)) return false;
+                }
+            }
+        }
+
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         var foundation = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
         for (int dx = 0; dx < width; dx++) {
@@ -1920,6 +1935,7 @@ public final class ZombieWorldEvents {
     private static void buildSurvivorCamp(ServerLevel level, ChunkPos chunk, boolean forceAbandoned) {
         int x = chunk.getMinBlockX() + 2;
         int z = chunk.getMinBlockZ() + 2;
+        if (isWaterColumn(level, x + 5, z + 5)) return;
         int ground = getNaturalGroundHeight(level, x + 5, z + 5);
 
         // Land portions must remain reasonably level; up to half the camp may extend over water.
@@ -3141,6 +3157,7 @@ public final class ZombieWorldEvents {
     private static void buildAbandonedGasStation(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
+        if (isWaterColumn(level, x + 8, z + 8)) return;
         int ground = getNaturalGroundHeight(level, x + 8, z + 8);
         if (!prepareWaterfrontFoundation(level, x, z, 16, 16, ground, 7)) return;
         clearTreeVegetation(level, x, z, 16, 16);
@@ -3668,6 +3685,7 @@ public final class ZombieWorldEvents {
     private static boolean buildSurvivorHouse(ServerLevel level, BlockPos corner, net.minecraft.util.RandomSource random, ItemStack weapon) {
         int x = corner.getX();
         int z = corner.getZ();
+        if (isWaterColumn(level, x + 2, z + 2)) return false;
         int ground = getNaturalGroundHeight(level, x + 2, z + 2);
         // Keep land portions level; water columns are supported by the raised foundation.
         for (int dx = 0; dx < 5; dx++) {
