@@ -1830,10 +1830,10 @@ public final class ZombieWorldEvents {
     }
 
     /**
-     * Prepares a small waterfront structure with a shared raised floor.
-     * At most half of the footprint may be water; water is removed only inside
-     * the building volume, while cobblestone supports connect the floor to the
-     * natural bottom. Water outside the footprint is never changed.
+     * Prepares a small waterfront structure at the shoreline's natural floor height.
+     * At most half of the footprint may be water. Water is cleared only from the
+     * structure's interior volume; no pillars are built down to the river/lake bed,
+     * and water outside the footprint is never changed.
      */
     private static boolean prepareWaterfrontFoundation(ServerLevel level, int minX, int minZ,
                                                        int width, int depth, int floorY,
@@ -1847,7 +1847,7 @@ public final class ZombieWorldEvents {
         }
         if (waterColumns * 2 > totalColumns) return false;
 
-        // Reject sites where the water surface would still be above the roof/clearance.
+        // Keep the water surface below the structure's roof/clearance.
         for (int dx = 0; dx < width; dx++) {
             for (int dz = 0; dz < depth; dz++) {
                 int x = minX + dx;
@@ -1863,16 +1863,16 @@ public final class ZombieWorldEvents {
         }
 
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-        var foundation = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
+        var deck = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
         for (int dx = 0; dx < width; dx++) {
             for (int dz = 0; dz < depth; dz++) {
                 int x = minX + dx;
                 int z = minZ + dz;
-                int naturalGround = getNaturalGroundHeight(level, x, z);
                 boolean waterColumn = isWaterColumn(level, x, z);
 
-                // Clear the water and any shallow seabed blocks only inside the future structure.
+                // Remove water only above the shared floor and only inside the footprint.
                 if (waterColumn) {
+                    int naturalGround = getNaturalGroundHeight(level, x, z);
                     int clearTo = Math.max(floorY + clearHeight, naturalGround);
                     for (int y = floorY + 1; y <= clearTo; y++) {
                         BlockPos pos = new BlockPos(x, y, z);
@@ -1880,15 +1880,10 @@ public final class ZombieWorldEvents {
                             level.setBlock(pos, air, 3);
                         }
                     }
-                }
 
-                // Extend a solid support from the natural bottom up to the shared floor.
-                for (int y = naturalGround + 1; y < floorY; y++) {
-                    level.setBlock(new BlockPos(x, y, z), foundation, 3);
-                }
-                // Camps do not have a full natural floor, so give every water column a solid deck.
-                if (waterColumn) {
-                    level.setBlock(new BlockPos(x, floorY, z), foundation, 3);
+                    // A single deck-level block is a floor, not a support pillar.
+                    // The house and gas-station builders replace it with their own floor material.
+                    level.setBlock(new BlockPos(x, floorY, z), deck, 3);
                 }
             }
         }
