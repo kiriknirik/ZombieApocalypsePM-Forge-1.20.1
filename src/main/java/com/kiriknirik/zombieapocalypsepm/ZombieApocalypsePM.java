@@ -38,6 +38,8 @@ public final class ZombieApocalypsePM {
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         // Medical supplies are also available in the vanilla Food & Drinks tab.
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            event.accept(ModItems.CANNED_FOOD);
+            event.accept(ModItems.CAN_OPENER);
             event.accept(ModItems.BANDAGE);
             event.accept(ModItems.MEDKIT);
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
