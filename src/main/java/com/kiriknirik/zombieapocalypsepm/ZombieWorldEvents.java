@@ -1520,13 +1520,14 @@ public final class ZombieWorldEvents {
 
     private static void buildSurvivorSettlement(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
+        clearTreeVegetation(level, x, z, 16, 16);
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                 level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0x3C6EF372FE94F82AL);
         buildWoodTownHouse(level, x + 1, z + 1, random, ItemStack.EMPTY);
         buildWoodTownHouse(level, x + 10, z + 1, random, ItemStack.EMPTY);
         buildWoodTownHouse(level, x + 5, z + 10, random, ItemStack.EMPTY);
         int cx = x + 8, cz = z + 8;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) - 1;
+        int ground = getNaturalGroundHeight(level, cx, cz);
         level.setBlock(new BlockPos(cx, ground, cz), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
         level.setBlock(new BlockPos(cx, ground + 1, cz), net.minecraft.world.level.block.Blocks.BELL.defaultBlockState(), 3);
         spawnSettlementVillager(level, cx - 0.5D, ground + 1, cz - 0.5D);
@@ -1792,22 +1793,76 @@ public final class ZombieWorldEvents {
                 || isInsideMilitaryBaseFootprint(level, chunk);
     }
 
+    /**
+     * Finds the real terrain surface beneath tree trunks, branches, leaves and small plants.
+     * A sturdy upward-facing surface is required, so leaves and logs never become the build height.
+     */
+    private static int getNaturalGroundHeight(ServerLevel level, int x, int z) {
+        int topY = Math.min(level.getMaxBuildHeight() - 1,
+                level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1);
+        for (int y = topY; y > level.getMinBuildHeight(); y--) {
+            BlockPos pos = new BlockPos(x, y, z);
+            var state = level.getBlockState(pos);
+            if (state.isAir() || !state.getFluidState().isEmpty()
+                    || state.is(net.minecraft.tags.BlockTags.LOGS)
+                    || state.is(net.minecraft.tags.BlockTags.LEAVES)
+                    || state.getCollisionShape(level, pos).isEmpty()) {
+                continue;
+            }
+            if (state.isFaceSturdy(level, pos, net.minecraft.core.Direction.UP)) {
+                return y;
+            }
+        }
+        return level.getMinBuildHeight();
+    }
+
+    /**
+     * Removes trees and foliage only inside the future structure footprint.
+     * Ground blocks and liquids are preserved; terrain is measured separately from vegetation.
+     */
+    private static void clearTreeVegetation(ServerLevel level, int minX, int minZ,
+                                            int width, int depth) {
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int dx = 0; dx < width; dx++) {
+            for (int dz = 0; dz < depth; dz++) {
+                int x = minX + dx;
+                int z = minZ + dz;
+                int groundY = getNaturalGroundHeight(level, x, z);
+                int topY = Math.min(level.getMaxBuildHeight() - 1,
+                        level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1);
+                topY = Math.max(topY, groundY + 2);
+                for (int y = groundY + 1; y <= topY; y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    var state = level.getBlockState(pos);
+                    if (!state.getFluidState().isEmpty() || state.isAir()) continue;
+                    boolean treeBlock = state.is(net.minecraft.tags.BlockTags.LOGS)
+                            || state.is(net.minecraft.tags.BlockTags.LEAVES);
+                    boolean smallVegetation = state.getCollisionShape(level, pos).isEmpty();
+                    if (treeBlock || smallVegetation) {
+                        level.setBlock(pos, air, 3);
+                    }
+                }
+            }
+        }
+    }
+
     /** Compact improvised camp with tents, a fire, supply crates and the existing armed trader NPCs. */
     private static void buildSurvivorCamp(ServerLevel level, ChunkPos chunk, boolean forceAbandoned) {
         int x = chunk.getMinBlockX() + 2;
         int z = chunk.getMinBlockZ() + 2;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 5) - 1;
+        int ground = getNaturalGroundHeight(level, x + 5, z + 5);
 
         // Avoid placing a camp on water or sharply uneven terrain.
         // The camp now occupies a wider 14x14 footprint so both tents and the entrance are usable.
         for (int dx = 0; dx < 14; dx++) {
             for (int dz = 0; dz < 14; dz++) {
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x - 1 + dx, z - 1 + dz) - 1;
+                int surface = getNaturalGroundHeight(level, x - 1 + dx, z - 1 + dz);
                 if (Math.abs(surface - ground) > 2
-                        || !level.getFluidState(new BlockPos(x - 1 + dx, surface, z - 1 + dz)).isEmpty()) return;
+                        || !level.getFluidState(new BlockPos(x - 1 + dx, surface + 1, z - 1 + dz)).isEmpty()) return;
             }
         }
 
+        clearTreeVegetation(level, x - 1, z - 1, 14, 14);
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         var dirt = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
         var spruce = net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState();
@@ -1947,7 +2002,7 @@ public final class ZombieWorldEvents {
                                                           net.minecraft.util.RandomSource random) {
         int x = chunk.getMinBlockX() + 2;
         int z = chunk.getMinBlockZ() + 2;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 5, z + 5) - 1;
+        int ground = getNaturalGroundHeight(level, x + 5, z + 5);
 
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         var concrete = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
@@ -1962,14 +2017,15 @@ public final class ZombieWorldEvents {
         // Flatten and raise a complete display pad; reject water and steep ground.
         for (int dx = 0; dx < 12; dx++) {
             for (int dz = 0; dz < 12; dz++) {
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                int surface = getNaturalGroundHeight(level, x + dx, z + dz);
                 if (Math.abs(surface - ground) > 2
-                        || !level.getFluidState(new BlockPos(x + dx, surface, z + dz)).isEmpty()) return false;
+                        || !level.getFluidState(new BlockPos(x + dx, surface + 1, z + dz)).isEmpty()) return false;
             }
         }
+        clearTreeVegetation(level, x, z, 12, 12);
         for (int dx = 0; dx < 12; dx++) {
             for (int dz = 0; dz < 12; dz++) {
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                int surface = getNaturalGroundHeight(level, x + dx, z + dz);
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++)
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
                 for (int y = surface + 1; y < ground; y++)
@@ -2128,7 +2184,8 @@ public final class ZombieWorldEvents {
     /** Small roadside checkpoint with a gate, guard booth, sandbags and a watch platform. */
     private static void buildMilitaryCheckpoint(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
+        clearTreeVegetation(level, x, z, 16, 16);
+        int ground = getNaturalGroundHeight(level, x + 8, z + 8);
         var gray = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
         var lightGray = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
         var dark = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
@@ -2141,7 +2198,7 @@ public final class ZombieWorldEvents {
         // Level the complete 16x16 footprint and make a clearly readable road surface.
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                int surface = getNaturalGroundHeight(level, x + dx, z + dz);
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 8; y++)
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
                 for (int y = ground - 1; y > surface; y--)
@@ -2699,8 +2756,8 @@ public final class ZombieWorldEvents {
             for (int cz = 0; cz < 6; cz++) level.getChunk(chunk.x + cx, chunk.z + cz);
         }
 
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                x + size / 2, z + size / 2) - 1;
+        clearTreeVegetation(level, x, z, size, size);
+        int ground = getNaturalGroundHeight(level, x + size / 2, z + size / 2);
         var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
         var crackedConcrete = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
         var floor = net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState();
@@ -2709,8 +2766,7 @@ public final class ZombieWorldEvents {
         // Level the whole compound to a shared ground height.
         for (int dx = 0; dx < size; dx++) {
             for (int dz = 0; dz < size; dz++) {
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                        x + dx, z + dz) - 1;
+                int surface = getNaturalGroundHeight(level, x + dx, z + dz);
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 9; y++) {
                     level.setBlock(new BlockPos(x + dx, y, z + dz), air, 3);
                 }
@@ -3011,7 +3067,8 @@ public final class ZombieWorldEvents {
     private static void buildAbandonedGasStation(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 8, z + 8) - 1;
+        clearTreeVegetation(level, x, z, 16, 16);
+        int ground = getNaturalGroundHeight(level, x + 8, z + 8);
 
         var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
         var cracked = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
@@ -3028,7 +3085,7 @@ public final class ZombieWorldEvents {
             for (int dz = 0; dz < 16; dz++) {
                 int sx = x + dx;
                 int sz = z + dz;
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz) - 1;
+                int surface = getNaturalGroundHeight(level, sx, sz);
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 7; y++) {
                     level.setBlock(new BlockPos(sx, y, sz), air, 3);
                 }
@@ -3360,6 +3417,7 @@ public final class ZombieWorldEvents {
 
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
+        clearTreeVegetation(level, baseX, baseZ, 16, 16);
         // Keep the existing 26% chance for a firearm in a mini-town;
         // the ordinary weapon pool now includes eight civilian firearms.
         int weaponRoll = random.nextInt(100);
@@ -3397,9 +3455,9 @@ public final class ZombieWorldEvents {
 
         // Small details make the place read as a former village: lamps, garden edges and rubble.
         for (int z : new int[] {4, 9, 14}) {
-            BlockPos fence = new BlockPos(baseX + 0, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, baseX, baseZ + z) - 1, baseZ + z);
+            BlockPos fence = new BlockPos(baseX + 0, getNaturalGroundHeight(level, baseX, baseZ + z), baseZ + z);
             level.setBlock(fence, net.minecraft.world.level.block.Blocks.SPRUCE_FENCE.defaultBlockState(), 3);
-            BlockPos rubble = new BlockPos(baseX + 15, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, baseX + 15, baseZ + z) - 1, baseZ + z);
+            BlockPos rubble = new BlockPos(baseX + 15, getNaturalGroundHeight(level, baseX + 15, baseZ + z), baseZ + z);
             level.setBlock(rubble, random.nextBoolean()
                     ? net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE.defaultBlockState()
                     : net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
@@ -3407,7 +3465,7 @@ public final class ZombieWorldEvents {
     }
 
     private static void placeTownPath(ServerLevel level, int x, int z) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        int y = getNaturalGroundHeight(level, x, z);
         BlockPos pos = new BlockPos(x, y, z);
         if (level.getFluidState(pos).isEmpty()
                 && level.getBlockState(pos.above()).isAir()
@@ -3420,12 +3478,13 @@ public final class ZombieWorldEvents {
                                                net.minecraft.util.RandomSource random, ItemStack weapon) {
         // Always build all six cottages. Level each 5x4 footprint to the center height
         // instead of skipping houses on uneven terrain or shallow water.
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2) - 1;
+        clearTreeVegetation(level, x, z, 5, 4);
+        int ground = getNaturalGroundHeight(level, x + 2, z + 2);
         for (int dx = 0; dx < 5; dx++) {
             for (int dz = 0; dz < 4; dz++) {
                 int columnX = x + dx;
                 int columnZ = z + dz;
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, columnX, columnZ) - 1;
+                int surface = getNaturalGroundHeight(level, columnX, columnZ);
 
                 // Remove terrain/water above the shared floor height.
                 for (int y = ground + 1; y <= Math.max(surface, ground) + 6; y++) {
@@ -3533,17 +3592,18 @@ public final class ZombieWorldEvents {
     private static boolean buildSurvivorHouse(ServerLevel level, BlockPos corner, net.minecraft.util.RandomSource random, ItemStack weapon) {
         int x = corner.getX();
         int z = corner.getZ();
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 2, z + 2) - 1;
+        int ground = getNaturalGroundHeight(level, x + 2, z + 2);
         // Reject water and very uneven sites rather than burying houses or building on cliffs.
         for (int dx = 0; dx < 5; dx++) {
             for (int dz = 0; dz < 5; dz++) {
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
-                if (Math.abs(y - ground) > 1 || !level.getFluidState(new BlockPos(x + dx, y, z + dz)).isEmpty()) {
+                int y = getNaturalGroundHeight(level, x + dx, z + dz);
+                if (Math.abs(y - ground) > 1 || !level.getFluidState(new BlockPos(x + dx, y + 1, z + dz)).isEmpty()) {
                     return false;
                 }
             }
         }
 
+        clearTreeVegetation(level, x, z, 5, 5);
         var floor = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
         var wall = random.nextBoolean()
                 ? net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState()
