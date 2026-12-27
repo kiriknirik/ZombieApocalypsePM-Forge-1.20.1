@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -49,6 +50,53 @@ public final class MetroWorldEvents {
     private static final String RED_VAULT_RANDOM_LOOT_MARKER = "ZombieApocalypseMetroRedVaultLootRandomized";
     private static final String RED_VAULT_ELITE_CRATE_MARKER = "ZombieApocalypseMetroRedVaultEliteCratePlaced";
     private static final String METRO_KEYCARD_CLEANUP_MARKER = "ZombieApocalypseMetroColoredKeycardsRemoved";
+
+    /**
+     * Only the three loot rooms are protected. The entrance, stairs, platform
+     * and main hall remain normally breakable; room doors still work by keycard.
+     */
+    @SubscribeEvent
+    public static void protectMetroLootRooms(BlockEvent.BreakEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        BlockPos pos = event.getPos();
+        ChunkPos current = new ChunkPos(pos);
+
+        // The station spans three chunks in each direction from its marker chunk.
+        for (int dx = 0; dx <= 2; dx++) {
+            for (int dz = 0; dz <= 2; dz++) {
+                ChunkPos origin = new ChunkPos(current.x - dx, current.z - dz);
+                int markerX = origin.getMinBlockX() + 2;
+                int markerZ = origin.getMinBlockZ() + 2;
+                BlockPos probe = new BlockPos(markerX, level.getMinBuildHeight(), markerZ);
+                if (!level.hasChunkAt(probe)) continue;
+
+                int floorY = Integer.MIN_VALUE;
+                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                    if (level.getBlockState(new BlockPos(markerX, y, markerZ)).is(Blocks.LODESTONE)) {
+                        floorY = y;
+                        break;
+                    }
+                }
+                if (floorY == Integer.MIN_VALUE) continue;
+
+                int baseX = origin.getMinBlockX();
+                int baseZ = origin.getMinBlockZ();
+                boolean inRoomY = pos.getY() >= floorY - 1 && pos.getY() <= floorY + 5;
+                boolean inBlueRoom = pos.getX() >= baseX + 5 && pos.getX() <= baseX + 18
+                        && pos.getZ() >= baseZ + 36 && pos.getZ() <= baseZ + 44;
+                boolean inYellowRoom = pos.getX() >= baseX + 20 && pos.getX() <= baseX + 31
+                        && pos.getZ() >= baseZ + 36 && pos.getZ() <= baseZ + 44;
+                boolean inRedVault = pos.getX() >= baseX + 32 && pos.getX() <= baseX + 44
+                        && pos.getZ() >= baseZ + 36 && pos.getZ() <= baseZ + 44;
+
+                if (inRoomY && (inBlueRoom || inYellowRoom || inRedVault)) {
+                    event.setCanceled(true);
+                    return;
+                }
+            }
+        }
+    }
+
     private MetroWorldEvents() {}
 
     @SubscribeEvent
