@@ -101,12 +101,12 @@ public final class WeaponDurability {
 
         int wearRoll = random.nextInt(100);
         int priorWearSteps;
-        if (wearRoll < 5) priorWearSteps = 0;       // 5%: pristine
-        else if (wearRoll < 20) priorWearSteps = 1; // 15%
-        else if (wearRoll < 40) priorWearSteps = 2; // 20%
-        else if (wearRoll < 65) priorWearSteps = 3; // 25%
-        else if (wearRoll < 85) priorWearSteps = 4; // 20%
-        else priorWearSteps = 5;                    // 15%
+        if (wearRoll < 3) priorWearSteps = 0;       // 3%: pristine
+        else if (wearRoll < 10) priorWearSteps = 1; // 7%
+        else if (wearRoll < 25) priorWearSteps = 2; // 15%
+        else if (wearRoll < 45) priorWearSteps = 3; // 20%
+        else if (wearRoll < 70) priorWearSteps = 4; // 25%
+        else priorWearSteps = 5;                    // 30%
         int baseMax = stack.getMaxDamage();
         int lossPerRepair = Math.max(1, Math.round(baseMax * DURABILITY_LOSS_PER_REPAIR));
         int remainingDurability = Math.max(1, baseMax - lossPerRepair * priorWearSteps);
