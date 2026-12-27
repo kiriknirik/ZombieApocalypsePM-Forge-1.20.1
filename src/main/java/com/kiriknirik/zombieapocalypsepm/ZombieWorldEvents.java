@@ -1520,6 +1520,7 @@ public final class ZombieWorldEvents {
 
     private static void buildSurvivorSettlement(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
+        if (hasWaterInFootprint(level, x, z, 16, 16)) return;
         clearTreeVegetation(level, x, z, 16, 16);
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(
                 level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0x3C6EF372FE94F82AL);
@@ -1817,6 +1818,28 @@ public final class ZombieWorldEvents {
     }
 
     /**
+     * Returns true when any column in a future structure footprint contains water above its natural ground.
+     * This is deliberately water-only: it does not reject land because of slope, height, or terrain shape.
+     */
+    private static boolean hasWaterInFootprint(ServerLevel level, int minX, int minZ,
+                                               int width, int depth) {
+        for (int dx = 0; dx < width; dx++) {
+            for (int dz = 0; dz < depth; dz++) {
+                int x = minX + dx;
+                int z = minZ + dz;
+                int groundY = getNaturalGroundHeight(level, x, z);
+                int topY = Math.min(level.getMaxBuildHeight() - 1,
+                        level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1);
+                for (int y = groundY + 1; y <= topY; y++) {
+                    if (level.getFluidState(new BlockPos(x, y, z))
+                            .is(net.minecraft.tags.FluidTags.WATER)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Removes trees and foliage only inside the future structure footprint.
      * Ground blocks and liquids are preserved; terrain is measured separately from vegetation.
      */
@@ -1858,7 +1881,8 @@ public final class ZombieWorldEvents {
             for (int dz = 0; dz < 14; dz++) {
                 int surface = getNaturalGroundHeight(level, x - 1 + dx, z - 1 + dz);
                 if (Math.abs(surface - ground) > 2
-                        || !level.getFluidState(new BlockPos(x - 1 + dx, surface + 1, z - 1 + dz)).isEmpty()) return;
+                        || level.getFluidState(new BlockPos(x - 1 + dx, surface + 1, z - 1 + dz))
+                                .is(net.minecraft.tags.FluidTags.WATER)) return;
             }
         }
 
@@ -2019,7 +2043,8 @@ public final class ZombieWorldEvents {
             for (int dz = 0; dz < 12; dz++) {
                 int surface = getNaturalGroundHeight(level, x + dx, z + dz);
                 if (Math.abs(surface - ground) > 2
-                        || !level.getFluidState(new BlockPos(x + dx, surface + 1, z + dz)).isEmpty()) return false;
+                        || level.getFluidState(new BlockPos(x + dx, surface + 1, z + dz))
+                                .is(net.minecraft.tags.FluidTags.WATER)) return false;
             }
         }
         clearTreeVegetation(level, x, z, 12, 12);
@@ -2184,6 +2209,7 @@ public final class ZombieWorldEvents {
     /** Small roadside checkpoint with a gate, guard booth, sandbags and a watch platform. */
     private static void buildMilitaryCheckpoint(ServerLevel level, ChunkPos chunk, net.minecraft.util.RandomSource random) {
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
+        if (hasWaterInFootprint(level, x, z, 16, 16)) return;
         clearTreeVegetation(level, x, z, 16, 16);
         int ground = getNaturalGroundHeight(level, x + 8, z + 8);
         var gray = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
@@ -2756,6 +2782,7 @@ public final class ZombieWorldEvents {
             for (int cz = 0; cz < 6; cz++) level.getChunk(chunk.x + cx, chunk.z + cz);
         }
 
+        if (hasWaterInFootprint(level, x, z, size, size)) return;
         clearTreeVegetation(level, x, z, size, size);
         int ground = getNaturalGroundHeight(level, x + size / 2, z + size / 2);
         var concrete = net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState();
@@ -3067,6 +3094,7 @@ public final class ZombieWorldEvents {
     private static void buildAbandonedGasStation(ServerLevel level, ChunkPos chunk) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
+        if (hasWaterInFootprint(level, x, z, 16, 16)) return;
         clearTreeVegetation(level, x, z, 16, 16);
         int ground = getNaturalGroundHeight(level, x + 8, z + 8);
 
@@ -3417,6 +3445,7 @@ public final class ZombieWorldEvents {
 
         int baseX = chunk.getMinBlockX();
         int baseZ = chunk.getMinBlockZ();
+        if (hasWaterInFootprint(level, baseX, baseZ, 16, 16)) return;
         clearTreeVegetation(level, baseX, baseZ, 16, 16);
         // Keep the existing 26% chance for a firearm in a mini-town;
         // the ordinary weapon pool now includes eight civilian firearms.
@@ -3593,11 +3622,13 @@ public final class ZombieWorldEvents {
         int x = corner.getX();
         int z = corner.getZ();
         int ground = getNaturalGroundHeight(level, x + 2, z + 2);
+        if (hasWaterInFootprint(level, x, z, 5, 5)) return false;
         // Reject water and very uneven sites rather than burying houses or building on cliffs.
         for (int dx = 0; dx < 5; dx++) {
             for (int dz = 0; dz < 5; dz++) {
                 int y = getNaturalGroundHeight(level, x + dx, z + dz);
-                if (Math.abs(y - ground) > 1 || !level.getFluidState(new BlockPos(x + dx, y + 1, z + dz)).isEmpty()) {
+                if (Math.abs(y - ground) > 1 || level.getFluidState(new BlockPos(x + dx, y + 1, z + dz))
+                        .is(net.minecraft.tags.FluidTags.WATER)) {
                     return false;
                 }
             }
