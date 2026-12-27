@@ -60,6 +60,9 @@ public final class ModCreativeTabs {
         if (path.contains("silencer") || path.contains("suppressor") || path.contains("attachment")) {
             return 2;
         }
+        if (path.equals("canned_food") || path.equals("can_opener")) {
+            return 3;
+        }
         if (path.contains("bandage") || path.contains("medkit")
                 || path.contains("medical") || path.contains("first_aid")) {
             return 3;
