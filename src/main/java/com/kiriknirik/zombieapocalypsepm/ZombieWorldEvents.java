@@ -3501,13 +3501,15 @@ public final class ZombieWorldEvents {
                 Items.COOKIE, Items.BAKED_POTATO, Items.COOKED_BEEF
         };
 
-        // Canned food is the common station staple; ordinary food is a less frequent better find.
+        // One guaranteed canned-food stack; a second food find is only a 50% chance.
         addGasStationFoodToChest(level, chestPositions[0], ModItems.CANNED_FOOD.get(), random);
-        int secondRoom = 1 + random.nextInt(chestPositions.length - 1);
-        Item secondFood = random.nextInt(100) < 65
-                ? ModItems.CANNED_FOOD.get()
-                : ordinaryFoodOptions[random.nextInt(ordinaryFoodOptions.length)];
-        addGasStationFoodToChest(level, chestPositions[secondRoom], secondFood, random);
+        if (random.nextInt(100) < 50) {
+            int secondRoom = 1 + random.nextInt(chestPositions.length - 1);
+            Item secondFood = random.nextInt(100) < 70
+                    ? ModItems.CANNED_FOOD.get()
+                    : ordinaryFoodOptions[random.nextInt(ordinaryFoodOptions.length)];
+            addGasStationFoodToChest(level, chestPositions[secondRoom], secondFood, random);
+        }
 
         // Reusable can openers are uncommon but can be found in civilian supply locations.
         if (random.nextInt(100) < 12) {
@@ -4009,15 +4011,21 @@ public final class ZombieWorldEvents {
 
     private static void fillSurvivorChest(net.minecraft.world.level.block.entity.ChestBlockEntity chest,
                                            net.minecraft.util.RandomSource random, ItemStack weapon) {
-        // Ammunition is limited; crafting should be the reliable supply, while the whole mini-town can contain at most one weapon.
-        int rolls = 4 + random.nextInt(3);
+        // Keep civilian supplies useful without letting one house provide a long-term food stockpile.
+        int rolls = 2 + random.nextInt(2);
         for (int i = 0; i < rolls; i++) {
             int choice = random.nextInt(100);
             ItemStack stack;
-            if (choice < 70) {
+            if (choice < 80) {
                 stack = new ItemStack(ModItems.CANNED_FOOD.get(), 1 + random.nextInt(2));
             } else if (choice < 85) {
-                stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+                Item[] ordinaryFood = {
+                        Items.BREAD, Items.SWEET_BERRIES, Items.APPLE,
+                        Items.COOKIE, Items.BAKED_POTATO, Items.COOKED_BEEF
+                };
+                Item food = ordinaryFood[random.nextInt(ordinaryFood.length)];
+                int count = food == Items.SWEET_BERRIES ? 2 + random.nextInt(3) : 1 + random.nextInt(2);
+                stack = new ItemStack(food, count);
             } else if (choice < 99) {
                 stack = new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
             } else {
