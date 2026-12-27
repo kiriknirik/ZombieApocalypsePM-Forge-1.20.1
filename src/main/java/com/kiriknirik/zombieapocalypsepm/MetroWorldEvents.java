@@ -17,6 +17,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -617,7 +618,6 @@ public final class MetroWorldEvents {
         }
     }
 
-    /** Adds 1-3 rotten flesh items in separate slots. */
     /** Adds 1-3 low-value junk items as individual stacks. */
     private static void addMetroJunkBonus(ChestBlockEntity chest,
                                           net.minecraft.util.RandomSource random) {
