@@ -1,463 +1,53 @@
 {
-  "parent": "minecraft:item/handheld",
+  "parent": "item/generated",
   "textures": {
     "layer0": "zombieapocalypsepm:item/ak47"
   },
-  "elements": [
-    {
-      "from": [
-        1,
-        6,
-        7
-      ],
-      "to": [
-        7,
-        8,
-        9
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        }
-      }
-    },
-    {
-      "from": [
-        5,
-        5,
-        5
-      ],
-      "to": [
-        12,
-        10,
-        11
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        }
-      }
-    },
-    {
-      "from": [
-        11,
-        6,
-        6
-      ],
-      "to": [
-        15,
-        9,
-        10
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        }
-      }
-    },
-    {
-      "from": [
-        7,
-        9,
-        6
-      ],
-      "to": [
-        10,
-        14,
-        10
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        }
-      }
-    },
-    {
-      "from": [
-        9,
-        9,
-        5
-      ],
-      "to": [
-        11,
-        13,
-        7
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        }
-      }
-    },
-    {
-      "from": [
-        5,
-        4,
-        7
-      ],
-      "to": [
-        7,
-        5,
-        9
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#layer0"
-        }
-      }
-    }
-  ],
   "display": {
     "thirdperson_righthand": {
       "rotation": [
-        -80,
-        260,
-        -40
+        0,
+        90,
+        45
       ],
       "translation": [
         0,
-        2,
-        0
+        4,
+        2
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        0.85,
+        0.85,
+        0.85
       ]
     },
     "thirdperson_lefthand": {
       "rotation": [
-        -80,
-        100,
-        40
+        0,
+        -90,
+        -45
       ],
       "translation": [
         0,
-        2,
-        0
+        4,
+        2
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        0.85,
+        0.85,
+        0.85
       ]
     },
     "firstperson_righthand": {
       "rotation": [
         0,
-        -90,
-        15
+        105,
+        -45
       ],
       "translation": [
-        0.5,
-        2,
-        1
+        0,
+        3,
+        0
       ],
       "scale": [
         0.85,
@@ -468,63 +58,19 @@
     "firstperson_lefthand": {
       "rotation": [
         0,
-        90,
-        -15
+        -105,
+        45
       ],
       "translation": [
-        0.5,
-        2,
-        1
+        0,
+        3,
+        0
       ],
       "scale": [
         0.85,
         0.85,
         0.85
       ]
-    },
-    "gui": {
-      "rotation": [
-        15,
-        135,
-        0
-      ],
-      "scale": [
-        1.1,
-        1.1,
-        1.1
-      ]
-    },
-    "ground": {
-      "translation": [
-        0,
-        2,
-        0
-      ],
-      "scale": [
-        0.5,
-        0.5,
-        0.5
-      ]
-    },
-    "fixed": {
-      "rotation": [
-        0,
-        180,
-        0
-      ],
-      "scale": [
-        0.8,
-        0.8,
-        0.8
-      ]
     }
-  },
-  "overrides": [
-    {
-      "predicate": {
-        "zombieapocalypsepm:silenced": 1
-      },
-      "model": "zombieapocalypsepm:item/ak47_silenced"
-    }
-  ]
+  }
 }
