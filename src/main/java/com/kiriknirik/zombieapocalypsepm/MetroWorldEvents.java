@@ -660,7 +660,8 @@ public final class MetroWorldEvents {
                 || stack.is(Items.GOLD_INGOT)
                 || stack.is(Items.COPPER_INGOT)
                 || stack.is(Items.IRON_NUGGET)
-                || stack.is(Items.GOLD_NUGGET);
+                || stack.is(Items.GOLD_NUGGET)
+                || stack.is(ModItems.WEAPON_PARTS.get());
 
         int itemsToPlace = splitIntoSingles ? stack.getCount() : 1;
         ItemStack oneItem = splitIntoSingles ? stack.copyWithCount(1) : stack;
