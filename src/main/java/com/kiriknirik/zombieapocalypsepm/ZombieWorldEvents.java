@@ -948,9 +948,9 @@ public final class ZombieWorldEvents {
     }
 
     /**
-     * Additional daytime outbreak spawns. The first three days use a 15-second
-     * interval; from day four onward the normal 6-second interval is enabled.
-     * Nighttime spawning and scripted night hordes are handled separately.
+     * Scripted outbreak groups: daytime is slower for the first three days (15 seconds),
+     * while nights always use 6 seconds. From day four onward, 6-second groups run
+     * around the clock. Large scripted night hordes remain a separate unchanged system.
      */
     @SubscribeEvent
     public static void spawnDaytimeZombies(TickEvent.ServerTickEvent event) {
@@ -961,11 +961,11 @@ public final class ZombieWorldEvents {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             long dayTime = level.getDayTime();
             long dayNumber = Math.floorDiv(dayTime, 24000L);
-            long intervalTicks = dayNumber < 3L ? 300L : 120L;
+            boolean isDaytime = dayTime % 24000L < 12000L;
+            long intervalTicks = dayNumber < 3L && isDaytime ? 300L : 120L;
             if (level.dimension() != Level.OVERWORLD
                     || level.getDifficulty() == Difficulty.PEACEFUL
                     || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
-                    || dayTime % 24000L >= 12000L
                     || dayTime % intervalTicks != 0L) {
                 continue;
             }
