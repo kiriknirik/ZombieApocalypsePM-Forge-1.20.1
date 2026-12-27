@@ -3415,6 +3415,8 @@ public final class ZombieWorldEvents {
         placeGasStationLootChest(level, stationChestPositions[1], level.random, 1, gunpowderRoom == 1, ammoRoom == 1);
         placeGasStationLootChest(level, stationChestPositions[2], level.random, 2, gunpowderRoom == 2, ammoRoom == 2);
         addGasStationFoodPair(level, stationChestPositions, level.random);
+        // Rotten flesh is an additional bonus and never replaces ordinary station loot.
+        addGasStationRottenFleshBonus(level, stationChestPositions, level.random);
         // Very rare finds replace ordinary supplies instead of increasing total chest loot.
         addRareGasStationFinds(level, stationChestPositions, level.random);
 
@@ -3506,6 +3508,24 @@ public final class ZombieWorldEvents {
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
         int count = food == Items.SWEET_BERRIES ? 2 + random.nextInt(3) : 1 + random.nextInt(2);
         addLootToRandomFreeSlot(chest, new ItemStack(food, count), random);
+        chest.setChanged();
+    }
+
+    /**
+     * Adds 1-3 individual rotten-flesh items to one random station chest.
+     * This is an additional station-wide roll and never replaces existing loot.
+     */
+    private static void addGasStationRottenFleshBonus(ServerLevel level, BlockPos[] chestPositions,
+                                                       net.minecraft.util.RandomSource random) {
+        int roll = random.nextInt(100);
+        int count = roll < 70 ? 1 : (roll < 95 ? 2 : 3);
+        BlockPos chestPos = chestPositions[random.nextInt(chestPositions.length)];
+        if (!(level.getBlockEntity(chestPos)
+                instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
+
+        for (int i = 0; i < count; i++) {
+            addLootToRandomFreeSlot(chest, new ItemStack(Items.ROTTEN_FLESH, 1), random);
+        }
         chest.setChanged();
     }
 
