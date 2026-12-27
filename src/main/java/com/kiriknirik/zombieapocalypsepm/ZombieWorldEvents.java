@@ -3496,22 +3496,28 @@ public final class ZombieWorldEvents {
     /** Every new station receives two different small food stacks, placed in separate rooms. */
     private static void addGasStationFoodPair(ServerLevel level, BlockPos[] chestPositions,
                                                net.minecraft.util.RandomSource random) {
-        Item[] foodOptions = {
-                Items.BREAD,
-                Items.SWEET_BERRIES,
-                Items.APPLE,
-                Items.COOKIE,
-                Items.BAKED_POTATO,
-                Items.COOKED_BEEF
+        Item[] ordinaryFoodOptions = {
+                Items.BREAD, Items.SWEET_BERRIES, Items.APPLE,
+                Items.COOKIE, Items.BAKED_POTATO, Items.COOKED_BEEF
         };
-        int firstFood = random.nextInt(foodOptions.length);
-        int secondFood = random.nextInt(foodOptions.length - 1);
-        if (secondFood >= firstFood) secondFood++;
 
-        // The cashier chest always gets one food type; the second stack goes to a different room.
-        addGasStationFoodToChest(level, chestPositions[0], foodOptions[firstFood], random);
+        // Canned food is the common station staple; ordinary food is a less frequent better find.
+        addGasStationFoodToChest(level, chestPositions[0], ModItems.CANNED_FOOD.get(), random);
         int secondRoom = 1 + random.nextInt(chestPositions.length - 1);
-        addGasStationFoodToChest(level, chestPositions[secondRoom], foodOptions[secondFood], random);
+        Item secondFood = random.nextInt(100) < 65
+                ? ModItems.CANNED_FOOD.get()
+                : ordinaryFoodOptions[random.nextInt(ordinaryFoodOptions.length)];
+        addGasStationFoodToChest(level, chestPositions[secondRoom], secondFood, random);
+
+        // Reusable can openers are uncommon but can be found in civilian supply locations.
+        if (random.nextInt(100) < 12) {
+            int openerRoom = random.nextInt(chestPositions.length);
+            if (level.getBlockEntity(chestPositions[openerRoom])
+                    instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                addLootToRandomFreeSlot(chest, new ItemStack(ModItems.CAN_OPENER.get()), random);
+                chest.setChanged();
+            }
+        }
     }
 
     private static void addGasStationFoodToChest(ServerLevel level, BlockPos chestPos, Item food,
@@ -3604,7 +3610,8 @@ public final class ZombieWorldEvents {
     }
 
     private static boolean isReplaceableGasStationLoot(ItemStack stack) {
-        return stack.is(Items.BREAD)
+        return stack.is(ModItems.CANNED_FOOD.get())
+                || stack.is(Items.BREAD)
                 || stack.is(Items.SWEET_BERRIES)
                 || stack.is(Items.APPLE)
                 || stack.is(Items.COOKIE)
@@ -3627,11 +3634,12 @@ public final class ZombieWorldEvents {
     private static ItemStack rollGasStationLoot(net.minecraft.util.RandomSource random, int room) {
         int roll = random.nextInt(100);
         if (room == 0) {
-            if (roll < 8) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
-            if (roll < 14) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
-            if (roll < 20) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
-            if (roll < 21) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-            if (roll < 22) return new ItemStack(ModItems.MEDKIT.get(), 1);
+            if (roll < 12) return new ItemStack(ModItems.CANNED_FOOD.get(), 1 + random.nextInt(2));
+            if (roll < 15) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+            if (roll < 17) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
+            if (roll < 19) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
+            if (roll < 20) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+            if (roll < 21) return new ItemStack(ModItems.MEDKIT.get(), 1);
             if (roll < 44) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
             if (roll < 60) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
             return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
@@ -3639,24 +3647,26 @@ public final class ZombieWorldEvents {
         if (room == 1) {
             if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(3));
             if (roll < 40) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-            if (roll < 46) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
-            if (roll < 51) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
-            if (roll < 56) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
-            if (roll < 60) return new ItemStack(Items.COOKIE, 1 + random.nextInt(2));
-            if (roll < 61) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-            if (roll < 62) return new ItemStack(ModItems.MEDKIT.get(), 1);
+            if (roll < 55) return new ItemStack(ModItems.CANNED_FOOD.get(), 1 + random.nextInt(2));
+            if (roll < 58) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+            if (roll < 60) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
+            if (roll < 62) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
+            if (roll < 63) return new ItemStack(Items.COOKIE, 1 + random.nextInt(2));
+            if (roll < 64) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+            if (roll < 65) return new ItemStack(ModItems.MEDKIT.get(), 1);
             if (roll < 92) return new ItemStack(Items.IRON_NUGGET, 2 + random.nextInt(4));
             return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         }
         if (roll < 25) return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
         if (roll < 45) return new ItemStack(Items.IRON_NUGGET, 3 + random.nextInt(6));
         if (roll < 60) return new ItemStack(Items.COPPER_INGOT, 1 + random.nextInt(2));
-        if (roll < 65) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
-        if (roll < 69) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
-        if (roll < 73) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
-        if (roll < 76) return new ItemStack(Items.COOKIE, 1 + random.nextInt(2));
-        if (roll < 77) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
-        if (roll < 78) return new ItemStack(ModItems.MEDKIT.get(), 1);
+        if (roll < 73) return new ItemStack(ModItems.CANNED_FOOD.get(), 1 + random.nextInt(2));
+        if (roll < 75) return new ItemStack(Items.BREAD, 1 + random.nextInt(2));
+        if (roll < 76) return new ItemStack(Items.SWEET_BERRIES, 2 + random.nextInt(3));
+        if (roll < 77) return new ItemStack(Items.APPLE, 1 + random.nextInt(2));
+        if (roll < 78) return new ItemStack(Items.COOKIE, 1 + random.nextInt(2));
+        if (roll < 79) return new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
+        if (roll < 80) return new ItemStack(ModItems.MEDKIT.get(), 1);
         return new ItemStack(Items.IRON_INGOT, 1 + random.nextInt(2));
     }
 
@@ -4004,7 +4014,9 @@ public final class ZombieWorldEvents {
         for (int i = 0; i < rolls; i++) {
             int choice = random.nextInt(100);
             ItemStack stack;
-            if (choice < 89) {
+            if (choice < 70) {
+                stack = new ItemStack(ModItems.CANNED_FOOD.get(), 1 + random.nextInt(2));
+            } else if (choice < 85) {
                 stack = new ItemStack(Items.BREAD, 1 + random.nextInt(2));
             } else if (choice < 99) {
                 stack = new ItemStack(ModItems.BANDAGE.get(), 1 + random.nextInt(2));
@@ -4012,6 +4024,10 @@ public final class ZombieWorldEvents {
                 stack = new ItemStack(ModItems.MEDKIT.get(), 1);
             }
             addLootToRandomFreeSlot(chest, stack, random);
+        }
+        // A reusable can opener is a separate rare find, not consumed when opening cans.
+        if (random.nextInt(100) < 6) {
+            addLootToRandomFreeSlot(chest, new ItemStack(ModItems.CAN_OPENER.get()), random);
         }
         // One ammunition roll for the entire house: at most one 1-2 round stack.
         if (random.nextInt(100) < 25) {
