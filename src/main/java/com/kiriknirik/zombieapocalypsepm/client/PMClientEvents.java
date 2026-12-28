@@ -326,5 +326,12 @@ public final class PMClientEvents {
         int width = event.getWindow().getGuiScaledWidth(), height = event.getWindow().getGuiScaledHeight();
         event.getGuiGraphics().drawString(minecraft.font, Component.literal(label),
                 (width - minecraft.font.width(label)) / 2, height - 59, 0xFFFFFF, true);
+        if (aiming) {
+            int x = width / 2, y = height / 2;
+            event.getGuiGraphics().fill(x - 5, y, x - 2, y + 1, 0xFFE8E2D0);
+            event.getGuiGraphics().fill(x + 2, y, x + 5, y + 1, 0xFFE8E2D0);
+            event.getGuiGraphics().fill(x, y - 5, x + 1, y - 2, 0xFFE8E2D0);
+            event.getGuiGraphics().fill(x, y + 2, x + 1, y + 5, 0xFFE8E2D0);
+        }
     }
 }
