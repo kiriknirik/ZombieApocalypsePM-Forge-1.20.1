@@ -6,6 +6,7 @@ import com.kiriknirik.zombieapocalypsepm.registry.ModMenus;
 import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import com.kiriknirik.zombieapocalypsepm.client.screen.RepairWorkbenchScreen;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +43,12 @@ public final class PMClientModEvents {
                     ModItems.MOSBERG_500.get(),
                     new ResourceLocation(ZombieApocalypsePM.MOD_ID, "pump_frame"),
                     (stack, level, entity, seed) -> PMClientEvents.getPumpFrameProperty());
+            ItemProperties.register(
+                    ModItems.WINCHESTER_1894.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) -> PMClientEvents.isAiming()
+                            && Minecraft.getInstance().options.getCameraType().isFirstPerson()
+                            ? 1.0F : 0.0F);
         });
     }
 

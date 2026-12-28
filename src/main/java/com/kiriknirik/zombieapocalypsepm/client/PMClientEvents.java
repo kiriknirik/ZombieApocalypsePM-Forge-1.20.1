@@ -31,6 +31,8 @@ public final class PMClientEvents {
     private static float cameraRecoilPitch;
     private static float cameraRecoilYaw;
     private static ItemStack trackedWeapon = ItemStack.EMPTY;
+    public static boolean isAiming() { return aiming; }
+
     private PMClientEvents() {}
 
     /** Called only by the clientbound server packet on the client thread. */
