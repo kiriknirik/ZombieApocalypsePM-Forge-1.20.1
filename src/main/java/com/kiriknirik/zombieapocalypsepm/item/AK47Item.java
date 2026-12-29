@@ -24,6 +24,12 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 public final class AK47Item extends Item {
+    @Override
+    public boolean shouldCauseReequipAnimation(net.minecraft.world.item.ItemStack oldStack,
+            net.minecraft.world.item.ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+
     public static final int MAGAZINE_SIZE = 30;
     private static final String AMMO_TAG = "AK47MagazineAmmo";
     private static final double RANGE = 40.0D;

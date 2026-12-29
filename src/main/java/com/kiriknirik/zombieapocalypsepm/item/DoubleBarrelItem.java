@@ -27,6 +27,12 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class DoubleBarrelItem extends Item {
+    @Override
+    public boolean shouldCauseReequipAnimation(net.minecraft.world.item.ItemStack oldStack,
+            net.minecraft.world.item.ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+
     public static final int CAPACITY = 2;
     private static final String AMMO_TAG = "DoubleBarrelShells";
     private static final int COOLDOWN_TICKS = 18;

@@ -24,6 +24,12 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 public final class PMItem extends Item {
+    @Override
+    public boolean shouldCauseReequipAnimation(net.minecraft.world.item.ItemStack oldStack,
+            net.minecraft.world.item.ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+
     public static final int MAGAZINE_SIZE = 5;
     private static final String AMMO_TAG = "MagazineAmmo";
     private static final double RANGE = 20.0D;
