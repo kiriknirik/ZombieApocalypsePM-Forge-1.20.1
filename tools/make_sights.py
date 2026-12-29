@@ -6,6 +6,7 @@ The atlas is 512x512: sixteen 128px material tiles in a 4x4 grid.
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import random
@@ -87,55 +88,66 @@ def _lerp(a: int, b: int, t: float) -> int:
 
 
 def _tile_texture(base: tuple[int, int, int], material: str, seed: int) -> Image.Image:
-    """Create a clean 128px material tile with soft lighting and very restrained detail."""
+    """Create a restrained Minecraft-style material tile with soft light and subtle wear."""
     rng = random.Random(seed)
     im = Image.new("RGBA", (TILE_SIZE, TILE_SIZE), (*base, 255))
     px = im.load()
-    # Smooth vertical illumination: equal-colour rows compress well and avoid pixel noise.
+
+    # Broad, soft studio lighting plus very mild edge falloff. The palette itself is unchanged.
     for y in range(TILE_SIZE):
         ty = y / (TILE_SIZE - 1)
-        light = 1.12 - 0.23 * ty
-        row = tuple(max(0, min(255, int(c * light))) for c in base) + (255,)
         for x in range(TILE_SIZE):
-            px[x, y] = row
+            tx = x / (TILE_SIZE - 1)
+            edge = abs(tx - 0.5) * 0.075
+            light = 1.105 - 0.205 * ty - edge
+            px[x, y] = tuple(max(0, min(255, int(c * light))) for c in base) + (255,)
+
+    # Blurred shadow just inside the tile edge; it reads as a bevel without a hard frame.
+    shade = Image.new("RGBA", (TILE_SIZE, TILE_SIZE), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shade)
+    sd.rectangle((1, 1, 126, 126), outline=(0, 0, 0, 28), width=3)
+    sd.line((2, 123, 125, 123), fill=(0, 0, 0, 30), width=2)
+    shade = shade.filter(ImageFilter.GaussianBlur(3.2))
+    im = Image.alpha_composite(im, shade)
 
     d = ImageDraw.Draw(im)
+    bright = tuple(min(255, int(c * 1.20 + 4)) for c in base) + (255,)
+    muted = tuple(max(0, int(c * 0.78)) for c in base) + (255,)
+    dark = tuple(max(0, int(c * 0.64)) for c in base) + (255,)
+
     if material == "metal":
-        bright = tuple(min(255, int(c * 1.28 + 5)) for c in base) + (255,)
-        shadow = tuple(max(0, int(c * 0.63)) for c in base) + (255,)
-        # A few short machining marks, kept understated and irregular.
-        for y in (31, 67, 96):
-            x0 = rng.randint(17, 32)
-            x1 = rng.randint(92, 111)
-            d.line((x0, y, x1, y), fill=bright, width=1)
+        # Sparse machining lines and minute edge wear: no noisy or tiled scratch pattern.
+        for _ in range(4):
+            x0 = rng.randint(14, 94)
+            y = rng.choice((23, 39, 64, 88, 105))
+            d.line((x0, y, min(119, x0 + rng.randint(5, 18)), y), fill=bright, width=1)
         for _ in range(2):
-            x = rng.randint(24, 100)
-            y = rng.randint(38, 104)
-            d.line((x, y, x + rng.randint(5, 9), y), fill=shadow, width=1)
-        # Soft edge shading gives the metal sample a shallow bevel.
-        d.line((0, 119, 127, 119), fill=shadow, width=2)
+            x0 = rng.randint(22, 102)
+            y = rng.randint(36, 110)
+            d.line((x0, y, min(120, x0 + rng.randint(3, 8)), y + 1), fill=muted, width=1)
+        d.line((3, 118, 124, 118), fill=dark, width=1)
 
     elif material == "polymer":
-        # A small set of broad, low-contrast mold marks; no repeated speckle pattern.
-        low = tuple(max(0, int(c * 0.78)) for c in base) + (255,)
-        high = tuple(min(255, int(c * 1.12 + 2)) for c in base) + (255,)
-        d.line((23, 35, 105, 35), fill=high, width=1)
-        d.line((31, 91, 96, 91), fill=low, width=1)
+        # Moulding seams and low-contrast grip grain.
+        d.line((18, 31, 108, 31), fill=bright, width=1)
+        d.line((24, 94, 104, 94), fill=muted, width=1)
+        for y in (44, 52, 60, 68, 76, 84):
+            x = rng.randint(20, 34)
+            d.line((x, y, x + 3, y), fill=muted, width=1)
 
     elif material == "wood":
-        # Walnut grain is drawn as a handful of soft, long curves.
-        dark = tuple(max(0, int(c * 0.68)) for c in base) + (255,)
-        light = tuple(min(255, int(c * 1.16 + 5)) for c in base) + (255,)
-        for i, y0 in enumerate((27, 61, 96)):
+        # Fine, warm walnut grain kept broad enough to remain readable at item scale.
+        for i, y0 in enumerate((24, 46, 73, 99)):
             points = []
-            for x in range(0, 128, 4):
-                y = y0 + math.sin(x / 25.0 + i * 1.5) * 2.0
-                points.append((x, int(y)))
-            d.line(points, fill=dark if i % 2 else light, width=1)
-        d.arc((48, 38, 77, 68), 5, 335, fill=dark, width=1)
+            for x in range(0, 128, 3):
+                y = y0 + math.sin(x / 24.0 + i * 1.35) * 1.8
+                points.append((x, int(round(y))))
+            d.line(points, fill=bright if i in (0, 3) else muted, width=1)
+        d.arc((46, 36, 79, 69), 12, 338, fill=muted, width=1)
+        d.line((18, 112, 96, 109), fill=dark, width=1)
 
     elif material == "sight":
-        # Sight enamel remains clean and uniform; sight dots/outlines are geometry.
+        # Sight enamel stays even and clean; white/red sight marks are model geometry.
         pass
 
     return im
@@ -354,6 +366,51 @@ MODEL_BUILDERS = {
     "mp5": add_mp5,
 }
 
+def add_surface_details(name: str, elements: list[dict]) -> None:
+    """Add small pins, screw heads, shallow grooves and edge accents inside the existing silhouette."""
+    e = elements
+    if name == "glock_17":
+        # Two restrained screw heads on the rear shoulders of the slide.
+        for x in (6.42, 9.30):
+            cube(e, (x, 10.18, 17.22), (x + 0.27, 10.45, 17.28), 7, name="glock_slide_screw")
+            cube(e, (x + 0.11, 10.29, 17.28), (x + 0.16, 10.34, 17.29), 6, name="glock_screw_slot")
+        # Small frame pins and shallow grip channels; all stay within the original frame bounds.
+        for x in (6.42, 9.31):
+            cube(e, (x, 7.15, 18.00), (x + 0.25, 7.40, 18.05), 7, name="glock_frame_pin")
+            cube(e, (x + 0.10, 7.25, 18.05), (x + 0.15, 7.30, 18.06), 6, name="glock_pin_slot")
+        for y in (0.0, 0.7, 1.4, 2.1, 2.8, 3.5):
+            cube(e, (6.48, y, 18.13), (9.52, y + 0.045, 18.15), 6, name="glock_grip_groove")
+        # Narrow bevel highlights reinforce the squared slide shoulders.
+        cube(e, (6.43, 11.50, 5.0), (6.55, 11.58, 16.55), 8, name="glock_left_bevel_glint")
+        cube(e, (9.45, 11.50, 5.0), (9.57, 11.58, 16.55), 8, name="glock_right_bevel_glint")
+
+    elif name == "aps":
+        # Small steel screw heads on the wooden grip panels and slide.
+        for x in (6.54, 9.22):
+            cube(e, (x, 4.10, 18.14), (x + 0.22, 4.32, 18.18), 7, name="aps_grip_screw")
+            cube(e, (x + 0.09, 4.19, 18.18), (x + 0.14, 4.23, 18.19), 10, name="aps_screw_slot")
+        for x in (6.45, 9.30):
+            cube(e, (x, 10.20, 17.24), (x + 0.24, 10.44, 17.29), 14, name="aps_slide_pin")
+        # Thin facet lines follow the rounded slide and do not move the sight line.
+        cube(e, (6.53, 11.48, 5.0), (6.67, 11.58, 16.4), 14, name="aps_left_facet_glint")
+        cube(e, (9.33, 11.48, 5.0), (9.47, 11.58, 16.4), 14, name="aps_right_facet_glint")
+        # A few fine, low-profile grip grooves preserve the broad walnut panel.
+        for y in (0.2, 0.9, 1.6, 2.3, 3.0, 3.7):
+            cube(e, (6.42, y, 18.15), (9.58, y + 0.035, 18.17), 6, name="aps_grip_groove")
+
+    elif name == "mp5":
+        # Recessed receiver fasteners and rail details.
+        for x in (6.22, 9.50):
+            cube(e, (x, 10.10, 17.66), (x + 0.28, 10.38, 17.72), 8, name="mp5_receiver_screw")
+            cube(e, (x + 0.11, 10.21, 17.72), (x + 0.16, 10.26, 17.73), 3, name="mp5_screw_slot")
+        for z in (5.0, 6.0, 7.0, 8.0):
+            cube(e, (6.38, 8.12, z), (9.62, 8.19, z + 0.12), 7, name="mp5_handguard_rib")
+        # Stock rail end pins and short buttpad edge accents remain inside the stock profile.
+        for x in (5.50, 10.18):
+            cube(e, (x, -2.65, 19.15), (x + 0.22, -2.42, 19.19), 8, name="mp5_stock_pin")
+        cube(e, (6.10, -3.15, 19.17), (9.90, -3.08, 19.19), 6, name="mp5_stock_bevel")
+
+
 DEFAULT_DISPLAY = {
     "firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 1.5, 0], "scale": [0.75, 0.75, 0.75]},
     "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 1, -1], "scale": [0.5625, 0.5625, 0.5625]},
@@ -364,9 +421,30 @@ DEFAULT_DISPLAY = {
 }
 
 
-def write_model(name: str, elements: list[dict]) -> None:
-    path = MODELS / f"{name}_aim.json"
-    previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+def add_suppressor(name: str, elements: list[dict]) -> None:
+    """Append the established suppressor silhouette for the silenced aiming variant."""
+    if name == "glock_17":
+        cube(elements, (7.30, 9.60, -7.60), (8.70, 11.00, -0.80), 9, name="glock_suppressor_body")
+        cube(elements, (7.22, 9.52, -7.82), (8.78, 11.08, -7.58), 7, name="glock_suppressor_cap")
+        cube(elements, (7.68, 9.96, -7.84), (8.32, 10.64, -7.82), 10, name="glock_suppressor_mouth")
+        cube(elements, (7.27, 9.57, -1.45), (8.73, 11.03, -1.28), 6, name="glock_suppressor_collar")
+    elif name == "aps":
+        cube(elements, (7.30, 9.60, -8.60), (8.70, 11.00, -1.80), 13, name="aps_suppressor_body")
+        cube(elements, (7.22, 9.52, -8.82), (8.78, 11.08, -8.58), 7, name="aps_suppressor_cap")
+        cube(elements, (7.68, 9.96, -8.84), (8.32, 10.64, -8.82), 10, name="aps_suppressor_mouth")
+        cube(elements, (7.27, 9.57, -2.45), (8.73, 11.03, -2.28), 11, name="aps_suppressor_collar")
+    elif name == "mp5":
+        cube(elements, (7.30, 8.70, -12.10), (8.70, 10.10, -5.30), 9, name="mp5_suppressor_body")
+        cube(elements, (7.22, 8.62, -12.32), (8.78, 10.18, -12.08), 7, name="mp5_suppressor_cap")
+        cube(elements, (7.68, 9.06, -12.34), (8.32, 9.74, -12.32), 10, name="mp5_suppressor_mouth")
+        cube(elements, (7.24, 8.64, -5.55), (8.76, 10.16, -5.27), 6, name="mp5_suppressor_coupler")
+
+
+def write_model(name: str, elements: list[dict], *, silenced: bool = False) -> None:
+    suffix = "_silenced_aim" if silenced else "_aim"
+    path = MODELS / f"{name}{suffix}.json"
+    display_source = MODELS / f"{name}_aim.json" if silenced else path
+    previous = json.loads(display_source.read_text(encoding="utf-8")) if display_source.exists() else {}
     display = dict(DEFAULT_DISPLAY)
     display.update(previous.get("display", {}))
     display["firstperson_righthand"] = {
@@ -375,20 +453,26 @@ def write_model(name: str, elements: list[dict]) -> None:
         "scale": [0.75, 0.75, 0.75],
     }
     model = {
-        "textures": {"0": MOD_TEXTURE + f"{name}_aim", "particle": MOD_TEXTURE + f"{name}_aim"},
+        "loader": "forge:separate_transforms",
+        "textures": { "0": MOD_TEXTURE + f"{name}_aim", "particle": MOD_TEXTURE + f"{name}_aim" },
         "elements": elements,
         "display": display,
     }
     path.write_text(json.dumps(model, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-
 
 def main() -> None:
     MODELS.mkdir(parents=True, exist_ok=True)
     TEXTURES.mkdir(parents=True, exist_ok=True)
     for name, builder in MODEL_BUILDERS.items():
         build_atlas(name)
-        write_model(name, builder())
-        print(f"Generated {name}_aim.json and {name}_aim.png")
+        elements = builder()
+        add_surface_details(name, elements)
+        write_model(name, elements)
+
+        silenced_elements = copy.deepcopy(elements)
+        add_suppressor(name, silenced_elements)
+        write_model(name, silenced_elements, silenced=True)
+        print(f"Generated {name}_aim.json, {name}_silenced_aim.json and {name}_aim.png")
     print("Done: only Glock 17, APS and MP5 first-person aiming assets were written.")
 
 
