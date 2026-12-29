@@ -228,3 +228,45 @@ part([7.3,9.55,-9],[8.7,11.05,-1.7])
 part([7.55,9.35,-8.8],[8.45,11.25,-1.9])
 part([7.1,9.8,-8.8],[8.9,10.8,-1.9])
 json.dump(d,open(R+'beretta_92fs_silenced.json','w'))
+
+# ---- тонкое прицеливание Beretta ----
+import json
+from PIL import Image, ImageDraw
+M='src/main/resources/assets/zombieapocalypsepm/'
+# палитра 8 плиток по 16 px в ряд: (свет, тень)
+pal=[((150,160,178),(112,121,139)),((100,108,124),(72,79,94)),((62,67,80),(42,46,56)),((28,30,37),(14,15,19)),
+     ((150,86,46),(96,50,26)),((188,120,70),(140,82,44)),((170,255,205),(110,235,170)),((190,198,214),(150,160,178))]
+im=Image.new('RGBA',(128,128),(0,0,0,255)); d=ImageDraw.Draw(im)
+for i,(a,b) in enumerate(pal):
+    for y in range(16):
+        d.line([i*16,y,i*16+15,y],fill=tuple(int(p+(q-p)*y/15) for p,q in zip(a,b))+(255,))
+im.save(M+'textures/item/beretta_92fs_aim.png')
+E=[]
+def box(x,y1,y2,z1,z2,c):   # симметрично относительно середины, ширина x
+    part(8-x/2,8+x/2,y1,y2,z1,z2,c)
+def part(x1,x2,y1,y2,z1,z2,c):
+    uv=[c*2+.25,.25,c*2+1.75,1.75]
+    E.append({'from':[round(x1,3),y1,z1],'to':[round(x2,3),y2,z2],'faces':{k:{'uv':uv,'texture':'#0'} for k in ('north','south','east','west','up','down')}})
+# затвор: округлый верх из тонких слоёв
+box(2.1,9.5,10.8,5,14,2)
+for i,(w,c) in enumerate(((2.04,1),(1.94,1),(1.8,1),(1.6,1),(1.36,0))):
+    box(w,round(10.8+i*.12,2),round(10.92+i*.12,2),5,14,c)
+# задняя стенка затвора и курок
+box(1.7,9.7,10.95,14,14.04,1); box(1.3,10.95,11.2,14,14.04,1)
+box(.62,9.7,10.8,14.04,14.08,3)
+box(.34,10.1,10.85,14.08,14.4,2); box(.34,10.85,10.97,14.2,14.4,0)
+# рамка и рукоять
+box(1.9,8.9,9.5,5,14.2,3); box(1.3,8.6,8.9,11,14.5,3)
+box(1.5,5.0,8.6,11.8,13.8,3); box(1.9,5.4,8.3,12,13.6,4); box(.9,5.0,8.6,13.8,13.86,3)
+# целик и мушка
+box(.92,11.42,11.55,13,13.7,3)
+for x in (7.55,8.31): part(x,x+.14,11.55,12,13.3,13.7,3)
+for x in (7.58,8.34): part(x,x+.08,11.8,11.9,13.7,13.73,6)
+box(.34,11.4,12,5.2,5.7,3); box(.15,11.8,11.94,5.7,5.73,6)
+S=.6; SIGHT_Y=12.0
+def disp(t,s): return {'rotation':[0,0,0],'translation':t,'scale':[s]*3}
+old=json.load(open(M+'models/item/beretta_92fs.json'))['display']
+tex='zombieapocalypsepm:item/beretta_92fs_aim'
+json.dump({'texture_size':[128,128],'textures':{'0':tex,'particle':tex},'elements':E,
+  'display':{**old,'firstperson_righthand':disp([-8.96,round(8.32-S*(SIGHT_Y-8),3),0],S)}},
+  open(M+'models/item/beretta_92fs_aim.json','w'))
