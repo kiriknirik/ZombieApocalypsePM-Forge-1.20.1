@@ -77,6 +77,16 @@ public final class PMClientModEvents {
                             ? 1.0F : 0.0F);
             
             ItemProperties.register(
+                    ModItems.NAGANT_M1895.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) -> entity != null
+                            && entity == Minecraft.getInstance().player
+                            && entity.getMainHandItem().getItem() == ModItems.NAGANT_M1895.get()
+                            && PMClientEvents.isAiming()
+                            && Minecraft.getInstance().options.getCameraType().isFirstPerson()
+                            ? 1.0F : 0.0F);
+
+            ItemProperties.register(
                     ModItems.COLT_PYTHON.get(),
                     new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
                     (stack, level, entity, seed) -> entity != null

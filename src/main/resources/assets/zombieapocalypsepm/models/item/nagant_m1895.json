@@ -2614,6 +2614,19 @@
         "zombieapocalypsepm:silenced": 1
       },
       "model": "zombieapocalypsepm:item/nagant_m1895_silenced"
+    },
+    {
+      "predicate": {
+        "zombieapocalypsepm:aiming": 1
+      },
+      "model": "zombieapocalypsepm:item/nagant_m1895_aim"
+    },
+    {
+      "predicate": {
+        "zombieapocalypsepm:silenced": 1,
+        "zombieapocalypsepm:aiming": 1
+      },
+      "model": "zombieapocalypsepm:item/nagant_m1895_silenced_aim"
     }
   ]
 }
