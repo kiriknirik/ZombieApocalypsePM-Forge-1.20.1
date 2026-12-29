@@ -150,6 +150,11 @@ public final class PMClientEvents {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
+        if (aiming && weapon(minecraft)) {
+            event.getPoseStack().last().pose().identity();
+            event.getPoseStack().last().normal().identity();
+            if (reloadAnimationTicks == 0) return;
+        }
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof AdditionalGunItem gun)) return;
         var pose = event.getPoseStack();
@@ -228,7 +233,7 @@ public final class PMClientEvents {
     @SubscribeEvent
     public static void cameraRecoil(ViewportEvent.ComputeCameraAngles event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || !weapon(minecraft)) return;
+        if (minecraft.player == null || aiming || !weapon(minecraft)) return;
         event.setPitch(event.getPitch() - cameraRecoilPitch);
         event.setYaw(event.getYaw() + cameraRecoilYaw);
     }
