@@ -3,6 +3,7 @@ package com.kiriknirik.zombieapocalypsepm.client;
 import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.item.*;
 import com.kiriknirik.zombieapocalypsepm.network.*;
+import com.kiriknirik.zombieapocalypsepm.registry.ModItems;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,8 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = ZombieApocalypsePM.MOD_ID, value = Dist.CLIENT)
 public final class PMClientEvents {
     private static boolean aiming;
+    private static float berettaAimPreviousProgress;
+    private static float berettaAimProgress;
     private static boolean bleeding;
     private static int bleedingAnimationTicks;
     private static int reloadAnimationTicks;
@@ -32,6 +35,41 @@ public final class PMClientEvents {
     private static float cameraRecoilYaw;
     private static ItemStack trackedWeapon = ItemStack.EMPTY;
     public static boolean isAiming() { return aiming; }
+
+    private static boolean isBerettaMainHandFirstPerson(Minecraft minecraft) {
+        return minecraft.player != null
+                && minecraft.options.getCameraType().isFirstPerson()
+                && minecraft.player.getMainHandItem().getItem() == ModItems.BERETTA_92FS.get();
+    }
+
+    public static boolean isBerettaAimModelActive() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return isBerettaMainHandFirstPerson(minecraft)
+                && (aiming || berettaAimProgress > 0.0F);
+    }
+
+    public static float getBerettaAimModelProperty(net.minecraft.world.entity.LivingEntity entity) {
+        Minecraft minecraft = Minecraft.getInstance();
+        return entity != null && entity == minecraft.player && isBerettaAimModelActive()
+                ? 1.0F : 0.0F;
+    }
+
+    private static void advanceBerettaAimProgress(Minecraft minecraft) {
+        berettaAimPreviousProgress = berettaAimProgress;
+        float target = aiming && isBerettaMainHandFirstPerson(minecraft) ? 1.0F : 0.0F;
+        if (target > berettaAimProgress) {
+            berettaAimProgress = Math.min(target, berettaAimProgress + 0.2F);
+        } else if (target < berettaAimProgress) {
+            berettaAimProgress = Math.max(target, berettaAimProgress - 0.2F);
+        }
+    }
+
+    private static float getBerettaAimProgress(float partialTick) {
+        float partial = Math.max(0.0F, Math.min(1.0F, partialTick));
+        float value = berettaAimPreviousProgress
+                + (berettaAimProgress - berettaAimPreviousProgress) * partial;
+        return value * value * (3.0F - 2.0F * value);
+    }
 
     private PMClientEvents() {}
 
@@ -77,8 +115,10 @@ public final class PMClientEvents {
             trackedWeapon = ItemStack.EMPTY;
             cameraRecoilPitch *= 0.55F;
             cameraRecoilYaw *= 0.55F;
+            advanceBerettaAimProgress(minecraft);
             return;
         }
+        advanceBerettaAimProgress(minecraft);
 
         ItemStack heldForRecoil = minecraft.player.getMainHandItem();
         if (trackedWeapon.getItem() != heldForRecoil.getItem()) {
@@ -150,6 +190,34 @@ public final class PMClientEvents {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
+        if (event.getItemStack().getItem() == ModItems.BERETTA_92FS.get()
+                && isBerettaAimModelActive()) {
+            float aimProgress = getBerettaAimProgress(event.getPartialTick());
+            var pose = event.getPoseStack();
+            pose.last().pose().lerp(new org.joml.Matrix4f(), aimProgress);
+            pose.last().normal().lerp(new org.joml.Matrix3f(), aimProgress);
+
+            // Compensate for the difference between the generated base and ADS display translations.
+            // This offset reaches zero at full ADS; beretta_aim.json already contains the final position.
+            float transitionOffset = 1.0F - aimProgress;
+            pose.translate(8.96F / 16.0F * transitionOffset,
+                    (1.6F - 5.205F) / 16.0F * transitionOffset, 0.0F);
+
+            if (reloadAnimationTicks == 0) {
+                float breath = 0.0012F * aimProgress;
+                float time = minecraft.player.tickCount + event.getPartialTick();
+                float kickNow = 0.0F;
+                if (recoilSuppressionTicks == 0) {
+                    float left = minecraft.player.getCooldowns()
+                            .getCooldownPercent(event.getItemStack().getItem(), event.getPartialTick());
+                    if (left > 0.0F) kickNow = left * left;
+                }
+                pose.translate((float) Math.sin(time * 0.045F) * breath,
+                        (float) Math.sin(time * 0.09F) * breath,
+                        0.022F * kickNow * aimProgress);
+            }
+            return;
+        }
         if (aiming && weapon(minecraft)) {
             event.getPoseStack().last().pose().identity();
             event.getPoseStack().last().normal().identity();

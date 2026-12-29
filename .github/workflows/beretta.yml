@@ -1,0 +1,46 @@
+name: Beretta assets
+on:
+  push:
+    branches: [main]
+    paths: ['tools/make_beretta.py', '.github/workflows/beretta.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy
+      - run: python tools/make_beretta.py
+      - name: Register Beretta aiming model
+        run: |
+          python - <<'PY'
+          import json
+          path = "src/main/resources/assets/zombieapocalypsepm/models/item/beretta_92fs.json"
+          with open(path, encoding="utf-8") as f:
+              model = json.load(f)
+          model["overrides"] = [
+              {
+                  "predicate": {"zombieapocalypsepm:silenced": 1},
+                  "model": "zombieapocalypsepm:item/beretta_92fs_silenced",
+              },
+              {
+                  "predicate": {"zombieapocalypsepm:aiming": 1},
+                  "model": "zombieapocalypsepm:item/beretta_92fs_aim",
+              },
+          ]
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(model, f, indent=2)
+              f.write("\n")
+          PY
+      - run: rm -f preview.png preview_aim.png
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src
+          git diff --cached --quiet || git commit -m "Update Beretta textures and models"
+          git push

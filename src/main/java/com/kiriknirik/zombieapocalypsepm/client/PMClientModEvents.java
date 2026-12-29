@@ -87,6 +87,11 @@ public final class PMClientModEvents {
                             ? 1.0F : 0.0F);
 
             ItemProperties.register(
+                    ModItems.BERETTA_92FS.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) -> PMClientEvents.getBerettaAimModelProperty(entity));
+
+            ItemProperties.register(
                     ModItems.PP19_BIZON.get(),
                     new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
                     (stack, level, entity, seed) -> entity != null
