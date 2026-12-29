@@ -217,3 +217,14 @@ for src,dst in (('beretta',NAME),('beretta_aim',AIM)):
     t=t.replace('mymod:item/beretta_aim',f'{MODID}:item/{AIM}').replace('mymod:item/beretta',f'{MODID}:item/{NAME}')
     open(f'{md}/{dst}.json','w').write(t)
     os.remove(f'{src}.png'); os.remove(f'{src}.json')
+
+import json
+R='src/main/resources/assets/zombieapocalypsepm/models/item/'
+d=json.load(open(R+'beretta_92fs.json'))
+d.pop('overrides',None)
+def part(f,t):
+    d['elements'].append({'from':f,'to':t,'faces':{k:{'uv':[6.1,14.1,7.9,15.9],'texture':'#0'} for k in ('north','south','east','west','up','down')}})
+part([7.3,9.55,-9],[8.7,11.05,-1.7])
+part([7.55,9.35,-8.8],[8.45,11.25,-1.9])
+part([7.1,9.8,-8.8],[8.9,10.8,-1.9])
+json.dump(d,open(R+'beretta_92fs_silenced.json','w'))
