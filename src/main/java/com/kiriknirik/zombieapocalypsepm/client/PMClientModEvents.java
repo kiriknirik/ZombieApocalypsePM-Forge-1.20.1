@@ -92,6 +92,24 @@ public final class PMClientModEvents {
                     (stack, level, entity, seed) -> PMClientEvents.getBerettaAimModelProperty(entity));
 
             ItemProperties.register(
+                    ModItems.GLOCK_17.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.GLOCK_17.get()));
+
+            ItemProperties.register(
+                    ModItems.MP5.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.MP5.get()));
+
+            ItemProperties.register(
+                    ModItems.APS.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.APS.get()));
+
+            ItemProperties.register(
                     ModItems.PP19_BIZON.get(),
                     new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
                     (stack, level, entity, seed) -> entity != null

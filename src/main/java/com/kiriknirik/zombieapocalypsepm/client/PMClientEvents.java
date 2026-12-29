@@ -25,6 +25,8 @@ public final class PMClientEvents {
     private static boolean aiming;
     private static float berettaAimPreviousProgress;
     private static float berettaAimProgress;
+    private static float newWeaponAimPreviousProgress;
+    private static float newWeaponAimProgress;
     private static boolean bleeding;
     private static int bleedingAnimationTicks;
     private static int reloadAnimationTicks;
@@ -52,6 +54,54 @@ public final class PMClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         return entity != null && entity == minecraft.player && isBerettaAimModelActive()
                 ? 1.0F : 0.0F;
+    }
+
+    private static boolean isNewWeaponAimItem(net.minecraft.world.item.Item item) {
+        return item == ModItems.GLOCK_17.get()
+                || item == ModItems.MP5.get()
+                || item == ModItems.APS.get();
+    }
+
+    private static boolean isNewWeaponAimMainHandFirstPerson(Minecraft minecraft) {
+        return minecraft.player != null
+                && minecraft.options.getCameraType().isFirstPerson()
+                && isNewWeaponAimItem(minecraft.player.getMainHandItem().getItem());
+    }
+
+    private static boolean isNewWeaponAimModelActive(Minecraft minecraft,
+                                                       net.minecraft.world.item.Item item) {
+        return isNewWeaponAimMainHandFirstPerson(minecraft)
+                && minecraft.player.getMainHandItem().getItem() == item
+                && (aiming || newWeaponAimProgress > 0.0F);
+    }
+
+    public static float getNewWeaponAimModelProperty(
+            net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.world.item.Item weaponItem) {
+        Minecraft minecraft = Minecraft.getInstance();
+        return entity != null && entity == minecraft.player
+                && entity.getMainHandItem().getItem() == weaponItem
+                && isNewWeaponAimItem(weaponItem)
+                && minecraft.options.getCameraType().isFirstPerson()
+                && (aiming || newWeaponAimProgress > 0.0F)
+                ? 1.0F : 0.0F;
+    }
+
+    private static void advanceNewWeaponAimProgress(Minecraft minecraft) {
+        newWeaponAimPreviousProgress = newWeaponAimProgress;
+        float target = aiming && isNewWeaponAimMainHandFirstPerson(minecraft) ? 1.0F : 0.0F;
+        if (target > newWeaponAimProgress) {
+            newWeaponAimProgress = Math.min(target, newWeaponAimProgress + 0.2F);
+        } else if (target < newWeaponAimProgress) {
+            newWeaponAimProgress = Math.max(target, newWeaponAimProgress - 0.2F);
+        }
+    }
+
+    private static float getNewWeaponAimProgress(float partialTick) {
+        float partial = Math.max(0.0F, Math.min(1.0F, partialTick));
+        float value = newWeaponAimPreviousProgress
+                + (newWeaponAimProgress - newWeaponAimPreviousProgress) * partial;
+        return value * value * (3.0F - 2.0F * value);
     }
 
     private static void advanceBerettaAimProgress(Minecraft minecraft) {
@@ -116,9 +166,11 @@ public final class PMClientEvents {
             cameraRecoilPitch *= 0.55F;
             cameraRecoilYaw *= 0.55F;
             advanceBerettaAimProgress(minecraft);
+            advanceNewWeaponAimProgress(minecraft);
             return;
         }
         advanceBerettaAimProgress(minecraft);
+        advanceNewWeaponAimProgress(minecraft);
 
         ItemStack heldForRecoil = minecraft.player.getMainHandItem();
         if (trackedWeapon.getItem() != heldForRecoil.getItem()) {
@@ -190,6 +242,37 @@ public final class PMClientEvents {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
+        net.minecraft.world.item.Item heldItem = event.getItemStack().getItem();
+        if (isNewWeaponAimModelActive(minecraft, heldItem)) {
+            float aimProgress = getNewWeaponAimProgress(event.getPartialTick());
+            var pose = event.getPoseStack();
+            pose.last().pose().lerp(new org.joml.Matrix4f(), aimProgress);
+            pose.last().normal().lerp(new org.joml.Matrix3f(), aimProgress);
+
+            // Blend from each generated weapon's regular display position into its ADS position.
+            float transitionOffset = 1.0F - aimProgress;
+            float aimTranslationY = heldItem == ModItems.MP5.get() ? 5.68F : 5.8F;
+            float baseTranslationZ = heldItem == ModItems.MP5.get() ? -2.0F : 0.0F;
+            pose.translate(8.96F / 16.0F * transitionOffset,
+                    (1.5F - aimTranslationY) / 16.0F * transitionOffset,
+                    baseTranslationZ / 16.0F * transitionOffset);
+
+            if (reloadAnimationTicks == 0) {
+                float breath = 0.0012F * aimProgress;
+                float time = minecraft.player.tickCount + event.getPartialTick();
+                float kickNow = 0.0F;
+                if (recoilSuppressionTicks == 0) {
+                    float left = minecraft.player.getCooldowns()
+                            .getCooldownPercent(heldItem, event.getPartialTick());
+                    if (left > 0.0F) kickNow = left * left;
+                }
+                float back = heldItem == ModItems.MP5.get() ? 0.016F : 0.022F;
+                pose.translate((float) Math.sin(time * 0.045F) * breath,
+                        (float) Math.sin(time * 0.09F) * breath,
+                        back * kickNow * aimProgress);
+            }
+            return;
+        }
         if (event.getItemStack().getItem() == ModItems.BERETTA_92FS.get()
                 && isBerettaAimModelActive()) {
             float aimProgress = getBerettaAimProgress(event.getPartialTick());
