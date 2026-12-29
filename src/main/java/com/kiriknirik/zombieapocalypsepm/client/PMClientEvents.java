@@ -153,7 +153,35 @@ public final class PMClientEvents {
         if (aiming && weapon(minecraft)) {
             event.getPoseStack().last().pose().identity();
             event.getPoseStack().last().normal().identity();
-            if (reloadAnimationTicks == 0) return;
+            if (reloadAnimationTicks == 0) {
+                // сила эффектов: меняй эти числа
+                float breath = 0.0012F;  // дыхание, 0 = выключить
+                float kickPower = 1.0F;  // толчок от выстрела, 0 = выключить
+
+                var aimPose = event.getPoseStack();
+                var aimItem = event.getItemStack().getItem();
+                float time = minecraft.player.tickCount + event.getPartialTick();
+                float back = 0.025F;
+                if (aimItem instanceof DoubleBarrelItem) back = 0.055F;
+                if (aimItem instanceof AdditionalGunItem aimGun) {
+                    back = switch (aimGun.getKind()) {
+                        case BIZON, P90, MP5 -> 0.016F;
+                        case APS, AKSU, GLOCK, BERETTA_92FS -> 0.022F;
+                        case COLT_PYTHON, MOSBERG, SAIGA_12 -> 0.055F;
+                        default -> 0.035F;
+                    };
+                }
+                float kickNow = 0.0F;
+                if (recoilSuppressionTicks == 0) {
+                    float left = minecraft.player.getCooldowns().getCooldownPercent(aimItem, event.getPartialTick());
+                    if (left > 0.0F) kickNow = left * left;  // резкий толчок и плавный возврат
+                }
+                // толчок только к себе, поэтому мушка остаётся в центре
+                aimPose.translate((float) Math.sin(time * 0.045F) * breath,
+                        (float) Math.sin(time * 0.09F) * breath,
+                        back * kickPower * kickNow);
+                return;
+            }
         }
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof AdditionalGunItem gun)) return;
