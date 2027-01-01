@@ -39,7 +39,10 @@ public final class SurvivalArmorItems {
 
         @Override
         public int getDurabilityForType(ArmorItem.Type type) {
-            return type.getDurabilityMultiplier() * durabilityMultiplier;
+            if (name.equals("tactical_vest")) {
+                return type == ArmorItem.Type.CHESTPLATE ? 416 : 0;
+            }
+            return type == ArmorItem.Type.HELMET ? 352 : 0;
         }
 
         @Override

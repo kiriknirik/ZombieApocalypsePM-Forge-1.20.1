@@ -1,6 +1,5 @@
 package com.kiriknirik.zombieapocalypsepm.item;
 
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -8,6 +7,8 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Durable post-apocalyptic melee tools. Both deal 12 total base attack damage.
@@ -36,6 +37,6 @@ public final class MeleeWeaponItem extends SwordItem {
         @Override public int getLevel() { return 2; }
         @Override public int getEnchantmentValue() { return 12; }
         @Override public Ingredient getRepairIngredient() { return Ingredient.of(Items.IRON_INGOT); }
-        @Override public TagKey<Block> getTag() { return BlockTags.INCORRECT_FOR_IRON_TOOL; }
+        @Override public TagKey<Block> getTag() { return TagKey.create(Registries.BLOCK, new ResourceLocation("minecraft", "incorrect_for_iron_tool")); }
     }
 }
