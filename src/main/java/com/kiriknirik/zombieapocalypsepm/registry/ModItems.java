@@ -58,6 +58,10 @@ public final class ModItems {
  public static final RegistryObject<Item> CAN_OPENER=ITEMS.register("can_opener",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> BANDAGE=ITEMS.register("bandage",()->new MedicalSupplyItem(new Item.Properties().stacksTo(16),MedicalSupplyItem.Type.BANDAGE));
  public static final RegistryObject<Item> MEDKIT=ITEMS.register("medkit",()->new MedicalSupplyItem(new Item.Properties().stacksTo(8),MedicalSupplyItem.Type.MEDKIT));
+ public static final RegistryObject<Item> CROWBAR=ITEMS.register("crowbar",()->new MeleeWeaponItem(MeleeWeaponItem.Kind.CROWBAR,new Item.Properties()));
+ public static final RegistryObject<Item> MACHETE=ITEMS.register("machete",()->new MeleeWeaponItem(MeleeWeaponItem.Kind.MACHETE,new Item.Properties()));
+ public static final RegistryObject<Item> TACTICAL_VEST=ITEMS.register("tactical_vest",()->new SurvivalArmorItems.TacticalVest(new Item.Properties()));
+ public static final RegistryObject<Item> MILITARY_HELMET=ITEMS.register("military_helmet",()->new SurvivalArmorItems.MilitaryHelmet(new Item.Properties()));
  public static final RegistryObject<Item> DOSIMETER=ITEMS.register("dosimeter",()->new MetroGearItems.Dosimeter(new Item.Properties()));
  public static final RegistryObject<Item> CHEMICAL_SUIT=ITEMS.register("chemical_suit",()->new MetroGearItems.ChemicalSuit(new Item.Properties()));
  public static final RegistryObject<Item> ANTIRAD=ITEMS.register("antirad",()->new MetroGearItems.Antirad(new Item.Properties()));

@@ -4,6 +4,7 @@ import com.kiriknirik.zombieapocalypsepm.ZombieApocalypsePM;
 import com.kiriknirik.zombieapocalypsepm.item.AdditionalGunItem;
 import com.kiriknirik.zombieapocalypsepm.item.AK47Item;
 import com.kiriknirik.zombieapocalypsepm.item.DoubleBarrelItem;
+import com.kiriknirik.zombieapocalypsepm.item.MeleeWeaponItem;
 import com.kiriknirik.zombieapocalypsepm.item.PMItem;
 import com.kiriknirik.zombieapocalypsepm.item.ZombieVariantSpawnEggItem;
 import net.minecraft.core.registries.Registries;
@@ -51,7 +52,8 @@ public final class ModCreativeTabs {
 
         // All firearms first, followed by their ammunition.
         if (item instanceof PMItem || item instanceof AK47Item
-                || item instanceof DoubleBarrelItem || item instanceof AdditionalGunItem) {
+                || item instanceof DoubleBarrelItem || item instanceof AdditionalGunItem
+                || item instanceof MeleeWeaponItem) {
             return 0;
         }
         if (path.contains("ammo") || path.contains("shell") || path.contains("cartridge")) {
@@ -59,6 +61,9 @@ public final class ModCreativeTabs {
         }
         if (path.contains("silencer") || path.contains("suppressor") || path.contains("attachment")) {
             return 2;
+        }
+        if (path.equals("tactical_vest") || path.equals("military_helmet") || path.equals("chemical_suit")) {
+            return 3;
         }
         if (path.equals("canned_food") || path.equals("can_opener")) {
             return 3;

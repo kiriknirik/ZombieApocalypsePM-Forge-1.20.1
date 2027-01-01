@@ -48,6 +48,10 @@ public final class ZombieApocalypsePM {
             event.accept(ModItems.RIFLE_SILENCER);
             event.accept(ModItems.SIGNAL_FLARE);
             event.accept(ModItems.NOISE_LURE);
+            event.accept(ModItems.CROWBAR);
+            event.accept(ModItems.MACHETE);
+            event.accept(ModItems.TACTICAL_VEST);
+            event.accept(ModItems.MILITARY_HELMET);
             event.accept(ModItems.PM);
             event.accept(ModItems.PM_AMMO);
             event.accept(ModItems.DOUBLE_BARREL);

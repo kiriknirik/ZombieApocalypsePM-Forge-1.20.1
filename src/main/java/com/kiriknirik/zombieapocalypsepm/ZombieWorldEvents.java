@@ -2344,6 +2344,11 @@ public final class ZombieWorldEvents {
                             : new ItemStack(ModItems.SHOTGUN_SHELL.get(), 1 + random.nextInt(2));
                     addLootToRandomFreeSlot(chest, ammo, random);
                 }
+                if (random.nextInt(100) < 4) {
+                    Item gear = random.nextBoolean()
+                            ? ModItems.TACTICAL_VEST.get() : ModItems.MILITARY_HELMET.get();
+                    addLootToRandomFreeSlot(chest, new ItemStack(gear), random);
+                }
                 // Yellow keycards keep their existing independent chance per cargo chest.
                 tryAddKeycardToChest(chest, random, ModItems.YELLOW_KEYCARD.get(), 3);
                 chest.setChanged();
@@ -2609,10 +2614,17 @@ public final class ZombieWorldEvents {
             if (random.nextInt(100) < 10) {
                 addLootToRandomFreeSlot(chest, new ItemStack(ModItems.WEAPON_CRATE.get()), random);
             }
+            // A checkpoint may contain one piece of surplus tactical protection.
+            if (random.nextInt(100) < 8) {
+                Item gear = random.nextBoolean()
+                        ? ModItems.TACTICAL_VEST.get() : ModItems.MILITARY_HELMET.get();
+                addLootToRandomFreeSlot(chest, new ItemStack(gear), random);
+            }
             // Exactly one access card at most: military 12.5%, yellow Metro 4%, or none.
             rollExclusiveCheckpointKeycard(chest, random);
             chest.getPersistentData().putBoolean("ZombieApocalypseYellowMetroKeycardRollComplete", true);
             chest.getPersistentData().putBoolean("ZombieApocalypseMilitaryKeycardRollComplete", true);
+            chest.getPersistentData().putBoolean("ZombieApocalypseCheckpointGearRollComplete", true);
             chest.setChanged();
         }
     }
@@ -2628,6 +2640,16 @@ public final class ZombieWorldEvents {
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
 
         var data = chest.getPersistentData();
+        String gearMarker = "ZombieApocalypseCheckpointGearRollComplete";
+        if (!data.getBoolean(gearMarker)) {
+            if (!chest.isEmpty() && level.random.nextInt(100) < 8) {
+                Item gear = level.random.nextBoolean()
+                        ? ModItems.TACTICAL_VEST.get() : ModItems.MILITARY_HELMET.get();
+                addMilitaryBaseLoot(chest, level.random, new ItemStack(gear));
+            }
+            data.putBoolean(gearMarker, true);
+            chest.setChanged();
+        }
         String militaryMarker = "ZombieApocalypseMilitaryKeycardRollComplete";
         String yellowMarker = "ZombieApocalypseYellowMetroKeycardRollComplete";
 
@@ -2840,6 +2862,20 @@ public final class ZombieWorldEvents {
                     level.getSeed() ^ chunk.toLong() * 341873128712L
                             ^ (0x9E3779B97F4A7C15L + room * 0x632BE59BD9B4E019L));
             if (!level.getBlockState(chestPos).isAir()) {
+                if (level.getBlockState(chestPos).is(net.minecraft.world.level.block.Blocks.CHEST)
+                        && level.getBlockEntity(chestPos)
+                        instanceof net.minecraft.world.level.block.entity.ChestBlockEntity existingChest) {
+                    var gearData = existingChest.getPersistentData();
+                    String roomMarker = "ZombieApocalypseMilitaryBaseLootRoom" + room + "Placed";
+                    String gearMarker = "ZombieApocalypseMilitaryBaseGearRollRoom" + room + "Complete";
+                    if (gearData.getBoolean(roomMarker) && !gearData.getBoolean(gearMarker)) {
+                        if (!existingChest.isEmpty()) {
+                            rollMilitaryBaseGearLoot(existingChest, random, room);
+                        }
+                        gearData.putBoolean(gearMarker, true);
+                        existingChest.setChanged();
+                    }
+                }
                 // Never replace a chest or block that a player may have placed here.
                 // A marked reserve chest from an older version receives one safe keycard migration.
                 if (room == 4
@@ -2877,6 +2913,8 @@ public final class ZombieWorldEvents {
             fillMilitaryBaseLootChest(chest, random, room);
             chest.getPersistentData().putBoolean(
                     "ZombieApocalypseMilitaryBaseLootRoom" + room + "Placed", true);
+            chest.getPersistentData().putBoolean(
+                    "ZombieApocalypseMilitaryBaseGearRollRoom" + room + "Complete", true);
             if (room == 4) {
                 net.minecraft.util.RandomSource keycardRandom = net.minecraft.util.RandomSource.create(
                         level.getSeed() ^ chunk.toLong() * 341873128712L ^ 0x94D049BB133111EBL);
@@ -2930,6 +2968,12 @@ public final class ZombieWorldEvents {
                 };
                 addMilitaryBaseLoot(chest, random, silencer);
             }
+            if (random.nextInt(100) < 18) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.CROWBAR.get()));
+            }
+            if (random.nextInt(100) < 8) {
+                addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MACHETE.get()));
+            }
         } else { // Command: reserve armory.
             if (random.nextInt(100) < 35) {
                 addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.WEAPON_CRATE.get()));
@@ -2939,6 +2983,20 @@ public final class ZombieWorldEvents {
             if (random.nextInt(100) < 50) {
                 addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MEDKIT.get(), 1));
             }
+        }
+        rollMilitaryBaseGearLoot(chest, random, room);
+    }
+
+    private static void rollMilitaryBaseGearLoot(
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.util.RandomSource random, int room) {
+        int vestChance = room == 0 ? 18 : room == 1 ? 12 : room == 4 ? 24 : 0;
+        int helmetChance = room == 0 ? 20 : room == 1 ? 15 : room == 4 ? 28 : 0;
+        if (random.nextInt(100) < vestChance) {
+            addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.TACTICAL_VEST.get()));
+        }
+        if (random.nextInt(100) < helmetChance) {
+            addMilitaryBaseLoot(chest, random, new ItemStack(ModItems.MILITARY_HELMET.get()));
         }
     }
 
@@ -4112,6 +4170,13 @@ public final class ZombieWorldEvents {
                 stack = new ItemStack(ModItems.MEDKIT.get(), 1);
             }
             addLootToRandomFreeSlot(chest, stack, random);
+        }
+        // Useful melee tools can turn up in abandoned civilian homes as well.
+        if (random.nextInt(100) < 4) {
+            addLootToRandomFreeSlot(chest, new ItemStack(ModItems.CROWBAR.get()), random);
+        }
+        if (random.nextInt(100) < 2) {
+            addLootToRandomFreeSlot(chest, new ItemStack(ModItems.MACHETE.get()), random);
         }
         // A reusable can opener is a useful but still special find.
         if (random.nextInt(100) < 25) {

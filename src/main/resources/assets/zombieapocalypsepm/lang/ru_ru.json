@@ -81,5 +81,9 @@
   "message.zombieapocalypsepm.weapon_broken": "Оружие окончательно сломалось и было выброшено.",
   "item.zombieapocalypsepm.canned_food": "Консервы",
   "item.zombieapocalypsepm.can_opener": "Консервный нож",
-  "message.zombieapocalypsepm.need_can_opener": "Чтобы открыть консервы, нужен консервный нож."
+  "message.zombieapocalypsepm.need_can_opener": "Чтобы открыть консервы, нужен консервный нож.",
+  "item.zombieapocalypsepm.crowbar": "Лом",
+  "item.zombieapocalypsepm.machete": "Мачете",
+  "item.zombieapocalypsepm.tactical_vest": "Тактический бронежилет",
+  "item.zombieapocalypsepm.military_helmet": "Военный шлем"
 }
