@@ -57,7 +57,13 @@ public final class PMClientEvents {
     }
 
     private static boolean isNewWeaponAimItem(net.minecraft.world.item.Item item) {
-        return item == ModItems.GLOCK_17.get()
+        return item == ModItems.P90.get()
+                || item == ModItems.SKS.get()
+                || item == ModItems.VSS.get()
+                || item == ModItems.AKSU_74U.get()
+                || item == ModItems.MOSBERG_500.get()
+                || item == ModItems.M1_CARBINE.get()
+                || item == ModItems.GLOCK_17.get()
                 || item == ModItems.MP5.get()
                 || item == ModItems.APS.get();
     }

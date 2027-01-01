@@ -110,6 +110,42 @@ public final class PMClientModEvents {
                             PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.APS.get()));
 
             ItemProperties.register(
+                    ModItems.P90.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.P90.get()));
+
+            ItemProperties.register(
+                    ModItems.SKS.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.SKS.get()));
+
+            ItemProperties.register(
+                    ModItems.VSS.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.VSS.get()));
+
+            ItemProperties.register(
+                    ModItems.AKSU_74U.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.AKSU_74U.get()));
+
+            ItemProperties.register(
+                    ModItems.M1_CARBINE.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.M1_CARBINE.get()));
+
+            ItemProperties.register(
+                    ModItems.MOSBERG_500.get(),
+                    new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
+                    (stack, level, entity, seed) ->
+                            PMClientEvents.getNewWeaponAimModelProperty(entity, ModItems.MOSBERG_500.get()));
+
+            ItemProperties.register(
                     ModItems.PP19_BIZON.get(),
                     new ResourceLocation(ZombieApocalypsePM.MOD_ID, "aiming"),
                     (stack, level, entity, seed) -> entity != null
