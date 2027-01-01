@@ -3,65 +3,12 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install Pillow
-        run: python -m pip install Pillow
-      - name: Run supplied generator from repository root
-        run: python tools/make_sights2.py
-      - name: Validate generated PNG and JSON files
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          from PIL import Image
-          root = Path("src/main/resources/assets/zombieapocalypsepm")
-          names = ["p90", "sks", "vss", "aks_74u", "m1_carbine", "mosberg_500"]
-          for name in names:
-              png = root / "textures" / "item" / f"{name}_aim.png"
-              with Image.open(png) as im:
-                  im.load()
-                  assert im.size == (512, 512), (png, im.size)
-              for path in (root / "models" / "item").glob(f"{name}*_aim.json"):
-                  with path.open(encoding="utf-8") as stream:
-                      data = json.load(stream)
-                  assert data.get("loader") == "forge:separate_transforms", path
-              with (root / "models" / "item" / f"{name}.json").open(encoding="utf-8") as stream:
-                  json.load(stream)
-              print(f"{name}: PNG and JSON OK")
-          PY
-      - name: Commit requested outputs and remove temporary runner changes
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/make_sights2.py
-          git add src/main/java/com/kiriknirik/zombieapocalypsepm/client/PMClientEvents.java
-          git add src/main/java/com/kiriknirik/zombieapocalypsepm/client/PMClientModEvents.java
-          for name in p90 sks vss aks_74u m1_carbine mosberg_500; do
-            git add "src/main/resources/assets/zombieapocalypsepm/models/item/${name}.json"
-            git add "src/main/resources/assets/zombieapocalypsepm/models/item/${name}_aim.json"
-            git add "src/main/resources/assets/zombieapocalypsepm/textures/item/${name}_aim.png"
-            if [ -f "src/main/resources/assets/zombieapocalypsepm/models/item/${name}_silenced_aim.json" ]; then
-              git add "src/main/resources/assets/zombieapocalypsepm/models/item/${name}_silenced_aim.json"
-            fi
-          done
-          git diff --cached --check
-          git diff --cached --name-only
-          git commit -m "Add aiming models for six weapons"
-          git show ca1d3c62e9994e774c7ee48ce964593278214839:.github/workflows/build.yml > .github/workflows/build.yml
-          git add .github/workflows/build.yml
-          git rm .github/workflows/temporary-sights2.yml
-          git commit -m "Remove temporary sights2 runner"
-          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
