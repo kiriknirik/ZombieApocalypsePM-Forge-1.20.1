@@ -50,6 +50,13 @@ jobs:
           assert changed == expected, {"changed": sorted(changed), "expected": sorted(expected)}
           print("PNG, JSON and changed-file scope validated.")
           PY
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
       - name: Build Forge mod
         run: gradle build --no-daemon
       - name: Run Forge GameTests
@@ -66,3 +73,19 @@ jobs:
           git rm .github/workflows/temp-melee-models.yml
           git commit -m "Add 3D models and textures for melee tools"
           git push origin HEAD:main
+          git fetch origin main
+          git checkout --detach origin/main
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+
+          root = Path("src/main/resources/assets/zombieapocalypsepm")
+          for name, count in (("machete", 96), ("crowbar", 29)):
+              with Image.open(root / "textures" / "item" / f"{name}_model.png") as image:
+                  image.load()
+                  assert image.format == "PNG" and image.size == (512, 512) and image.mode == "RGBA"
+              model = json.loads((root / "models" / "item" / f"{name}.json").read_text(encoding="utf-8"))
+              assert len(model["elements"]) == count
+          print("Freshly fetched main: PNG and JSON verification passed.")
+          PY
